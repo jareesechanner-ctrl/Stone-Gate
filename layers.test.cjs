@@ -1,0 +1,52 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const M=require('./map-data');
+const L=require('./layers');
+const mk=(mode='deploy')=>({mode,craft:[],squads:M.squads.map(([id,name,team,role,x,y,n,node])=>({id,name,team,role,x,y,n,node,z:M.nodes[node][2],formation:'line',morale:100}))});
+const slots={'front-left':'ward','front-right':'pike',support:'bow',reserve:'reserve'};
+test('two fronts share a row; bow and reserve follow at non-overlapping depths',()=>{
+ const s=mk(),dest={x:240,y:347,face:0},snapshot=JSON.stringify(s);
+ s.squads.find(u=>u.id==='bow').formation='loose';
+ const snapAfter=JSON.stringify(s);
+ assert.notEqual(snapAfter,snapshot);
+ const out=L.preview(s,slots,dest);
+ assert.equal(out.ok,true);
+ const [left,right,support,reserve]=out.positions;
+ assert.equal(left.x,right.x);
+ assert.ok(left.y<dest.y&&right.y>dest.y&&right.y-dest.y===dest.y-left.y);
+ assert.ok(left.x-support.x>38&&support.x-reserve.x>36);
+ assert.equal(JSON.stringify(s),snapAfter);
+ assert.ok(out.positions.every(p=>p.key==='field'));
+});
+test('rotation turns the full arrangement; solo front stays at anchor',()=>{
+ const s=mk(),a={x:210,y:342,face:Math.PI/2};
+ const out=L.preview(s,slots,a);
+ assert.ok(out.ok,out.reason);
+ let [left,right,support,reserve]=out.positions;
+ assert.ok(Math.abs(left.y-right.y)<.001);
+ assert.ok(left.x>a.x&&right.x<a.x&&support.y<a.y&&reserve.y<support.y);
+ const solo=L.preview(s,{'front-right':'ward'},a);
+ assert.deepEqual(solo.positions,[{id:'ward',slot:'front-right',...a,key:'field'}]);
+});
+test('a wide formation cannot clip off staging, target a gate, or stretch across spaces',()=>{
+ const s=mk();
+ assert.match(L.preview(s,slots,{x:320,y:386,face:0}).reason,/room/);
+ s.mode='battle';
+ assert.equal(L.preview(s,slots,{x:413,y:367,face:0}).ok,false);
+ assert.equal(L.preview(s,slots,{x:518,y:240,face:0}).ok,false);
+ const court=L.preview(s,{'front-left':'redgate','front-right':'chief',support:'redbow'},{x:605,y:365,face:Math.PI},{team:'red'});
+ assert.ok(court.ok,court.reason);
+ assert.equal(court.area,'courtyard');
+ assert.ok(court.positions.every(p=>['courtN','courtS','yard'].includes(p.key)));
+});
+test('rejects repeated, mixed-team, wall, crew, and routed squads',()=>{
+ const s=mk(),a={x:240,y:320,face:0};
+ assert.match(L.preview(s,{'front-left':'ward',support:'ward'},a).reason,/only one/);
+ assert.match(L.preview(s,{support:'ward'},a).reason,/front/);
+ assert.match(L.preview(s,{'front-left':'ward',support:'redgate'},a).reason,/same army/);
+ assert.match(L.preview(s,{'front-left':'rednorth'},a,{team:'red'}).reason,/wall/);
+ s.craft=[{crew:'ward'}];
+ assert.match(L.preview(s,{'front-left':'ward'},a).reason,/crewing/);
+ s.craft=[];s.squads.find(q=>q.id==='ward').rout=true;
+ assert.match(L.preview(s,{'front-left':'ward'},a).reason,/cannot hold/);
+});
