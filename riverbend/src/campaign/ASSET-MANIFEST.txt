@@ -1,0 +1,30 @@
+Short Kings: The Captain for Hire • Chapter I
+Source: player-supplied Stitch export, stitch_short_kings_character_spritesheet (1).zip.
+All input plates are flattened JPEGs. Runtime copies are optimized WebP and do not replace the originals.
+
+Primary play surfaces:
+  short_kings_full_campaign_realm_map → campaign/assets/realm.webp
+  open_battleground_millbrook_ford_river_crossing → campaign-field/art/millbrook.webp
+  open_battleground_oakenshield_glade_forest_clearing → campaign-field/art/oakenshield.webp
+  short_kings_map_frostcrag_pass_snowy_ridge → campaign-field/art/frostcrag.webp
+  short_kings_map_ashenford_canyon_arid_sandstone → campaign-field/art/ashenford.webp
+  Hold Riverbend uses the existing siege art and geometry, not the flattened paint-over.
+
+Campaign reference gallery:
+  hold_riverbend_tactical_map_layout_reference → reference/riverbend-layout.webp
+  hold_riverbend_road_network_overlay → reference/riverbend-roads.webp
+  short_kings_realm_overworld_map → reference/realm-overview.webp
+  riverbend_short_kings_roads_trees_water_pack_lineless_2.5d → reference/terrain-kit.webp
+  riverbend_short_kings_breach_wall_pack_lineless_2.5d → reference/wall-kit.webp
+  riverbend_breach_wall_detail_pack → reference/breach-details.webp
+  riverbend_short_kings_siege_engines_pack_lineless_2.5d → reference/engines-kit.webp
+  riverbend_scaled_siege_engines_pack → reference/engine-details.webp
+
+The reference gallery does not imply the sprites on the source plates are separate rigged or layered game assets.
+Original Short Kings art notices remain at ../ASSET-CREDITS.txt.
+
+Chapters II–III cast:
+  Rowan, Elara, Cael, Iona, Mara, Edwin, Sable → succession/portraits/*.webp
+  Original AI-generated portrait atlas made for this project from written character
+  directions, cropped to evenly sized gameplay portraits. The atlas depicts the
+  playable cast; it is not a replacement for the existing Short Kings battle sprites.

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campaign battle | Houses of Riverbend</title>
+<link rel="stylesheet" href="./field.css">
+<script defer src="../short-kings-atlas.js?art=2"></script>
+<script defer src="./maps.js"></script>
+<script defer src="./engine.js"></script>
+<script defer src="./succession.js"></script>
+<script defer src="./game.js"></script>
+<script defer src="../campaign/camp/company.js"></script>
+<script defer src="../campaign/millbrook.js"></script>
+<script defer src="./debrief.js"></script>
+<script defer src="./receipt.js"></script>
+<script defer src="./field-guide.js"></script>
+<script defer src="./field.js"></script>
+</head>
+<body>
+<header><a href="../campaign/" id="leave">Campaign map</a><div class="name"><div class="kicker" id="theatre">THE SHORT KINGS · CAMPAIGN</div><h1 id="title">Campaign battlefield</h1></div><div class="tools"><button type="button" id="start">Begin</button><button type="button" id="planFirst">Plan first</button><button type="button" id="pause" disabled>Pause</button><label>Speed <select id="speed" aria-label="Battle speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div></header>
+<main>
+<section class="board" aria-label="Battlefield">
+ <div class="objective"><div class="objectiveCopy"><strong id="objName"></strong><span id="clock"></span></div><progress id="meter" value="0" max="1" aria-label="Objective held"></progress><small id="control">Awaiting orders</small><small id="objectivePlan" hidden></small></div>
+ <div id="escortInfo" class="escortInfo"><button id="findObjective" type="button">Find objective</button><span id="nextOrder"></span><span id="installment" hidden></span></div>
+ <div class="fit"><canvas id="field" width="1376" height="768" tabindex="0" aria-label="Select a friendly squad with the cards, then tap the map to issue an order. Drag to pan when zoomed in, or pinch to zoom"></canvas></div>
+ <div id="battleEvents" class="battleEvents" role="group" aria-label="Battle alerts" hidden></div>
+ <div class="mapTools" aria-label="Map controls"><div class="mapButtons" role="group" aria-label="Zoom and view">
+  <button id="zoomOut" aria-label="Zoom out">−</button><output id="zoomValue" aria-label="Zoom level">100%</output><button id="zoomIn" aria-label="Zoom in">+</button>
+  <button id="zoomReset" aria-label="Fit entire battlefield">Fit</button><button id="focusSquad" aria-label="Center on selected squad">Center</button><button id="routes" aria-pressed="false">Show paths</button>
+ </div><div class="drawButtons" role="group" aria-label="Character display"><button type="button" data-art="figures" aria-pressed="true">Figures</button><button type="button" data-art="dots" aria-pressed="false">Dots</button></div>
+ <span id="figureStatus" role="status">Loading Short Kings…</span></div>
+</section>
+<aside class="command-console" aria-label="Company command">
+ <div class="command-banner"><span class="company-seal" aria-hidden="true">♜</span><div><div class="kicker">COBALT COMPANY</div><strong>Field command</strong></div></div><div id="roster" class="cards" aria-label="Your squads"></div>
+ <div class="details"><strong id="selected">Select a squad</strong><small id="squadState"></small></div>
+ <div class="actions primaryOrders" role="group" aria-label="Map orders"><button data-order="Move" aria-pressed="true">Move</button><button data-order="Attack" aria-pressed="false">Attack</button><button data-order="Advance" aria-pressed="false">Advance</button></div>
+ <p id="mapHint" class="mapHint">Tap ground to move. Tap a visible rival to attack.</p>
+ <div class="actions supportOrders" role="group" aria-label="Squad support orders"><button data-order="Hold">Hold</button><button data-order="Retreat">Fall back</button><button data-order="Rally">Rally</button><button data-order="Escort caravan" hidden>Escort wagon</button></div>
+ <div id="fieldReserves" class="actions" aria-label="Company reserves" hidden></div>
+ <label class="formation">Formation <select aria-label="Formation" id="formation"></select></label>
+ <div class="skillTitle"><strong>Squad skills</strong><small id="skillStatus"></small></div><div class="actions" id="skills" aria-label="Squad skills"></div>
+ <div class="dispatch" id="message" role="status"></div>
+ <details class="briefing field-manual"><summary>Planning, routes &amp; controls</summary>
+ <p id="brief" class="brief"></p><p id="preparation" class="prep" hidden></p>
+ <p><b>Issue an order:</b> Select one of your squad cards. Choose Move, Attack or Advance, then click or tap the ground for Move or Advance, or a visible rival for Attack. Advance engages rivals along the way.</p>
+ <p><b>Hold or recover:</b> Hold keeps the squad in place. Fall back pulls it away from the fight. Use Rally to recover morale. Formation changes and squad skills apply to your selected squad.</p>
+ <p><b>Take your time:</b> Plan first opens the battle paused. Give orders, then press Resume. You can pause again at any time. Use the Find button to locate the current task. Fit returns to the whole map.</p>
+ <p><b>Routes:</b> Show paths reveals the map’s marked paths when charted. It does not issue orders. Draw route and conditional waypoints are available in Hold and Assault Riverbend, not on this battlefield.</p>
+ </details>
+</aside>
+</main>
+<dialog id="result" aria-labelledby="resultTitle" aria-describedby="resultReason">
+ <div class="result-hero"><div class="kicker" id="resultField"></div><h2 id="resultTitle"></h2><p id="resultReason"></p></div>
+ <dl id="resultMetrics" class="result-metrics"></dl>
+ <section class="result-section" aria-labelledby="squadReturnTitle"><h3 id="squadReturnTitle">Company return</h3><ul id="resultSquads"></ul></section>
+ <section class="result-section" aria-labelledby="carryTitle"><h3 id="carryTitle">What carries forward</h3><p id="resultCarry"></p></section>
+ <p id="resultError" role="alert" hidden></p>
+ <footer class="result-actions"><button id="save">Return to campaign</button><button id="retry">Replay this battle</button></footer>
+</dialog>
+<dialog id="withdraw" aria-labelledby="withdrawTitle"><div class="kicker">FIELD DISPATCH</div><h2 id="withdrawTitle">Withdraw the company?</h2><p id="withdrawCopy">Abandoning the objective counts as a defeat. You can carry your survivors forward into the campaign or stay and fight.</p><button id="withdrawNow">Withdraw</button><button id="fightOn">Stay and fight</button></dialog>
+<noscript>This battlefield requires JavaScript.</noscript>
+</body></html>

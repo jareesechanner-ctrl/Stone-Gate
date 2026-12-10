@@ -1,0 +1,245 @@
+/* Locally rendered campaign dialogue. No external fonts, scripts or images. */
+:root{
+ --scene-ink:#f5e7ce;--scene-muted:#d1c5aa;--scene-gold:#ebc578;
+ --scene-edge:#846a42;--scene-panel:#191e1aeF;--scene-serif:Georgia,"Times New Roman",serif;
+}
+.dialogue-stage{
+ position:relative;isolation:isolate;overflow:hidden;min-width:0;
+ border:1px solid var(--scene-edge);border-radius:.8rem;color:var(--scene-ink);
+ background:linear-gradient(100deg,#191d1ccd 0%,#151917e8 52%,#141916f7),var(--stage-backdrop,linear-gradient(#3b362a,#171d19)) center/cover;
+ box-shadow:0 20px 55px #080e0cb0;
+}
+.dialogue-stage:after{content:"";position:absolute;inset:.3rem;z-index:-1;pointer-events:none;border:1px solid #d2a86428;border-radius:.54rem}
+.stage-chamber{--stage-backdrop:url("assets/chamber-stage.svg")}
+.stage-millbrook{--stage-backdrop:url("../campaign-field/art/millbrook.webp")}
+.dialogue-stage .stage-layout{
+ display:grid;grid-template-columns:minmax(13rem,.86fr) minmax(0,1.14fr);
+ grid-template-areas:"heading heading" "figure replies" "line replies" "extras extras";
+ gap:clamp(.65rem,2vw,1.25rem);
+ align-items:start;padding:clamp(.83rem,3vw,1.8rem);min-width:0;
+}
+.stage-heading{grid-area:heading;border-bottom:1px solid #bd98624d;padding-bottom:.64rem}
+.stage-heading .eyebrow,.stage-heading .dialogue-kicker{color:var(--scene-gold);margin:0 0 .28rem;font-size:.78rem;letter-spacing:.113em;text-transform:uppercase;font-weight:700}
+.stage-heading h2,.stage-heading h3{font:600 clamp(1.35rem,3vw,2.1rem)/1.12 var(--scene-serif);color:#fff0d2;margin:0}
+.stage-portrait{
+ grid-area:figure;position:relative;margin:0;overflow:hidden;border:1px solid #bd9b64;
+ border-radius:.18rem .18rem .35rem .35rem;max-width:24rem;
+ min-height:9rem;aspect-ratio:1.55/1;background:#28302a;box-shadow:0 11px 24px #0008;
+}
+.stage-portrait img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 33%}
+.stage-portrait figcaption{
+ position:absolute;inset:auto 0 0;padding:1.85rem .7rem .55rem;
+ color:#fff0d2;background:linear-gradient(transparent,#101613 75%);
+ font:600 clamp(.98rem,1.6vw,1.23rem)/1.22 var(--scene-serif)
+}
+.stage-portrait .portrait-seal{
+ position:absolute;inset:0;display:grid;place-items:center;font:2.1rem/1 var(--scene-serif);
+ color:var(--scene-gold);background:radial-gradient(ellipse,#6d573c70,transparent 64%),repeating-linear-gradient(120deg,#1a241d,#1a241d 25%,#1d2820 25.2%,#1d2820 50%);
+}
+.dialogue-stage .stage-line{grid-area:line;margin:0;padding:.65rem .86rem;background:#131a17f0;border:1px solid #ad8a50a6;border-left:3px solid #cba768;border-radius:.28rem}
+.dialogue-stage .stage-line .interview-talk{margin:0}
+.dialogue-stage .stage-line .interview-talk li.current{padding:0;margin:0}
+.dialogue-stage .stage-line .speaker-line{color:var(--scene-gold)}
+.dialogue-stage .stage-line .dialogue-voice{font:1.15rem/1.45 var(--scene-serif);color:var(--scene-ink);margin:.15rem 0}
+.stage-replies{grid-area:replies;min-width:0;align-self:end}
+.stage-replies:empty,.stage-replies>div:empty{display:none}
+.stage-replies-label{font-size:.78rem;letter-spacing:.11em;text-transform:uppercase;color:var(--scene-gold);font-weight:700;margin:0 0 .5rem}
+.dialogue-stage .stage-replies button{margin:0;min-height:2.75rem;border:1px solid #806c4a;border-radius:.3rem;padding:.65rem .8rem;color:#f4e8cb;background:#232c24ed;text-align:left;font-size:1rem;line-height:1.24}
+.stage-replies button b,.stage-replies button span{display:block}
+.stage-replies button small,.stage-replies .cost{color:#ddc98f;font-size:.875rem}
+.stage-replies button .reply-spoken{font-weight:400;color:#e0d3b8;font-family:var(--scene-serif);margin-top:.18rem}
+.dialogue-stage .stage-replies button:hover:not(:disabled),.dialogue-stage .stage-replies button:focus-visible,.dialogue-stage .stage-replies button[aria-pressed=true]{color:#fff0c8;border-color:#ebc578;background:#493a26}
+.dialogue-stage .stage-replies button.action-primary{color:#1f1e15;background:#e8c790;border-color:#f1dba2;font-weight:750}
+.dialogue-stage .stage-replies button.understated{background:#141b17;color:var(--scene-muted)}
+.stage-extra{grid-area:extras;min-width:0}
+.stage-extra details{margin:.25rem 0 0}
+.stage-extra summary{min-height:2.75rem;align-content:center}
+.stage-captain{
+ display:flex;align-items:center;gap:.55rem;margin:.75rem 0 0 auto;width:max-content;max-width:100%;
+ color:var(--scene-muted);font-size:.85rem;text-align:right;
+}
+.stage-captain img{display:block;width:2.65rem;height:2.65rem;object-fit:cover;border:1px solid #a98b57;border-radius:.35rem}
+#opening.dialogue-stage{max-width:none;padding:0}
+#opening .interview-choices{margin:0}
+#openingTerms:empty{display:none}
+#openingHistory:empty{display:none}
+.dialogue-map-hidden{display:block}
+.dialogue-map-hidden>.chart-panel{display:none}
+#brief.dialogue-focused{padding:0;border:0;box-shadow:none;background:transparent}
+#brief.dialogue-focused>#terrain,#brief.dialogue-focused>#briefTitle{display:none}
+#brief.dialogue-focused>#showCampaignMap{margin:.1rem 0 .55rem;min-height:2.75rem}
+#millbrookContract.dialogue-stage{margin-top:0}
+#millbrookContract .stage-extra .mission-lesson{margin:.2rem 0}
+#millbrookContract .stage-layout .muster-list{max-width:100%}
+#millbrookContract[data-scene=muster] .stage-layout{grid-template-areas:"heading heading" "figure line" "extras extras" "replies replies"}
+#millbrookContract[data-scene=muster] .stage-portrait{max-width:13rem;min-height:0}
+#millbrookContract[data-scene=muster] .stage-replies{align-self:start}
+#millbrookContract .dialogue-facts{margin:.3rem 0 .65rem}
+#millbrookContract .stage-extra:empty{display:none}
+#millbrookContract .stage-line .dialogue-facts{margin:0}
+#audience.succession-stage,:is(#content.claim-stage,#content[data-dialogue-stage]){
+ background:linear-gradient(122deg,#262e26,#151c18 66%);border-color:#8b744b;
+}
+#audience.succession-stage>.portrait{grid-template-columns:minmax(4.6rem,8rem) minmax(0,1fr);padding:.65rem .65rem .65rem 0}
+#audience.succession-stage>.scene-quote{padding:.65rem .85rem;margin:.35rem 0 .85rem;border-left:3px solid #caaa6f;background:#141a16;font:1.15rem/1.5 var(--scene-serif)}
+#audience.succession-stage .choices button,:is(#content.claim-stage,#content[data-dialogue-stage]) .decision{background:#202b22;border:1px solid #85704a;color:var(--scene-ink)}
+#audience.succession-stage .choices button[aria-pressed=true],:is(#content.claim-stage,#content[data-dialogue-stage]) .decision:focus-visible{background:#473823;border-color:#eac37c}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat{grid-template-columns:minmax(4rem,7rem) minmax(0,1fr);gap:.8rem;padding:.6rem .68rem;border:1px solid #8b744b;background:#141c17}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat .quote{font:1.13rem/1.45 var(--scene-serif)}
+@media(max-width:720px){
+ .dialogue-stage .stage-layout,#millbrookContract[data-scene=muster] .stage-layout{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"heading" "figure" "line" "replies" "extras";
+  gap:.64rem;padding:.75rem;
+ }
+ #millbrookContract[data-scene=muster] .stage-layout{grid-template-areas:"heading" "figure" "line" "extras" "replies"}
+ .stage-portrait,.stage-portrait img{max-width:none;min-height:0;height:clamp(6.15rem,27vw,10rem);aspect-ratio:auto;object-position:center 29%}
+ #millbrookContract[data-scene=muster] .stage-portrait{max-width:none;height:5.4rem}
+ .stage-portrait figcaption{padding:.75rem .65rem .3rem;font-size:.92rem}
+ .stage-captain{display:none}
+ .dialogue-stage .stage-line .dialogue-voice{font-size:1.05rem}
+ #millbrookContract .stage-replies-label{margin-bottom:.34rem}
+ #audience.succession-stage>.portrait{grid-template-columns:4.65rem minmax(0,1fr);padding:.3rem 0}
+ :is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat{grid-template-columns:3.6rem minmax(0,1fr)}
+}
+
+.dialogue-map-open{grid-template-columns:minmax(0,1fr)}
+.dialogue-map-open>.chart-panel{max-width:62rem;width:100%;justify-self:center}
+
+/* Dialogue desk: a distinct portrait and a single readable conversation column. */
+:root{--scene-ink:#fcf0df;--scene-muted:#d6c5af;--scene-gold:#edbd83;--scene-edge:#8a6a55}
+.dialogue-stage{
+ background:radial-gradient(ellipse at 9% 12%,#90624445,transparent 60%),
+ linear-gradient(100deg,#222228d9,#191e25f2 63%),var(--stage-backdrop,linear-gradient(#59504a,#231e24)) center/cover;
+ border-radius:.5rem;
+}
+.stage-prologue{--stage-backdrop:url("../campaign-field/art/oakenshield.webp")}
+.dialogue-stage .stage-layout{
+ grid-template-columns:minmax(11rem,.77fr) minmax(0,1.23fr);
+ grid-template-areas:"heading heading" "figure line" "figure replies" "extras extras";
+ gap:.75rem clamp(.9rem,3vw,1.8rem);padding:clamp(.9rem,3vw,1.7rem);
+}
+.dialogue-stage .stage-heading{display:grid;gap:.15rem;border-color:#c0a08362}
+.stage-heading .eyebrow,.stage-heading .dialogue-kicker{letter-spacing:.15em;}
+.dialogue-stage .stage-portrait{width:100%;max-width:none;aspect-ratio:1/1;min-height:0;border-color:#a58264;background:#2a2427;border-radius:.32rem;}
+.dialogue-stage .stage-portrait img{object-position:center 22%}
+.dialogue-stage .stage-portrait figcaption{background:linear-gradient(transparent,#15171ef5 80%);padding:2rem .7rem .62rem}
+.dialogue-stage .stage-line{background:#22252dea;border-color:#9e7c635c;border-left:3px solid #e0af78;padding:.62rem .85rem}
+.dialogue-stage .stage-line .dialogue-voice{font:clamp(1.04rem,1.65vw,1.3rem)/1.47 var(--scene-serif);margin:.17rem 0}
+.dialogue-stage .stage-line .speaker-line{font-weight:700;font-size:.82rem}
+.dialogue-stage .stage-replies{align-self:start}
+.dialogue-stage .stage-replies :is(button,.branch-option){
+ border-color:#805f4c;background:#2a2b33;box-shadow:inset 3px 0 #916347;
+}
+.dialogue-stage .stage-replies :is(button,.branch-option):hover:not(:disabled),.dialogue-stage .stage-replies button:focus-visible{
+ background:#49372e;border-color:#e8b786;
+}
+.dialogue-stage .stage-replies .action-primary{background:#e9c598;box-shadow:none;color:#231c1b}
+.dialogue-stage .stage-replies .reply-spoken{font-size:1rem;color:#ede0d1}
+.dialogue-stage .stage-extra{border-top:1px solid #997d624d}
+.dialogue-stage .stage-extra:empty{display:none}
+#millbrookContract[data-scene=muster] .stage-layout{grid-template-areas:"heading heading" "figure line" "extras extras" "replies replies"}
+#millbrookContract[data-scene=muster] .stage-portrait{aspect-ratio:1.7/1}
+.audience-face{width:3.75rem;height:3.75rem;object-fit:cover;border-radius:.3rem;border:1px solid #a88666}
+#audience.succession-stage,:is(#content.claim-stage,#content[data-dialogue-stage]),#brief .audience,#profile.profile{
+ background:linear-gradient(130deg,#33272b,#1d252c 70%);border:1px solid #8d6d57;color:var(--scene-ink);
+}
+#brief .audience .audience-quote,#audience.succession-stage>.scene-quote,#profile.profile blockquote{
+ margin:.55rem 0;padding:.6rem .75rem;border-left:3px solid #d4a575;background:#22252e;
+ font:1.1rem/1.48 var(--scene-serif);color:var(--scene-ink);
+}
+#audience.succession-stage>.portrait{grid-template-columns:5.8rem minmax(0,1fr)}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat{
+ grid-template-columns:minmax(4.2rem,7rem) minmax(0,1fr);background:#23262e;border:1px solid #89674f;
+}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .quote-label,.scene-reply-label{color:#efbf89}
+#audience.succession-stage .choices button,:is(#content.claim-stage,#content[data-dialogue-stage]) .decision,#brief .audience .branch-option,#profile.profile .choice{
+ background:#252c35;border:1px solid #896b57;box-shadow:inset 3px 0 #a57456;color:var(--scene-ink);min-height:2.75rem;
+}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .scene-reference{margin-top:.65rem;color:var(--scene-muted);border-top:1px solid #82675a}
+.scene-reference summary{min-height:2.75rem;align-content:center;cursor:pointer}
+#profile.profile{border-radius:.55rem}
+#profile.profile .profile-head .portrait{width:4.25rem;height:4.25rem}
+.scene-reply-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;margin:.7rem 0 .25rem}
+@media(max-width:720px){
+ .dialogue-stage .stage-layout,#millbrookContract[data-scene=muster] .stage-layout{
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "figure" "line" "replies" "extras";gap:.55rem;
+ }
+ #millbrookContract[data-scene=muster] .stage-layout{grid-template-areas:"heading" "figure" "line" "extras" "replies"}
+ .dialogue-stage .stage-portrait,.dialogue-stage .stage-portrait img{aspect-ratio:auto;height:clamp(5.3rem,23vw,8rem);object-position:center 22%}
+ .dialogue-stage .stage-portrait figcaption{padding:.9rem .55rem .32rem}
+ #audience.succession-stage>.portrait{grid-template-columns:4.25rem minmax(0,1fr)}
+ :is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat{grid-template-columns:4.2rem minmax(0,1fr)}
+}
+
+/* Story-stage reference: deep slate, sand primary, speaker rail and editorial card. */
+:root{--scene-ink:#e7edf0;--scene-muted:#cfc5b6;--scene-gold:#eed399;--scene-edge:#655a47}
+.dialogue-stage{
+ background:linear-gradient(97deg,#0c1517bc,#0c1517f7 83%),var(--stage-backdrop) center/cover,#0c1517;
+ border-color:#554b3b;
+}
+.dialogue-stage .stage-line{background:#182123;border:1px solid #5b5142;box-shadow:0 15px 26px #0003}
+.dialogue-stage .stage-line .dialogue-voice{font:clamp(1rem,1.35vw,1.18rem)/1.55 system-ui,sans-serif;color:var(--scene-ink)}
+.dialogue-stage .stage-portrait{border-color:#8c7a53}
+.dialogue-stage .stage-portrait figcaption{background:linear-gradient(transparent,#0c1517fa 78%)}
+.dialogue-stage .stage-replies :is(button,.branch-option){
+ background:#182123;border:1px solid #5b5142;box-shadow:none;border-radius:.38rem;
+}
+.dialogue-stage .stage-replies .action-primary,
+.dialogue-stage .stage-replies .action-primary:hover:not(:disabled){background:#eed399;border-color:#f4dda9;color:#302302}
+.dialogue-stage .stage-replies .branch-option:hover:not(:disabled){background:#293238;border-color:#d1b780}
+.dialogue-stage .stage-replies .cost{width:fit-content;margin-top:.3rem;padding:.2rem .45rem;border-radius:.24rem;border:1px solid #6a5e48;color:var(--scene-gold);background:#101819}
+.dialogue-stage .stage-replies .reply-spoken{font-family:system-ui,sans-serif;font-size:.96rem;color:#ddd9cd}
+#opening.dialogue-stage .stage-layout{grid-template-areas:"rail heading" "rail line" "rail replies" "rail extras";grid-template-columns:minmax(12rem,5fr) minmax(0,7fr);gap:.8rem clamp(1rem,3vw,2rem)}
+#opening .stage-heading{align-self:end;border:0;padding:0}
+#opening .stage-heading h2{font-size:clamp(1.76rem,3.2vw,2.65rem)}
+#opening .stage-replies button{width:100%;padding:.78rem .9rem}
+.portrait-rail{grid-area:rail;min-width:0}
+.portrait-rail figcaption{display:flex;align-items:end;justify-content:space-between;gap:.4rem}
+.portrait-identity{display:grid;gap:.15rem}
+.portrait-identity small{font:700 .7rem system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--scene-gold)}
+.beat-pill{flex:none;align-self:end;border:1px solid #796b52;background:#141d1fed;padding:.27rem .45rem;border-radius:2rem;font:600 .72rem system-ui,sans-serif}
+.scene-rail{display:grid;grid-template-columns:1fr 1fr;gap:.23rem;list-style:none;margin:.52rem 0 0;padding:.28rem;border:1px solid #5b5142;border-radius:.4rem;background:#182123}
+.scene-rail li{text-align:center;padding:.44rem .25rem;font:600 .8rem system-ui,sans-serif;color:#dbd0bd;border-radius:.25rem}
+.scene-rail li[aria-current=step]{background:#eed399;color:#302302}
+.story-drawer{background:#182123;color:var(--scene-ink);border:1px solid #7b6e54;max-height:calc(100dvh - 1.5rem);width:min(35rem,calc(100% - 1.8rem));margin:auto;overflow:auto}
+.story-drawer::backdrop{background:#070c0edb}
+.story-drawer .interview-talk{display:grid;gap:.5rem;max-height:54dvh;overflow:auto}
+.story-drawer .interview-talk li{border:1px solid #4c463a;border-radius:.3rem;padding:.55rem .68rem}
+.story-drawer .interview-talk b{color:var(--scene-gold)}
+.story-drawer .interview-talk p{margin:.25rem 0 0}
+.story-map{width:min(52rem,calc(100% - 1.8rem))}
+.story-map img{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#101819;border-radius:.2rem}
+#openSceneLog,#openRealmMap{min-height:2.75rem}
+#audience.succession-stage,:is(#content.claim-stage,#content[data-dialogue-stage]),#brief .audience,#profile.profile{
+ background:linear-gradient(130deg,#242b2b,#10191c 80%);border-color:#655a47;
+}
+@media(max-width:720px){
+ #opening.dialogue-stage .stage-layout{grid-template-areas:"heading" "rail" "line" "replies" "extras";grid-template-columns:minmax(0,1fr);gap:.65rem}
+ #opening .stage-portrait,#opening .stage-portrait img{height:clamp(6rem,26vw,9.5rem)}
+ .portrait-rail figcaption{align-items:end}
+}
+.council-exchange{display:grid;grid-template-columns:minmax(6rem,.7fr) minmax(0,1.3fr);gap:.75rem;align-items:start;margin:.45rem 0 .9rem}
+#audience.succession-stage .council-exchange .portrait{display:flex;flex-direction:column;align-items:stretch;gap:.35rem;padding:0;margin:0}
+#audience.succession-stage .council-exchange .face{width:100%;max-width:10rem}
+.council-exchange .scene-quote,#brief .audience #audienceQuote{margin:0;padding:.7rem .8rem;border:1px solid #5b5142;border-left:3px solid #c4a773;border-radius:.3rem;background:#182123;font:1.04rem/1.55 system-ui,sans-serif;color:var(--scene-ink)}
+#brief .audience #audienceQuote{margin:.55rem 0}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat{
+ background:#182123;border-color:#5b5142;align-items:start;margin:.65rem 0 1rem;
+}
+:is(#content.claim-stage,#content[data-dialogue-stage]) .diplomat .quote{font:1.04rem/1.55 system-ui,sans-serif}
+@media(max-width:520px){.council-exchange{grid-template-columns:minmax(0,1fr)}#audience.succession-stage .council-exchange .portrait{display:grid;grid-template-columns:4rem minmax(0,1fr);align-items:center}}
+
+/* Exploration stays on the war table. The conversation is an aside, not a view switch. */
+.war-table.roam-with-dialogue{grid-template-columns:minmax(0,1.26fr) minmax(0,1fr)}
+.roam-with-dialogue #brief{min-width:0}
+.roam-with-dialogue #brief>#showCampaignMap{min-height:2.75rem;margin-bottom:.5rem}
+.roam-with-dialogue #millbrookContract .stage-layout{
+ grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "figure" "line" "replies" "extras";
+ gap:.55rem;padding:.72rem;
+}
+.roam-with-dialogue #millbrookContract[data-scene=muster] .stage-layout{grid-template-areas:"heading" "figure" "line" "extras" "replies"}
+.roam-with-dialogue #millbrookContract :is(.stage-portrait,.stage-portrait img){
+ max-width:none;aspect-ratio:auto;height:clamp(5.6rem,10vw,8rem);object-position:center 24%;
+}
+@media(max-width:760px){.war-table.roam-with-dialogue{grid-template-columns:minmax(0,1fr)}}

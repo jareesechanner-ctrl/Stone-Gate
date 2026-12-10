@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+require('./field-guide.js');
+const read=RiverFieldGuide.read,goal={name:'West road',pt:{x:90,y:60},hold:12};
+const m={goals:[goal,goal,goal],objective:0};
+assert.match(read(m).hint,/12 seconds/);
+m.special={type:'escort',wagon:{x:4,y:5,status:'Waiting for company'}};
+assert.match(read(m,{role:'cavalry'}).hint,/Select Ward Infantry/);
+assert.match(read(m,{role:'spears'}).hint,/Tap Escort wagon/);
+m.special.wagon.blockedAt={x:8,y:9};assert.equal(read(m).point.x,8);
+m.special.wagon.blockedAt=null;m.special.wagon.status='Escorted';assert.match(read(m).hint,/two foot soldiers/);
+m.special={type:'linked',zones:[goal,{pt:{x:14,y:9}},goal],read:[{held:true}]};
+assert.equal(read(m).label,'Find Wood Road');m.special.read.push({held:true});assert.match(read(m).hint,/meter fills/);
+m.special={type:'dispatch',dispatch:{cache:{x:11,y:10}}};
+assert.equal(read(m).label,'Find landing');m.objective=1;assert.equal(read(m).label,'Find cache');
+m.objective=2;assert.equal(read(m).point.x,11);m.special.dispatch.pickup={name:'Pike Guard'};
+assert.match(read(m).hint,/Pike Guard/);assert.equal(read(m).label,'Find extraction');
+m.done={};assert.equal(read(m).point,undefined);
+console.log('Campaign guide: escort, linked zones, extraction, and finish states passed');

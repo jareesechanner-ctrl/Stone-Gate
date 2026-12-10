@@ -1,0 +1,29 @@
+.claim-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:1.1rem}
+#chapter{padding:clamp(.95rem,2.4vw,1.65rem);min-height:23rem}
+#beat{margin-bottom:.45rem}
+#scene-title{margin:.3rem 0 .55rem;line-height:1.1;text-wrap:balance}
+.diplomat{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:1rem;align-items:start;margin:.9rem 0 1rem}
+.portrait{aspect-ratio:4/5;position:relative;border:1px solid #867450;border-radius:.4rem;overflow:hidden;display:grid;place-items:center;background:radial-gradient(at 50% 35%,#594733,#24251a);color:var(--gold);font:2rem Georgia}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;color:transparent}
+.quote-label{display:block;font-size:.8rem;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.2rem}
+.quote{font-family:var(--serif);font-size:1.16rem;line-height:1.37;margin:0;color:var(--ink)}
+.lesson-card{padding:.65rem .85rem;background:#302e22;border-left:3px solid #9f8b58;margin:.8rem 0 .95rem}
+.lesson-card p,.witness p,.analysis-card p{margin:.35rem 0;color:var(--muted)}
+.decision-list{display:grid;gap:.55rem;margin-top:.65rem}
+.decision{display:block;text-align:left;color:var(--ink);background:#252c23;border:1px solid #5a624f;border-radius:.42rem;padding:.7rem .8rem;line-height:1.3;min-height:3rem}
+.decision:hover:not(:disabled){background:#393426;border-color:var(--gold)}.decision:disabled{opacity:.55;cursor:not-allowed}
+.decision b,.decision span,.decision small{display:block}.decision span{margin:.3rem 0;color:var(--muted);font-size:.92rem}
+.decision small{color:var(--gold);font-weight:700;font-size:.77rem}
+.map-caption{padding:.5rem 0;color:var(--muted);font-size:.86rem}
+.road-list{padding:.4rem .65rem .75rem;display:grid;gap:.35rem}
+.road{padding:.5rem .6rem;text-align:left;color:var(--ink);background:#2a3025;border:1px solid var(--line);border-radius:.4rem;line-height:1.3;min-height:2.7rem}
+.road small{display:block;color:var(--muted)}.road[aria-pressed=true]{border-color:var(--gold);background:#383124}.road:disabled,.pin:disabled{cursor:default}
+.map-area .pin .marker{width:1.6rem;height:1.6rem;font-size:.8rem}
+.memory{margin-top:1.1rem}#ledger{padding:0 1rem .95rem}#ledger ul{margin:0;padding-left:1.2rem}#ledger li+li{margin-top:.3rem}
+.inline-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.85rem;align-items:center}
+.inline-actions>a{display:inline-grid;place-items:center}
+.witness,.analysis-card{padding:.7rem 0;border-top:1px solid var(--line)}
+.claim-footer{padding:1.3rem 0 2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+#restart-dialog{max-width:25rem;background:var(--panel);color:var(--ink);border:1px solid var(--gold);border-radius:.6rem;padding:1.25rem;margin:auto}
+#restart-dialog::backdrop{background:#090c08ae}
+@media(max-width:710px){.claim-grid{grid-template-columns:1fr}#chapter{min-height:auto}.intro{align-items:flex-start;flex-direction:column}.diplomat{grid-template-columns:4rem minmax(0,1fr);gap:.7rem}.quote{font-size:1.07rem}.map-area .road-list{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}}

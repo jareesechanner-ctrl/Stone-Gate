@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Look after Rowan’s company between battles.">
+  <title>Company Camp · Houses of Riverbend</title>
+  <link rel="stylesheet" href="camp.css">
+  <link rel="stylesheet" href="../dialogue-stage.css">
+  <script defer src="company.js"></script>
+  <script defer src="camp-ui.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <a class="back" id="chapterBack" href="../">Back to Chapter I</a>
+    <div><span aria-hidden="true">♜</span> Houses of Riverbend</div>
+  </header>
+  <main class="layout">
+    <header class="intro">
+      <div class="intro-copy"><p class="eyebrow" id="day">Camp</p><h1>By Rowan’s Fire</h1><p id="brief">The company makes camp between expeditions.</p></div>
+      <div class="seals" aria-label="Camp resources">
+        <dl class="seal"><dt>Energy</dt><dd id="energy">–</dd></dl>
+        <dl class="seal"><dt>Coin</dt><dd id="coin">–</dd></dl>
+        <dl class="seal"><dt>Drill</dt><dd id="drill">–</dd></dl>
+        <dl class="seal"><dt>Trust</dt><dd id="trust">–</dd></dl>
+      </div>
+    </header>
+    <p id="notice" class="notice" role="status" tabindex="-1" hidden></p>
+    <p id="lock" class="lock" hidden>An expedition is open. Finish or withdraw it before making camp decisions.</p>
+    <div id="camp" class="camp" hidden>
+      <section class="panel encounter" aria-labelledby="encounterTitle" id="encounter" hidden>
+        <p class="eyebrow">Someone at the fire</p>
+        <h2 id="encounterTitle"></h2>
+        <p id="encounterText"></p>
+        <div id="encounterActions" class="choices"></div>
+      </section>
+      <section class="panel orders" aria-labelledby="campOrders">
+        <div class="section-heading"><div><p class="eyebrow">Between expeditions</p><h2 id="campOrders">Make time count</h2></div><span class="heading-mark" aria-hidden="true">✦</span></div>
+        <p class="muted" id="dayHelp">Talking, treatment, training, and recruiting spend your current camp budget.</p>
+        <div id="campActions" class="choices"></div>
+      </section>
+      <section class="panel roster" aria-labelledby="rosterTitle">
+        <div class="section-heading"><div><p class="eyebrow">People, not pieces</p><h2 id="rosterTitle">Company roster</h2></div><span class="heading-mark" aria-hidden="true">✚</span></div>
+        <p id="rosterCounts" class="muted"></p>
+        <details class="full-roster"><summary>Squad readiness</summary><ul id="squadReadiness"></ul></details>
+        <div id="profile" class="profile" hidden></div>
+        <div id="roster" class="people" aria-label="Choose a company member"></div>
+      </section>
+      <section class="panel" aria-labelledby="privateTitle">
+        <p class="eyebrow">Off duty · No energy cost</p>
+        <h2 id="privateTitle">A place at the fire</h2>
+        <details id="quietFire"><summary>Sit down with the company</summary><p id="quietFireText"></p></details>
+      </section>
+      <section class="panel journal" aria-labelledby="journalTitle">
+        <div class="section-heading"><div><p class="eyebrow">What the company carries</p><h2 id="journalTitle">Camp journal</h2></div><span class="heading-mark" aria-hidden="true">◆</span></div>
+        <ol id="journal"></ol>
+      </section>
+      <section class="panel memorial" id="memorial" aria-labelledby="memorialTitle" hidden>
+        <div class="section-heading"><div><p class="eyebrow">In remembrance</p><h2 id="memorialTitle">Those who did not return</h2></div><span class="heading-mark" aria-hidden="true">◇</span></div>
+        <p class="muted">Replacing a place in the line does not replace the person.</p>
+        <ul id="names"></ul>
+      </section>
+    </div>
+    <noscript><p class="notice">Enable JavaScript to manage the company.</p></noscript>
+  </main>
+</body>
+</html>

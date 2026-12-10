@@ -16,10 +16,12 @@ function direction(angle,view,previous){
  if(previous!==undefined&&Math.abs(delta((4-previous)*turn,a))<turn*.63)return previous;
  return (12-Math.round(a/turn))%8;
 }
-function flight(ar,t,launch=11,landing=7,apex){
+function flight(ar,t,launch=11,landing=7,apex,launchLead=0){
  t=clamp(t);
  const d=Math.hypot(ar.tx-ar.x,ar.ty-ar.y),lift=apex??clamp(d*.245,9,52);
- return {x:mix(ar.x,ar.tx,t),y:mix(ar.y,ar.ty,t),z:mix(ar.z||0,ar.tz||0,t),h:mix(launch,landing,t)+4*lift*t*(1-t)};
+ // Only the painted arrow starts at the bow rather than the soldier's centre.
+  const lead=d?Math.min(d*.22,launchLead)*(1-t)**3/d:0;
+  return {x:mix(ar.x,ar.tx,t+lead),y:mix(ar.y,ar.ty,t+lead),z:mix(ar.z||0,ar.tz||0,t),h:mix(launch,landing,t)+4*lift*t*(1-t)};
 }
 function drawArrow(c,head,tangent,k,fire=false){
  const a=Math.atan2(head.y-tangent.y,head.x-tangent.x);

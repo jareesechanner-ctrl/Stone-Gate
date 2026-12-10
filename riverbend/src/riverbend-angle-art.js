@@ -17,7 +17,7 @@ function note(unit,kind,at,data){
   return;
  }
  if(kind==='arrowImpact'){
-  if(cues.get(unit)?.shieldedFlight&&data?.unit)note(data.unit,'covered',at);
+  if(cues.get(unit)?.shieldedFlight&&data?.unit)note(data.unit,'covered',at,{facing:data.facing});
   return;
  }
  let e=cues.get(unit);if(!e){e={};cues.set(unit,e);}e[kind]={at,...data};
@@ -47,8 +47,8 @@ function readPose(q,u,time,m={},s={time}){
  if(q.rout)state='rout';
  else if(knocked)state='down';
  else if(checked!==null){state='checked';progress=checked;aim=e.checked.facing??forward;}
- else if(covered!==null&&(!e.hit||e.covered.at>=e.hit.at)){state='block';progress=covered;}
- else if(hit!==null||(m.hit>time&&covered===null)){state='hit';progress=hit??0;}
+ else if(covered!==null&&(!e.hit||e.covered.at>=e.hit.at)&&(shot===null||e.covered.at>=e.shot.at)&&(strike===null||e.covered.at>=e.strike.at)){state='block';progress=covered;aim=e.covered.facing??forward;}
+ else if(hit!==null&&(shot===null||e.hit.at>=e.shot.at)&&(strike===null||e.hit.at>=e.strike.at)||(m.hit>time&&covered===null&&shot===null&&strike===null)){state='hit';progress=hit??0;aim=e.hit?.facing??forward;}
  else if(shot!==null){state='release';progress=shot;aim=e.shot.facing??forward;}
  else if(strike!==null||attack&&q.role!=='archers'){
   state='strike';progress=strike??clamp(1-(attack.until-time)/.19);aim=e.strike?.facing??attack?.aim??forward;
@@ -60,7 +60,7 @@ function readPose(q,u,time,m={},s={time}){
  else if(bracing)state='pike';
  else if(guard!=='carry'&&!walk)state='guard';
  else if(walk)state=charge?'charge':'march';
- return {state,aim,forward,walk,progress,guard,bracing,charge,tucked:!!attack?.tucked};
+ return {shotAt:e.shot?.at,strikeAt:e.strike?.at,coverAt:e.covered?.at,state,aim,forward,walk,progress,guard,bracing,charge,tucked:!!attack?.tucked};
 }
 function oval(c,x,y,rx,ry,fill){
  c.beginPath();c.ellipse(x,y,Math.max(.04,rx),Math.max(.04,ry),0,0,2*Math.PI);c.fillStyle=fill;c.fill();

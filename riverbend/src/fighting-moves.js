@@ -9,7 +9,7 @@ const kit={
  cavalry:[['lance','Lowered lance'],['mounted-shield','Mounted shield catch'],['wheel','Pass and wheel']],
  commander:[['command-thrust','Leading thrust'],['command-cut','Sweeping cut'],['command-counter','Shield and counter'],['command-rally','Rally the line'],['command-withdraw','Order a withdrawal']]
 };
-const labels=Object.fromEntries(Object.values(kit).flat());
+const labels=Object.assign(Object.fromEntries(Object.values(kit).flat()),{'long-thrust':'Longsword thrust','long-cut':'Longsword cut','long-parry':'Longsword parry'});
 function role(q,u){return q.type==='line'&&q.role==='swords'&&u.i===0?'commander':q.role;}
 const state=new WeakMap();
 function get(u){let r=state.get(u);if(!r){r={count:0,lastGuard:-30};state.set(u,r);}return r;}
@@ -41,7 +41,7 @@ function attack(q,u,o={}){
 }
 function guard(q,u,t,seed){
  const r=get(u),type=role(q,u);
- const id=type==='commander'?'command-counter':type==='swords'?'shield':type==='cavalry'?'mounted-shield':type==='spears'?'pike-parry':null;
+ const id=u.longSword?'long-parry':type==='commander'?'command-counter':type==='swords'?'shield':type==='cavalry'?'mounted-shield':type==='spears'?'pike-parry':null;
  if(!id||t-r.lastGuard<1.0)return null;
  const p=roll(u,r,seed^Math.floor(t*7));
  return (cautious(u.trait)?p<.69:bold(u.trait)?p<.32:p<.51)?id:null;
@@ -63,7 +63,7 @@ function drawPlan(u,v,t){
 }
 const aimPose=(u,t)=>{const v=state.get(u)?.aim;return v&&v.target.hp>0&&v.start<=t&&t<v.until?v:null;};
 
-const recovery={thrust:.92,cut:1.09,'command-thrust':.92,'command-cut':1.08,'command-counter':.85,'pike-jab':.95,'pike-brace':1.10,'pike-reset':1.08,quick:.81,aimed:1.21,'bow-step':1.05,lance:1,wheel:1.19};
+const recovery={'long-thrust':1.02,'long-cut':1.18,thrust:.92,cut:1.09,'command-thrust':.92,'command-cut':1.08,'command-counter':.85,'pike-jab':.95,'pike-brace':1.10,'pike-reset':1.08,quick:.81,aimed:1.21,'bow-step':1.05,lance:1,wheel:1.19};
 function gap(s,q,u,v,spaced=false){
  const G=root.RiverGeometry;
  const d=Math.hypot(v.x-u.x,v.y-u.y)||1,fx=(v.x-u.x)/d,fy=(v.y-u.y)/d;

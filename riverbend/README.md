@@ -9,7 +9,21 @@ Open `dist/index.html` locally, or serve the `dist/` folder using `python3 -m ht
 2. Click a squad card, then use **Combat** for its three role-specific options. Click the map to issue a destination, or **Draw route** to plan waypoints.
 3. In Assault, use **Ram → Crew & Advance** with a ground infantry squad. The ram advances automatically once its crew reaches it.
 4. Turn **Captain mode** on before battle for scrolls that pause on arrival. Replies and riding take in-game travel time.
-5. **Watch duel** appears when a visible, isolated combat exchange involves an officer or champion. Watching is optional and does not alter damage, orders or the battle clock.
+5. When two visible named heroes make isolated melee contact, **Watch close-up** shows the real clash without taking over the main camera or altering orders, damage, or the clock.
+6. During a stalled siege, the rival can send a **Champion’s Challenge**. It pauses on arrival. Choose an eligible hero, decline, accept withdrawal stakes, or counter with a morale-only bout. The match is first to three clean touches; choose **Skip to result** to apply the same outcome without watching. Captured objectives are never invented.
+7. The connected outer wall walk has **10 shared places**. Watch **Battle plans → Town defenses and artillery** for known occupancy and queues. Defenders start with North and South Relief files at the foot of the stairs; Hold or Fall back remain in **Defense**. Blue waits when its wall approach is full or held and redirects once another way opens.
+
+## The Captain for Hire: Chapter I
+Open `dist/campaign/` from the same HTTP origin as Riverbend, or choose **Campaign** in the battle header. The browser saves the campaign journal locally. Muster at Gate Ward, choose Millbrook Ford or Oakenshield Glade, fight the native Hold Riverbend siege, and close at Frostcrag Pass or Ashenford Canyon. Victories and defeats change the company’s pay and reputation without stopping the chapter. Scout or spend provisions to choose a frontier posture.
+
+A campaign battle records its real result only when you choose to report it. A standalone Riverbend battle still exports JSON independently. Progress is browser-local, not synced across devices. Port Halcyon, Ironpeak Citadel, and Sunscar Bastion are marked as future chapters, not playable arenas.
+
+Primary region and field art are from the player-provided Stitch ZIP. The campaign field maps align their controls and geography to the painted images; the existing Riverbend siege uses its original geometry and art. **Art and terrain references** includes alternate maps and the Riverbend road, wall, engine, and terrain study sheets.
+
+## The succession story
+Chapter I introduces **value of information** through a series of scouting and preparation decisions. A finished journal carries its rewards and outcomes into **Chapter II: The Price of a Crown**. The company takes contracts, negotiates with rival claimants, chooses retainers, and spends silver on a recruit or lasting drill. Finding the bottleneck becomes the new skill, but information still matters. Chapter III inherits Chapter II’s resources, relationships, and promises; its opportunity-cost decisions turn those consequences into competing claims on the crown. The ledger distinguishes immediate effects, later responses, and the way reputation and resources feed back into your options.
+
+The later chapters include linked zone control, a supply wagon escort, and dispatch capture and extraction. The painted battlefields reuse the existing Short Kings movement and combat. These modes don't replace the standalone Riverbend siege or Chapter I's existing battle objectives. Chapter saves are browser-local. If you skip ahead, you can explicitly start with a fresh company; that does not overwrite the earlier chapter's save.
 
 ## Build and check
 Requires Python 3.9+ with Pillow and Node.js 20+ for tests.

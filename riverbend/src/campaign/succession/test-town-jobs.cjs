@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),J=require('./town-jobs.js');
+const start={stage:0,silver:10,supply:3,trust:{reedmark:0},records:[],pending:null};
+assert.equal(J.assign(start,'orders'),start);
+let s=J.hire(J.hire(start,'tessa'),'neri');assert.equal(s.silver,7);
+assert.equal(J.hire(s,'tessa'),s);
+s=J.assign(J.assign(s,'orders'),'accounts');assert.equal(s.supply,2);
+assert.equal(J.assign(s,'orders'),s);assert.equal(J.resolve(s),s);
+assert(J.view(s).people.every(p=>p.busy));
+const won=J.resolve({...s,stage:1,records:[{outcome:'won'}]});
+const loss=J.resolve({...s,stage:1,records:[{outcome:'lost'}]});
+assert.equal(won.silver,14);assert.equal(loss.silver,12);
+assert.equal(won.trust.reedmark,1);
+assert.equal(J.resolve(won),won);assert.equal(J.assign(won,'orders'),won);
+assert(J.view(won).people.every(p=>!p.busy));
+assert.equal(J.hire({...start,pending:{runId:'x'}},'tessa').town,undefined);
+console.log('PASS specialists cost resources, finish once after a real campaign beat, road outcome changes pay, accounts improve house trust');

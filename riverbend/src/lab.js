@@ -330,8 +330,9 @@ function chooseMove(s,q,u,opp,v,ctx){
  if(!m.dynamic||m.policy!=='reactive')return null;
  const F=root.FightingMoves;
  const path=q.role==='cavalry'&&ctx.distance<(m.spaced?.mounted?16:14)&&!q.travel&&(q.combatStyle==='ride-through'||s.time>=(q.playerUntil??0))?F.gap(s,q,u,v,!!m.spaced?.mounted):null;
- const id=(q.combatStyle==='ride-through'&&q.role==='cavalry'?path?'wheel':'lance':root.RiverCombatDock?.forced(s,q))||F.attack(q,u,{seed:m.seed,enemyRole:opp.role,distance:ctx.distance,time:s.time,clear:!!path});
+ let id=(q.combatStyle==='ride-through'&&q.role==='cavalry'?path?'wheel':'lance':root.RiverCombatDock?.forced(s,q))||F.attack(q,u,{seed:m.seed,enemyRole:opp.role,distance:ctx.distance,time:s.time,clear:!!path});
  if(!id)return null;
+ if(u.longSword)id=['cut','command-cut'].includes(id)?'long-cut':'long-thrust';
  if(id==='aimed'){const aim=F.drawPlan(u,v,s.time);if(aim)return {id,wait:aim.until-s.time};}
  const explain={'pike-brace':'mounted threat','pike-reset':'needs pike room','bow-step':'enemy closing','aimed':'clear shot','wheel':'an open route past the target','command-counter':'after a block'};
  const choice=announceMove(m,q,u,id,explain[id]??u.trait.toLowerCase()+' style','attack');

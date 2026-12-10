@@ -1,14 +1,17 @@
 /* Authored Short Kings rigs, rendered from eight angles. Visual state only. */
 (()=>{
- const A=window.ShortKingsAtlas,P=window.RiverPresentation;
- const pages=(A.urls||[A.url]).map(src=>{const image=new Image();image.src=src;return image;});
- const img={get complete(){return pages.every(p=>p.complete);},addEventListener(...args){for(const p of pages)p.addEventListener(...args);}};
+ const A=window.ShortKingsAtlas,L=window.ShortKingsLongswordAtlas,S=window.ShortKingsSignatures,P=window.RiverPresentation;
+ const createPages=a=>(a.urls||[a.url]).map(src=>{const image=new Image();image.src=src;return image;});
+ const pages=createPages(A), longPages=L?createPages(L):[], signaturePages=S?createPages(S):[];
+ const allPages=pages.concat(longPages); // Optional signature art never stalls the base roster.
+ const img={get complete(){return allPages.every(p=>p.complete);},addEventListener(...args){for(const p of allPages)p.addEventListener(...args);}};
  const roles={archers:'archers',spears:'spears',cavalry:'cavalry'};
  const clip=new WeakMap(), K=.232, TAU=2*Math.PI;
- const loaded=()=>pages.every(p=>p.complete&&p.naturalWidth);
+ const pagesReady=p=>p.every(i=>i.complete&&i.naturalWidth);
+ const loaded=()=>pagesReady(allPages);
  const wrap=t=>(t%1+1)%1;
  function frameFor(q,u,t,stride,gait,view,s,motion){
-  const set=A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
+  const long=u.longSword===true&&!!L, set=long?L.frames:A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
   const p=window.RiverAngleArt.readPose(q,u,t,{moving:stride>4.2},s);
   const wallReady=shieldWallReady(s,q,u);
   const wallFront=wallReady&&shieldFront(q).includes(u);
@@ -25,24 +28,54 @@
   // The battle publishes an actual strike, release or cover event. Continue
   // the matching visible recovery after the short engine cue has expired.
   if(p.state==='strike'){
-   const at=t-.19*p.progress;
+   const at=(p.strikeAt<=t&&t-p.strikeAt<.19)?p.strikeAt:t-.19*p.progress;
    if(k.attackAt===undefined||at>k.attackAt+.08){k.attackAt=at;k.attackAim=pAng;}
   }
   if(p.state==='block'){
-   const at=t-.20*p.progress;
+   const at=p.coverAt??t-.20*p.progress;
    if(k.blockAt===undefined||at>k.blockAt+.08){k.blockAt=at;k.blockAim=pAng;}
   }
   const attackAge=t-(k.attackAt??-Infinity), blockAge=t-(k.blockAt??-Infinity);
-  let key='idle',phase=0,angle=pAng,contact=p.state,locked=false;
+  let key='idle',phase=0,angle=pAng,contact=p.state,locked=false,special=false;
+  const hurt=p.state==='hit',resumeFacing=(motion?.angle??p.forward??u.angle??q.face??0);
+  const canSpecial=!!S&&pagesReady(signaturePages);
   const down=u.hp<=0||u.fall||p.state==='down';
   const bashAge=t-(u.bashAt??-Infinity);
   if(down)k.downSince??=t;else delete k.downSince;
-  if(!down){
+  if(long&&!down){
+   const parry=blockAge>=0&&blockAge<.27&&blockAge<=attackAge;
+   const attack=attackAge>=0&&attackAge<.37&&attackAge<blockAge;
+   const thrust=paletteMove?.id==='long-thrust'||paletteMove?.id==='command-thrust'||paletteMove?.id==='thrust';
+   const nearing=q.clashSpacing&&u.localFacing?.hp>0&&u.cd<=.19&&Math.hypot(u.x-u.localFacing.x,u.y-u.localFacing.y)<13;
+   const lastStand=canSpecial&&u.heroEvent?.key==='hero:last-stand'&&Math.abs((u.heroEvent.t??-9)-(k.attackAt??-99))<=.006;
+   if(hurt){key='guard';angle=resumeFacing;}
+   else if(parry){
+    special=canSpecial;key=special?'crescent':'parry';
+    phase=special?Math.min(8,6+Math.floor(blockAge/.092)):Math.min(set.parry.length-1,1+Math.floor(blockAge/.053));
+    angle=k.blockAim;contact='block';
+   }else if(attack){
+    special=lastStand;key=special?'comet':thrust?'thrust':'cut';
+    phase=special?Math.min(8,3+Math.floor(attackAge/.071)):Math.min(set[key].length-1,3+Math.floor(attackAge/.091));
+    angle=k.attackAim;contact='strike';
+   }else if(nearing){
+    key=thrust?'thrust':'cut';phase=Math.min(2,Math.max(0,Math.floor((.19-u.cd)/.062)));
+    angle=Math.atan2(u.localFacing.y-u.y,u.localFacing.x-u.x);contact='prepare';
+   }else if(stride>4.2){
+    key='walk';phase=Math.floor(wrap(gait/TAU)*set.walk.length);
+   }else if(paletteMove?.id==='long-parry'&&age<.25){
+    key='parry';phase=Math.min(set.parry.length-1,Math.max(0,1+Math.floor(age/.05)));
+   }else if(p.guard==='up'||wallReady||p.state==='guard'){
+    key='guard';
+   }
+  }else if(!down){
    if(q.role==='swords'&&set.wall&&bashAge>=0&&bashAge<.38){key='wall';phase=2;angle=u.bashFacing;contact='bash';locked=true;}
+   else if(hurt){key=q.role==='archers'?'idle':'guard';angle=resumeFacing;}
    else if(q.role==='archers'&&['draw','release','recover'].includes(p.state)){
     key='attack';
-    const f=p.state==='draw'?.15+p.progress*.35:p.state==='release'?.52+p.progress*.23:.76+p.progress*.23;
-    phase=Math.min(set.attack.length-1,Math.floor(f*set.attack.length));
+    // Frames 0-2 still have the arrow nocked. A native shot removes it in frame 3.
+    const shotAge=t-(p.shotAt??-Infinity);
+    phase=p.state==='draw'?Math.min(2,Math.floor(Math.max(0,p.progress)*3)):
+     shotAge>=0&&Number.isFinite(shotAge)?shotAge<.075?3:shotAge<.185?4:5:p.state==='release'?3:5;
    }else if(q.role!=='archers'&&attackAge>=0&&attackAge<.36&&attackAge<blockAge){
     key='attack';angle=k.attackAim;contact='strike';
     phase=q.clashSpacing?Math.min(set.attack.length-1,3+Math.floor(attackAge/.11)):Math.min(set.attack.length-1,Math.floor((attackAge/.36)*set.attack.length));
@@ -71,16 +104,19 @@
     key='walk';phase=Math.floor(wrap(gait/TAU)*set.walk.length);
    }
   }
-  if(set.pikeReady){
+  if(!long&&set.pikeReady){
    if(down){key='pikeReady';phase=0;}
+   else if(hurt){key='pikeReady';phase=0;}
    else if(blockAge>=0&&blockAge<.25&&blockAge<=attackAge){
     key='pikeParry';angle=k.blockAim;contact='block';
     phase=Math.min(3,Math.floor(blockAge/.063));
    }else if(attackAge>=0&&attackAge<.39&&attackAge<blockAge){
     key='pikeJab';angle=k.attackAim;contact='strike';
-    phase=Math.min(5,3+Math.floor(attackAge/.12));
+    phase=attackAge<.10?3:attackAge<.23?4:5;
    }else if(p.bracing&&stride<4.2||paletteMove?.id==='pike-brace'&&age<.6&&stride<4.2){
     key='pikeBrace';phase=0;
+   }else if(contact==='prepare'){
+    key='pikeJab';phase=Math.min(2,Math.max(0,Math.floor((.19-u.cd)/.062)));
    }else if(stride>4.2){
     key='pikeWalk';phase=Math.floor(wrap(gait/TAU)*set.pikeWalk.length);
    }else if(p.state==='guard'||p.guard==='up'||paletteMove?.id==='pike-reset'&&age<.5){
@@ -95,10 +131,10 @@
   const stable=k.heading===view.heading&&k.key===key&&!['prepare','strike','release','block'].includes(contact);
   const dir=P.direction(angle,view,stable?k.dir:undefined);
   k.dir=dir;k.heading=view.heading;k.key=key;
-  return {index:set[key][phase][dir][q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age};
+  return {index:(special?S.frames:set)[key][phase][dir][q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age,long,special,hitProgress:hurt?p.progress:null,hitFacing:hurt?p.aim:null};
  }
  function draw(ctx,q,u,x,y,t,stride,gait,view,s,motion){
-  if(!loaded())return false;
+  if(!pagesReady(pages)||u.longSword===true&&L&&!pagesReady(longPages))return false;
   const f=frameFor(q,u,t,stride,gait,view,s,motion),horse=q.role==='cavalry',v=view.projectVector(Math.cos(f.angle),Math.sin(f.angle));
   ctx.save();ctx.translate(x,y);ctx.transform(...view.billboard);
   if(!f.down){
@@ -113,6 +149,14 @@
    const age=t-start; if(age>5.5)return ctx.restore(),true;
    ctx.rotate((u.i%2?1:-1)*1.26*lean);ctx.scale(1-.33*lean,1-.38*lean);ctx.globalAlpha=(1-.25*lean)*Math.min(1,Math.max(0,(5.5-age)/3.4));
   }
+  if(!f.down&&f.hitProgress!==null){
+   const p=Math.sin(Math.PI*Math.min(1,(f.hitProgress+.12)/1.12));
+   const a=Number.isFinite(f.hitFacing)?f.hitFacing:f.angle;
+   const d=view.projectVector(Math.cos(a),Math.sin(a));
+   // Recoil the painted body, never the soldier's simulation position.
+   ctx.translate(-d.x*1.8*p,-d.y*1.15*p);
+   ctx.rotate(-d.x*.10*p);
+  }
   if(f.contact==='bash'){const beat=Math.sin(Math.PI*f.bashAge/.38);ctx.translate(v.x*2.1*beat,v.y*1.3*beat);ctx.rotate(v.x*.09*beat);}
   if(f.contact==='block'&&Number.isFinite(f.blockAge)&&f.blockAge<.17){
    ctx.rotate(-Math.max(-1,Math.min(1,v.x))*.11*Math.sin(Math.PI*f.blockAge/.17));
@@ -122,9 +166,10 @@
    if(['thrust','command-thrust','pike-jab','lance'].includes(f.move))ctx.translate(v.x*beat*1.5,v.y*beat*1.25);
    else if(['cut','command-cut'].includes(f.move))ctx.rotate((u.i%2?1:-1)*beat*.10);
   }
-  const scale=horse?K*1.28:K,dw=A.width*scale,dh=A.height*scale;
-  const row=Math.floor(f.index/A.columns),pageRows=A.pageRows??Infinity,tw=A.tileW??A.width,th=A.tileH??A.height;
-  ctx.drawImage(pages[Math.floor(row/pageRows)],f.index%A.columns*tw,(row%pageRows)*th,tw,th,-dw*.5,-A.foot*scale,dw,dh);
+  const a=f.special?S:f.long?L:A,sprites=f.special?signaturePages:f.long?longPages:pages;
+  const scale=horse?K*1.28:K,dw=a.width*scale,dh=a.height*scale;
+  const row=Math.floor(f.index/a.columns),pageRows=a.pageRows??Math.max(1,row+1),tw=a.tileW??a.width,th=a.tileH??a.height;
+  ctx.drawImage(sprites[Math.floor(row/pageRows)],f.index%a.columns*tw,(row%pageRows)*th,tw,th,-dw*.5,-a.foot*scale,dw,dh);
   ctx.restore();return true;
  }
  function shieldWallReady(s,q,u){
@@ -138,7 +183,7 @@
   const fx=Math.cos(q.face),fy=Math.sin(q.face),living=q.units.filter(u=>u.hp>0&&!u.fall);
   if(!living.length)return living;
   const edge=Math.max(...living.map(u=>u.x*fx+u.y*fy));
-  const front=living.filter(u=>edge-(u.x*fx+u.y*fy)<5.2);
+  const front=living.filter(u=>!u.longSword&&edge-(u.x*fx+u.y*fy)<5.2);
   frontCache.set(q,front);return front;
  }
  function clearRoster(s){for(const q of s.squads)frontCache.delete(q);}

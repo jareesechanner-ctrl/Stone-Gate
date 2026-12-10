@@ -54,6 +54,7 @@ function assign(s,mode){
    if(!u)continue;
    u.hero=Object.freeze({name,house,...houses[house]});
    u.name=name;u.trait=houses[house].trait;
+   if(mode==='siege'&&house==='emberheart')u.longSword=true;
    count++;break;
   }
  }

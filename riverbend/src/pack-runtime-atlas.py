@@ -24,4 +24,8 @@ for start in range(0, original.height//h, rows):
     page.save(out/name,lossless=True,method=3)
     urls.append(name)
 atlas.update(urls=urls,tileW=tw,tileH=th,pageRows=rows)
-(out/'short-kings-atlas.js').write_text('window.ShortKingsAtlas='+json.dumps(atlas,separators=(',',':'))+';\n')
+# Image URLs resolve against the atlas script, not the HTML that imports it.
+# Campaign battlefields live in a nested directory; siege pages also use this file.
+(out/'short-kings-atlas.js').write_text('window.ShortKingsAtlas='+json.dumps(atlas,separators=(',',':'))+';\n'
+    '(()=>{const base=typeof document!=="undefined"&&document.currentScript?.src;'
+    'if(base)window.ShortKingsAtlas.urls=window.ShortKingsAtlas.urls.map(url=>new URL(url,base).href);})();\n')

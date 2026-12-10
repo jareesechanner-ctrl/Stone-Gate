@@ -1,3 +1,5 @@
 Quaternius Animated Knight and Medieval Weapons: CC0 per original build credits. https://quaternius.com/packs/knightcharacter.html and https://quaternius.com/packs/medievalweapons.html
 fflate 0.8.2: MIT; bundled notice retained in source and HTML. https://github.com/101arrowz/fflate/blob/master/LICENSE
 Samurai: motion inspiration only, no source or assets bundled.
+
+Emberheart longsword: original in-game blade and two-handed clips on the existing Short Kings rig. See asset-tools/longsword/README.md.

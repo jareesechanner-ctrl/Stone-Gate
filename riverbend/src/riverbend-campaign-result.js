@@ -5,6 +5,10 @@ const VERSION=1,SOURCE='riverbend-playtest',IDS={defense:'riverbend-hold',assaul
 const isProgress=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1;
 function outcome(s){
  if(s?.mode!=='ended'||Boolean(s.won)===Boolean(s.failed)||!Object.hasOwn(IDS,s.scenario))return null;
+ if(s.outcome==='champions won'||s.outcome==='champions lost'){
+  if((s.outcome==='champions won')!==s.won)return null;
+  return {outcome:s.won?(s.scenario==='defense'?'held':'taken'):'lost',reason:s.outcome};
+ }
  if(s.scenario==='defense'){
   if(s.won&&!['relief arrives','assault repelled'].includes(s.outcome))return null;
   if(s.failed&&!['keep lost','garrison broken'].includes(s.outcome))return null;

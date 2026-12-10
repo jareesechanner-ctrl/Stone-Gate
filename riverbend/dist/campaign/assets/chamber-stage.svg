@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560">
+ <defs>
+  <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#39392f"/><stop offset="1" stop-color="#171f1b"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#d5ac61" stop-opacity=".48"/><stop offset="1" stop-color="#d5ac61" stop-opacity="0"/></radialGradient>
+  <pattern id="courses" width="154" height="88" patternUnits="userSpaceOnUse"><path d="M0 1h154m0 43H0M1 1v43m78 0v44" fill="none" stroke="#a69878" opacity=".22" stroke-width="2"/></pattern>
+ </defs>
+ <path fill="url(#stone)" d="M0 0h1200v560H0z"/><path fill="url(#courses)" d="M0 0h1200v430H0z"/>
+ <g fill="#101916" stroke="#77705a" stroke-width="9">
+  <path d="M82 443V188q0-102 112-158 112 56 112 158v255Z"/>
+  <path d="M390 443V172q0-109 121-169 121 60 121 169v271Z"/>
+  <path d="M723 443V173q0-99 116-162 116 63 116 162v270Z"/>
+ </g>
+ <g fill="none" stroke="#4c5744" stroke-width="3">
+  <path d="M194 61v348M108 183h172m-172 95h173M511 34v380m-91-216h180m-179 94h179M839 41v372m-87-221h174m-174 96h174"/>
+ </g>
+ <g fill="url(#light)"><ellipse cx="758" cy="188" rx="181" ry="245"/><ellipse cx="1020" cy="165" rx="215" ry="290"/></g>
+ <path d="M0 431h1200v129H0Z" fill="#1c231f"/><path d="M0 432h1200M0 483h1200M0 539h1200M433 431 356 560m423-129 73 129" stroke="#635943" opacity=".5"/>
+</svg>

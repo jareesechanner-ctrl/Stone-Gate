@@ -1,0 +1,400 @@
+(()=>{
+'use strict';
+const T=window.CampaignTerrain,G=window.RiverGeometry,B=window.StoneBattle,F=window.StoneForm,S=window.CampaignField,R=window.RigMotion;
+const by=id=>document.getElementById(id),qs=new URL(location.href).searchParams;
+let storage;
+try{storage=window.localStorage;}catch{}
+const artKey='riverbend.character-display.v1';
+let display='figures';
+try{if(storage?.getItem(artKey)==='dots')display='dots';}catch{}
+const artButtons=()=>document.querySelectorAll('[data-art]');
+for(const b of artButtons())b.onclick=()=>{
+ display=b.dataset.art==='dots'?'dots':'figures';
+ try{storage?.setItem(artKey,display);}catch{}
+ sync();
+};
+const receipt=window.CampaignFieldReceipt,requested=qs.get('run'),active=receipt.active(storage,requested,T.id);
+const run=active?requested:null;
+const returnPath=active?.chapter==='succession'?'../campaign/succession/':active?.chapter==='claim'?'../campaign/claim/':'../campaign/';
+const returnParams=active?.crisis?'?crisis=1':'';
+by('leave').href=returnPath+returnParams;
+const prep=['guides','charter'].includes(active?.prep)?active.prep:'';
+const posture=(active?.stance??qs.get('stance'))==='aggressive'?'aggressive':'cautious',im=new Image(),canvas=by('field'),cx=canvas.getContext('2d'),view={heading:'N',slope:1,skew:0,billboard:[1,0,0,1,0,0],projectVector:(x,y)=>({x,y})};
+const W=T.W,H=T.H,DW=canvas.width/W,DH=canvas.height/H;
+im.src='art/'+T.id+'.webp';
+let zoom=1, camX=W/2,camY=H/2,routes=prep==='guides',orderMode='Move',last=0,owed=0,reported=false,dirty=0, marks=new WeakMap();
+let m=S.make(posture,prep,active??{}),selection='blue-line',paused=false,formKey='',skillKey='';
+const firstDeployment=()=>S.available(m.s,'blue')[0]?.id??'blue-line';
+selection=firstDeployment();
+const ranks=document.createElement('details');
+ranks.className='briefing';ranks.innerHTML='<summary>Deployed soldiers</summary><p id="deployedRanks" class="brief"></p>';
+document.querySelector('.field-manual').append(ranks);ranks.hidden=!m.record.company;
+const sq=()=>m.s.squads.find(a=>a.id===selection), chosen=()=>sq()?.team==='blue'?sq():null;
+let eventKey='',reserveKey='';
+function showFieldNotes(q){
+ const log=by('battleEvents'),ranks=by('fieldReserves');
+ const key=m.battleNotes.map(x=>x.id).join(',');
+ if(key!==eventKey){
+  eventKey=key;log.replaceChildren(...m.battleNotes.slice().reverse().map(a=>{
+   const b=document.createElement('button');b.type='button';b.textContent=a.text;
+   b.onclick=()=>{setZoom(1.65,a.x,a.y);canvas.focus({preventScroll:true});};return b;
+  }));
+ }
+ log.hidden=!m.battleNotes.length;
+ const list=m.reserves.filter(r=>!r.committed),id=list.map(r=>r.id).join(',');
+ if(id!==reserveKey){
+  reserveKey=id;ranks.replaceChildren(...list.map(r=>{
+   const b=document.createElement('button');b.type='button';b.textContent='Call '+r.unit.name+' · '+m.s.squads.find(q=>q.id===r.squad)?.name;b.dataset.reserve=r.id;
+   b.onclick=()=>{S.commit(m,r.id);sync();};return b;
+  }));
+ }
+ ranks.hidden=!list.length;
+ for(const b of ranks.querySelectorAll('button')){
+  const r=list.find(a=>a.id===b.dataset.reserve),target=m.s.squads.find(a=>a.id===r?.squad);
+  b.disabled=m.mode!=='running'||!!m.done||paused||!target||target.rout||!B.count(target);
+ }
+}
+function installment(){
+ if(m.contract?.terms!=='staged')return '';
+ return m.progress>=.55?'4 silver earned on report':'4 silver installment at 55%';
+}
+const stamp=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const color={blue:'#73b3ec',red:'#e08370'}, known={guard:'Shield Wall',line:'Line',column:'Column',pike:'Pike Block',stagger:'Staggered',loose:'Loose Order',square:'Square',wedge:'Wedge',testudo:'Testudo'};
+const text=(id,val)=>{const n=by(id);if(n.textContent!==val)n.textContent=val;};
+function setup(){
+ text('title',T.scene.name);document.title=T.scene.name+' | Houses of Riverbend';text('theatre','SHORT KINGS CAMPAIGN  /  '+T.scene.tag.toUpperCase());
+ const note=m.special?.type==='linked'?'Hold the crossroads and either approach together for 12 seconds. A tied zone does not count. Divide the company to hold both.':
+  m.special?.type==='escort'?'Escort the wagon to the far bank. Keep two infantry nearby and clear the bridge before the wagon moves.':
+  m.special?.type==='dispatch'?'Secure the bridge landing, seize the dispatch with foot soldiers, then walk the carrier back to the west-road extraction circle.':'';
+ text('brief',(note||T.scene.note)+' '+(posture==='aggressive'?'Forced march: a short opening movement boost.':'Cautious stance: Longbows carry extra arrows.'));
+ const prepNotes=[
+  prep==='guides'?'Local guides · routes charted, wider scouting through brush.':
+   prep==='charter'?m.record.charter?'War charter · +1 contract pikeman available and +18 seconds.':'War charter · +18 seconds. The original contract pikeman is unavailable.':'',
+  m.heroActive?(m.hero==='mara'?'Mara’s counsel · Ward Infantry take 20% less frontal melee damage while their Shield Wall is settled.':'Edwin’s counsel · Ward Infantry recover 18% faster in the first 12 seconds of melee.'):
+   m.hero?'The Ward officer is unavailable; the retainer’s counsel cannot be applied.':'',
+  m.regional?.penalty?'A rival watch cuts '+m.regional.penalty+' seconds from the relief clock.':'',
+  m.drilled?'Drilled foot · Ward Infantry and Pike Guard lose 25% less morale per casualty.':'',
+  m.investment==='hire'?(m.record.hire?'Contract Longbow available.':'The original Contract Longbow is unavailable. No replacement spawned.'):'',
+  m.record.company?m.record.ready+' deployed · '+m.record.unavailable+' wounded or fallen unavailable.':'',
+  m.record.trust||m.record.drill?'Camp: '+(m.record.trust*2.5)+'% less casualty morale loss, '+(m.record.drill*4)+'% shorter formation settling.':''
+ ].filter(Boolean);
+ text('preparation',prepNotes.join(' '));
+ by('preparation').hidden=!prepNotes.length;by('routes').setAttribute('aria-pressed',String(routes));
+ for(const q of m.s.squads.filter(q=>q.team==='blue')){
+  const el=document.createElement('button');el.type='button';el.id='card-'+q.id;el.dataset.id=q.id;el.setAttribute('aria-pressed',String(q.id===selection));
+  const name=document.createElement('strong'),count=document.createElement('small');name.textContent=q.name;el.append(name,count);
+  el.addEventListener('click',()=>{selection=q.id;sync();});by('roster').append(el);
+ }
+ sync();
+}
+function bounds(){
+ const r=W/(2*zoom), b=H/(2*zoom);camX=clamp(camX,r,W-r);camY=clamp(camY,b,H-b);
+}
+function setZoom(k,x=camX,y=camY){zoom=clamp(k,1,2.55);camX=x;camY=y;bounds();sync();}
+function atEvent(e){
+ const rect=canvas.getBoundingClientRect(),u=(e.clientX-rect.left)/rect.width-.5,v=(e.clientY-rect.top)/rect.height-.5;
+ return {x:camX+u*W/zoom,y:camY+v*H/zoom,z:0};
+}
+const visible=q=>q.team==='blue'||G.visible(m.s,q);
+const figureDistance=(q,pt)=>Math.min(dist(q,pt),...q.units.filter(u=>u.hp>0&&(q.team==='blue'||G.visible(m.s,q,u))).map(u=>dist(u,pt)));
+const mapModes=['Move','Attack','Advance'];
+function clickAt(pt,e){
+ const q=chosen();if(m.done)return;
+ const rect=canvas.getBoundingClientRect(),r=clamp((e?.pointerType==='touch'?23:18)*W/Math.max(rect.width,1)/zoom,22,66);
+ const candidates=m.s.squads.filter(a=>visible(a)&&B.count(a)>0&&!a.rout);
+ const nearest=(teams)=>candidates.filter(a=>teams.includes(a.team)).map(a=>({a,d:figureDistance(a,pt)})).sort((a,b)=>a.d-b.d)[0];
+ if(orderMode==='Attack'&&q){
+  const rival=nearest(['red']);
+  if(rival&&rival.d<r)S.issue(m,q.id,'Attack',{target:rival.a.id});
+  else {const friend=nearest(['blue']);if(friend&&friend.d<r){selection=friend.a.id;}else B.say(m.s,'Attack needs a visible rival. Select another order to tap ground.');}
+ }else{
+  const target=nearest(orderMode==='Advance'?['blue']:['blue','red']);
+  if(target&&target.d<r){
+   if(target.a.team==='blue')selection=target.a.id;
+   else if(q)S.issue(m,q.id,'Attack',{target:target.a.id});
+  }else if(q){
+   if(S.issue(m,q.id,orderMode,pt))marks.set(q,{...pt,when:performance.now()});
+  }
+ }
+ sync();
+}
+const pointers=new Map();
+let gesture=null,suppressClick=0;
+const mid=(a,b)=>({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2});
+const gap=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+const pinching=()=>{
+ const [a,b]=pointers.values();if(!a||!b)return;
+ const at=mid(a,b);
+ gesture={type:'pinch',fromZoom:zoom,span:Math.max(8,gap(a,b)),anchor:atEvent(at),moved:true};
+};
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button>0)return;
+ if(pointers.size>1)return;
+ pointers.set(e.pointerId,e);
+ try{canvas.setPointerCapture(e.pointerId);}catch{}
+ if(pointers.size===2)pinching();
+ else gesture={type:'pan',x:e.clientX,y:e.clientY,cx:camX,cy:camY,moved:false};
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!gesture||!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,e);
+ const rect=canvas.getBoundingClientRect();
+ if(gesture.type==='pinch'){
+  const [a,b]=pointers.values();if(!b)return;
+  const at=mid(a,b);
+  zoom=clamp(gesture.fromZoom*gap(a,b)/gesture.span,1,2.55);
+  camX=gesture.anchor.x-((at.clientX-rect.left)/rect.width-.5)*W/zoom;
+  camY=gesture.anchor.y-((at.clientY-rect.top)/rect.height-.5)*H/zoom;
+ }else{
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+  if(Math.hypot(dx,dy)<8&&!gesture.moved)return;
+  gesture.moved=true;
+  camX=gesture.cx-dx*W/zoom/rect.width;camY=gesture.cy-dy*H/zoom/rect.height;
+ }
+ bounds();
+});
+function pointerEnd(e){
+ if(!pointers.has(e.pointerId))return;
+ const tap=e.type==='pointerup'&&pointers.size===1&&gesture?.type==='pan'&&!gesture.moved;
+ pointers.delete(e.pointerId);suppressClick=performance.now()+500;
+ if(tap)clickAt(atEvent(e),e);
+ if(!pointers.size)gesture=null;
+ sync();
+}
+for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,pointerEnd);
+// Keyboard/synthetic activation is still a click; valid pointer taps already ran.
+canvas.addEventListener('click',e=>{if(performance.now()>suppressClick)clickAt(atEvent(e),e);});
+canvas.addEventListener('wheel',e=>{e.preventDefault();const p=atEvent(e);setZoom(zoom*Math.exp(-e.deltaY*.002),p.x,p.y);},{passive:false});
+by('zoomIn').onclick=()=>setZoom(zoom*1.25);
+by('zoomOut').onclick=()=>setZoom(zoom/1.25);
+by('zoomReset').onclick=()=>setZoom(1,W/2,H/2);
+by('focusSquad').onclick=()=>{const q=chosen();if(q)setZoom(Math.max(zoom,1.65),q.x,q.y);};
+by('findObjective').onclick=()=>{const {point}=window.RiverFieldGuide.read(m,chosen());if(point){setZoom(1.65,point.x,point.y);canvas.focus({preventScroll:true});}};
+by('routes').onclick=()=>{routes=!routes;sync();};
+document.querySelectorAll('[data-order]').forEach(b=>b.addEventListener('click',()=>{
+ const id=b.dataset.order,q=chosen();if(mapModes.includes(id)){orderMode=id;}
+ else if(q)S.issue(m,q.id,id);
+ sync();
+}));
+by('formation').onchange=e=>{if(chosen())S.issue(m,selection,'formation',{name:e.target.value});sync();};
+by('skills').onclick=e=>{const t=e.target.closest('button[data-skill]');if(t&&chosen())S.issue(m,selection,'skill',{name:t.dataset.skill});sync();};
+function begin(plan){if(m.mode==='ready'&&S.available(m.s,'blue').length){m.mode='running';paused=plan;}sync();}
+by('start').onclick=()=>begin(false);by('planFirst').onclick=()=>begin(true);
+by('pause').onclick=()=>{if(m.mode==='running')paused=!paused;sync();};
+by('leave').onclick=e=>{
+ if(m.mode!=='running'||m.done)return;
+ e.preventDefault();text('withdrawCopy','Withdrawal ends this battle. '+(installment()?(m.progress>=.55?'Your agreed 4 silver installment will still be paid.':'You have not yet reached the paid checkpoint. '):'Your survivors return to the company.'));by('withdraw').showModal();paused=true;sync();
+};
+by('fightOn').onclick=()=>{by('withdraw').close();paused=false;sync();};
+by('withdraw').addEventListener('cancel',e=>{e.preventDefault();by('fightOn').click();});
+by('withdrawNow').onclick=()=>{by('withdraw').close();S.withdraw(m);sync();};
+by('retry').onclick=()=>{m=S.make(posture,prep,active??{});selection=firstDeployment();paused=false;reported=false;eventKey=reserveKey='!';marks=new WeakMap();orderMode='Move';owed=0;by('result').close();sync();};
+by('result').addEventListener('cancel',e=>e.preventDefault());
+by('save').onclick=()=>{
+ if(!m.done)return;
+ const status=run?receipt.save(storage,run,T.id,m.done):'trial';
+ if(status==='error'){by('resultError').hidden=false;text('resultError','Couldn’t safely save this result. Check browser storage.');return;}
+ location.href=returnPath+returnParams+(['saved','existing'].includes(status)?(returnParams?'&':'?')+'result='+encodeURIComponent(run):'');
+};
+document.addEventListener('keydown',e=>{
+ if(e.repeat||['BUTTON','SELECT','A'].includes(document.activeElement.tagName)||m.done)return;
+ if(e.code==='Space'){e.preventDefault();if(m.mode==='ready')by('start').click();else by('pause').click();}
+ if(/^[1-4]$/.test(e.key)){selection=m.s.squads.filter(q=>q.team==='blue')[Number(e.key)-1].id;sync();}
+ if(e.key.toLowerCase()==='h'&&chosen()){S.issue(m,selection,'Hold');sync();}
+});
+function flag(name,p,fill){
+ cx.save();cx.translate(p.x,p.y);cx.font='bold 11px system-ui';cx.textAlign='center';
+ const w=cx.measureText(name).width+12;cx.fillStyle='#161b16ee';cx.fillRect(-w/2,-15,w,16);cx.fillStyle=fill;cx.fillText(name,0,-3);cx.restore();
+}
+function specialPaint(){
+ const o=m.special;if(!o)return;
+ if(o.type==='linked'){
+  for(const [i,z] of o.zones.entries()){
+   if(i===0)continue;
+   const a=o.read?.[i],c=a?.held?'#bfe4b6':a?.red?'#eaa291':'#f7d286';
+   cx.save();cx.setLineDash([6,4]);cx.lineWidth=1.7;cx.strokeStyle=c;cx.fillStyle=a?.held?'#a0cf8a22':'#e5c27718';
+   cx.beginPath();cx.arc(z.pt.x,z.pt.y,z.r,0,Math.PI*2);cx.fill();cx.stroke();cx.restore();
+   flag(z.name,z.pt,c);
+  }
+ }else if(o.type==='escort'){
+  const w=o.wagon;
+  if(m.contract?.terms==='staged'){
+   let remaining=w.total*.55, point=o.road[0];
+   for(let i=1;i<o.road.length;i++){
+    const a=o.road[i-1],b=o.road[i],length=dist(a,b);
+    if(remaining<=length){const k=remaining/length;point={x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};break;}
+    remaining-=length;
+   }
+   cx.save();cx.strokeStyle=m.progress>=.55?'#c7eaa7':'#ffdf88';cx.lineWidth=2;cx.beginPath();cx.arc(point.x,point.y,8,0,Math.PI*2);cx.stroke();cx.restore();
+   flag('55% pay checkpoint',{x:point.x,y:point.y-11},'#ffdf88');
+  }
+  if(m.contract&&w.blockedAt){
+   const p=w.blockedAt;cx.save();cx.fillStyle='#a350404d';cx.strokeStyle='#ffc0a2';cx.setLineDash([4,4]);cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,19,0,Math.PI*2);cx.fill();cx.stroke();cx.restore();
+   flag('Route contested',{x:p.x,y:p.y-20},'#ffc0a2');
+  }
+  cx.save();cx.beginPath();cx.strokeStyle='#f6cf7b9d';cx.lineWidth=1.7;cx.setLineDash([3,5]);
+  cx.moveTo(w.x,w.y);for(const p of o.road.slice(w.i))cx.lineTo(p.x,p.y);cx.stroke();cx.restore();
+  cx.save();cx.translate(w.x,w.y);cx.fillStyle='#241b12da';cx.beginPath();cx.ellipse(1,4,10,5,0,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#997142';cx.strokeStyle='#332317';cx.lineWidth=1.8;cx.fillRect(-10,-6,18,9);cx.strokeRect(-10,-6,18,9);
+  for(const x of [-6,5]){cx.beginPath();cx.arc(x,4,3.7,0,Math.PI*2);cx.fillStyle='#321f12';cx.fill();}
+  cx.fillStyle='#ecd394';cx.fillRect(-7,-8,10,4);cx.restore();
+  flag('Supply wagon',{x:w.x,y:w.y-9},'#f9e1a3');
+ }else if(m.objective>=1&&o.dispatch){
+  const w=o.dispatch, at=w.cache;
+  if(!w.secured){
+   cx.fillStyle='#f5c67b';cx.strokeStyle='#2b2315';cx.lineWidth=1.4;
+   cx.beginPath();cx.roundRect(at.x-5,at.y-6,10,8,1.5);cx.fill();cx.stroke();
+   flag(w.pickup?'Dispatch · '+w.pickup.name:'Dispatch packet',{x:at.x,y:at.y-10},'#f8dda2');
+  }
+ }
+}
+function paint(now){
+ const s=m.s,goal=m.goals[m.objective],sel=chosen(),t=s.time;
+ cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#232b21';cx.fillRect(0,0,canvas.width,canvas.height);
+ cx.setTransform(DW*zoom,0,0,DH*zoom,(W/2-zoom*camX)*DW,(H/2-zoom*camY)*DH);
+ if(im.complete&&im.naturalWidth)cx.drawImage(im,0,0,W,H);
+ if(routes){
+  cx.save();cx.strokeStyle='#ffeea5be';cx.lineWidth=2;cx.setLineDash([4,6]);
+  for(const points of T.scene.lanes||[]){
+   cx.beginPath();for(const [i,p] of points.entries()){const at=T.p(p);if(i)cx.lineTo(at.x,at.y);else cx.moveTo(at.x,at.y);}cx.stroke();
+  }
+  cx.restore();
+ }
+ cx.save();cx.beginPath();cx.ellipse(goal.pt.x,goal.pt.y,goal.r,goal.r,0,0,Math.PI*2);cx.fillStyle='#f5d57512';cx.fill();cx.setLineDash([6,4]);cx.lineWidth=2;cx.strokeStyle='#ffe5a4c0';cx.stroke();cx.setLineDash([]);
+ if(m.progress>0) {cx.beginPath();cx.arc(goal.pt.x,goal.pt.y,goal.r,-Math.PI/2,(m.progress/goal.hold)*Math.PI*2-Math.PI/2);cx.strokeStyle='#bcf2b9';cx.lineWidth=4;cx.stroke();}
+ cx.font='bold 11px system-ui';cx.textAlign='center';cx.strokeStyle='#17180f';cx.lineWidth=3;cx.strokeText(goal.name,goal.pt.x,goal.pt.y-goal.r+14);cx.fillStyle='#fff1be';cx.fillText(goal.name,goal.pt.x,goal.pt.y-goal.r+14);cx.restore();
+ specialPaint();
+ if(sel?.follow?.path?.length){
+  cx.save();cx.beginPath();cx.moveTo(sel.x,sel.y);for(const p of sel.follow.path.slice(sel.follow.idx))cx.lineTo(p.x,p.y);
+  cx.setLineDash([4,4]);cx.strokeStyle='#b9e0ff';cx.lineWidth=1.6;cx.stroke();cx.restore();
+ }
+ const sprites=[];
+ for(const q of s.squads)if(visible(q))for(const u of q.units)if(q.team==='blue'||G.visible(s,q,u))sprites.push({q,u});
+ sprites.sort((a,b)=>a.u.y-b.u.y);
+ R?.clearRoster(s);
+ const ready=display==='figures'&&R?.loaded();
+ const art=display==='dots'?'dots':ready?'short-kings':R?.ready?.complete||!R?'markers':'loading';
+ if(canvas.dataset.characterArt!==art){
+  canvas.dataset.characterArt=art;
+  text('figureStatus',art==='dots'?'Dots selected':art==='short-kings'?'Short Kings figures':art==='loading'?'Loading Short Kings…':'Figure art unavailable · reload to retry');
+ }
+ for(const {q,u} of sprites){
+  if(q===sel&&u.hp>0){
+   cx.strokeStyle='#fff5bf';cx.lineWidth=.85;cx.beginPath();cx.ellipse(u.x,u.y+1.6,5.5,2.35,0,0,Math.PI*2);cx.stroke();
+  }
+  cx.save();if(q.team==='blue'&&T.cover(u.x,u.y))cx.globalAlpha=.76;
+  if(ready)R.draw(cx,q,u,u.x,u.y,t,u.fieldSpeed??0,u.fieldGait??0,view,s,{angle:u.angle});
+  else if(u.hp>0){cx.fillStyle=color[q.team];cx.strokeStyle='#17211b';cx.lineWidth=1.2;cx.beginPath();cx.arc(u.x,u.y,q===sel?3.7:3.1,0,Math.PI*2);cx.fill();cx.stroke();}
+  cx.restore();
+ }
+ for(const q of s.squads){
+  if(!visible(q)||!B.count(q))continue;
+  const top=Math.min(...q.units.filter(u=>u.hp>0).map(u=>u.y))-18;
+  cx.save();cx.translate(q.x,top);cx.fillStyle='#17201c';cx.beginPath();cx.roundRect(-12,-11,24,14,4);cx.fill();
+  cx.strokeStyle=color[q.team];cx.lineWidth=1.25;cx.stroke();
+  cx.fillStyle=q===sel?'#fff0b4':color[q.team];cx.font='bold 10px system-ui';cx.textAlign='center';cx.fillText(B.count(q).toString(),0,-1);
+  cx.restore();
+ }
+ for(const a of s.projectiles){
+  if(a.tx===undefined||a.ty===undefined)continue;
+  const paint=window.RiverPresentation,t=a.time/a.life;
+  if(!paint)continue;
+  const f=paint.flight(a,t,10,3,undefined,4.6),d=paint.flight(a,t<.98?t+.014:t-.014,10,3,undefined,4.6);
+  const head={x:f.x,y:f.y-f.h},next={x:d.x,y:d.y-d.h};
+  const tangent=t<.98?{x:2*head.x-next.x,y:2*head.y-next.y}:next;
+  paint.drawArrow(cx,head,tangent,.8,!!a.fire);
+ }
+}
+function sync(){
+ const s=m.s,q=chosen(),goal=m.goals[m.objective];
+ text('objName',goal.name);
+ text('clock',m.mode==='ready'?'Muster':stamp(Math.max(0,m.limit-s.time))+' left');
+ by('meter').max=goal.hold;by('meter').value=m.progress;
+ const {blue=0,red=0}=m.occupancy||{};
+ const defaultRead=m.mode==='ready'?'Hold for '+goal.hold+' seconds':blue&&red&&blue===red?'Contested':blue>=2&&blue>red?'Holding · '+m.progress.toFixed(1)+' / '+goal.hold+' s':(paused?'Paused · ':'')+'Hold for '+goal.hold+' seconds';
+ const special=m.special;
+ let stateText=defaultRead;
+ if(special?.type==='linked'){
+  const read=special.read||[];
+  stateText='Hold crossroads + one approach · '+m.progress.toFixed(1)+' / '+goal.hold+' s';
+  text('objectivePlan',special.zones.map((z,i)=>z.name+': '+(read[i]?.held?'held':read[i]?.contested?'contested':read[i]?.red?'rival':'open')).join(' · '));
+ }else if(special?.type==='escort'){
+  stateText=special.wagon.status+' · '+Math.floor(m.progress*100)+'%';
+  const w=special.wagon;
+  text('objectivePlan','');
+  if(m.contract&&w.blockedAt)stateText='Wagon stopped: route contested · '+Math.floor(m.progress*100)+'%';
+  else if(m.contract&&w.status.startsWith('Waiting'))stateText='Wagon waiting for infantry · '+Math.floor(m.progress*100)+'%';
+ }else if(special?.type==='dispatch'){
+  if(m.objective===2)stateText=special.dispatch.pickup?'Carrier: '+special.dispatch.pickup.name:'Dispatch dropped · recover with foot';
+  text('objectivePlan','');
+ }
+ text('control',stateText);
+ const guide=window.RiverFieldGuide.read(m,q), pay=installment();
+ text('nextOrder',guide.hint);by('findObjective').hidden=!guide.point;if(guide.point)text('findObjective',guide.label);
+ text('installment',pay);by('installment').hidden=!pay;showFieldNotes(q);
+ by('objectivePlan').hidden=!special||!by('objectivePlan').textContent;
+ const empty=!S.available(s,'blue').length;
+ by('start').disabled=m.mode!=='ready'||empty;by('planFirst').disabled=by('start').disabled;by('planFirst').hidden=m.mode!=='ready';
+ by('pause').disabled=m.mode!=='running';text('pause',paused?'Resume':'Pause');
+ by('routes').setAttribute('aria-pressed',String(routes));text('routes',routes?'Hide paths':'Show paths');
+ text('selected',q?.name||'Select a squad');
+ text('squadState',q?S.describe(s,q)+' · Morale '+Math.floor(q.morale)+(q.fieldDeputy?.hp>0?' · Acting lead: '+q.fieldDeputy.name:'')+(q.role==='archers'?' · '+q.ammo+' arrows':''):'');
+ text('message',m.mode==='ready'&&empty?'No company soldiers can muster. Return to camp to recover.':s.log[0]?.msg||'');
+ if(m.record.company&&q)text('deployedRanks',q.units.map(u=>u.name+(u.hp<=0?' (down)':'')).join(' · ')||'No soldiers fit to deploy in this squad.');
+ text('zoomValue',Math.round(zoom*100)+'%');by('zoomOut').disabled=zoom<1.005;by('zoomIn').disabled=zoom>2.545;by('focusSquad').disabled=!q;
+ text('mapHint',({Move:'Tap ground to move. Tap a visible rival to attack.',Attack:'Tap a visible rival to order a direct attack.',Advance:'Tap ground to advance and engage enemies along the way.'})[orderMode]);
+ for(const b of artButtons())b.setAttribute('aria-pressed',String(display===b.dataset.art));
+ for(const el of by('roster').querySelectorAll('button')){
+  const a=s.squads.find(q=>q.id===el.dataset.id),label=B.count(a)+' / '+a.n+(a.rout?' · Routed':a.campWounded||a.campDead?' · '+(a.campWounded+a.campDead)+' unavailable':'');
+  el.setAttribute('aria-pressed',String(a===q));el.disabled=!B.count(a)||a.rout;
+  if(el.lastChild.textContent!==label)el.lastChild.textContent=label;
+ }
+ const usable=q&&B.count(q)>0&&!q.rout&&!m.done;
+ document.querySelectorAll('[data-order]').forEach(el=>{
+  el.disabled=!usable;
+  if(el.dataset.order==='Escort caravan'){
+   el.hidden=m.special?.type!=='escort';
+   el.disabled=!usable||!['swords','spears'].includes(q?.role);
+   el.setAttribute('aria-pressed',String(Boolean(q?.fieldEscort)));
+  }
+  if(mapModes.includes(el.dataset.order))el.setAttribute('aria-pressed',String(el.dataset.order===orderMode));});
+ const choices=Object.keys(known).filter(a=>q&&F.eligible(q,a));
+ if(choices.join('|')!==formKey){formKey=choices.join('|');by('formation').replaceChildren(...choices.map(a=>new Option(known[a],a)));}
+ by('formation').disabled=!usable;if(q)by('formation').value=q.formation;
+ if(q?.role!==skillKey){skillKey=q?.role;by('skills').replaceChildren(...(S.unitActions()[skillKey]||[]).map(([label,id])=>{
+  const b=document.createElement('button');b.textContent=label;b.type='button';b.dataset.skill=id;return b;
+ }));}
+ const bow=q?.role==='archers'?window.CampaignFieldBow.read(m,q):null;
+ text('skillStatus',bow?.title||window.RiverCombatDock.style(q,q?.combatStyle)?.[1]||'');
+ for(const b of by('skills').children){
+  b.disabled=!usable||(q?.role==='archers'?!window.CampaignFieldBow.enabled(m,q,b.dataset.skill):!window.RiverCombatDock.offered(s,q,b.dataset.skill));
+  const on=q?.role==='archers'?b.dataset.skill==='archer-volley'?bow?.busy:q.archerStyle===b.dataset.skill.replace('archer-',''):q?.combatStyle===b.dataset.skill;
+  b.setAttribute('aria-pressed',String(Boolean(on)));
+ }
+ if(m.done&&!reported){
+  reported=true;
+  const after=run?window.RiverCompany?.aftermath(storage,m.done):null;
+  const d=window.RiverDebrief.read(m,Boolean(run),after,window.MillbrookContract?.settle,stamp);
+  const element=(tag,copy)=>{const e=document.createElement(tag);e.textContent=copy;return e;};
+  text('resultField',T.scene.name+' · After-action debrief');text('resultTitle',d.title);text('resultReason',d.reason);
+  by('result').dataset.outcome=m.done.outcome;
+  by('resultMetrics').replaceChildren(...d.metrics.map(([label,value])=>{
+   const row=element('div','');row.append(element('dt',label),element('dd',value));return row;
+  }));
+  by('resultSquads').replaceChildren(...d.squads.map(({name,ready,total})=>{
+   const row=element('li','');row.append(element('strong',name),element('span',total?ready+' / '+total+' still standing':'Not deployed'));return row;
+  }));
+  text('resultCarry',d.carry);by('resultError').hidden=true;by('result').showModal();
+ }
+}
+function frame(now){
+ if(last&&m.mode==='running'&&!paused){
+  owed+=Math.min(.1,(now-last)/1000)*Number(by('speed').value);
+  let i=0;while(owed>=1/45&&i++<10&&!m.done){S.next(m,1/45);owed-=1/45;}
+ }else owed=0;
+ last=now;if(now-dirty>125){sync();dirty=now;}paint(now);requestAnimationFrame(frame);
+}
+setup();
+requestAnimationFrame(frame);
+})();

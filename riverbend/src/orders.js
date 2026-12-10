@@ -17,6 +17,7 @@ function carry(state,order){
  if(order.type==='foundation')return B.foundationAction(state,order);
  if(order.type==='start')return B.execute(state);
  if(order.type==='siegeShot')return B.siegeShot(state,order);
+ if(order.type==='maneuver')return B.maneuver(state,order);
  if(order.type==='defense')return B.defenseOrder(state,order);
  if(order.type==='layer')return B.applyLayer(state,order.slots,order.anchor,state.playerTeam);
  if(order.type==='commitreserve')return B.commitReserve(state,order.id,order.target,state.playerTeam);
@@ -56,7 +57,7 @@ function carry(state,order){
 // Orders a squad is told to carry out, as against changes to the plan or the loadout.
 const SPOKEN=new Set(['move','command','queue','attackmove','guard','retreat','hold','halt','wait','face']);
 /** Applies one order, and has the squad acknowledge it. */
-const RELAY=new Set([...SPOKEN,'ability','ramCrew','combatStyle','shieldPush','townGarrison','townLeave','siegeShot','rally','formation','atwill']);
+const RELAY=new Set([...SPOKEN,'ability','ramCrew','combatStyle','maneuver','shieldPush','townGarrison','townLeave','siegeShot','rally','formation','atwill']);
 function apply(state,order){
  if(state.mode==='battle'&&state.commandPost?.mode==='command'&&RELAY.has(order.type)){
   const actor=order.squad&&state.squads.find(q=>q.id===order.squad&&q.team===state.playerTeam&&q.units.some(u=>u.hp>0));

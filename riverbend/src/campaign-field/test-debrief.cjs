@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const M=require('../campaign/millbrook.js');
+require('./debrief.js');
+const squads=[{team:'blue',name:'Pike Guard',units:[{hp:30},{hp:0},{hp:10,down:true}]},{team:'blue',name:'Longbows',units:[]},{team:'red',name:'Rivals',units:[{hp:10}]}];
+const m={s:{squads},done:{outcome:'lost',reason:'You ordered the company to withdraw',elapsedSeconds:43,casualties:{company:1},objectives:{mode:'escort',wagonPercent:56,total:1}},contract:{terms:'staged'}};
+const get=(active,after)=>RiverDebrief.read(m,active,after,M.settle,n=>n+' s');
+assert.match(get(true,{wounded:1,fallen:0}).carry,/1 severely injured; 0 permanently fallen.*4 silver/);
+assert.match(get(false).carry,/No campaign rewards/);
+assert.doesNotMatch(get(false).carry,/4 silver/);
+assert.deepEqual(get(true).squads.map(x=>[x.ready,x.total]),[[1,3],[0,0]]);
+m.done.objectives.wagonPercent=54;
+assert.match(get(true).carry,/0 silver/);
+m.done.objectives={mode:'dispatch',dispatchRecovered:true,dispatchExtracted:false};
+assert.deepEqual(get(true).metrics[2],['Dispatch','Recovered, not extracted']);
+console.log('Debrief shows squad return, honest partial pay, and no practice carryover');

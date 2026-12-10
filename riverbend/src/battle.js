@@ -215,7 +215,11 @@ function groundOrder(s,q,x,y,face,pace){
   }else if(GEO){
    const region=M.roomKey(x,y);if(region==='west'||region==='court'&&GEO.obstructed(s,q,x,y))return false;
    if(region==='wall'&&q.role==='cavalry')return false;
-   const key=nearest(M.clickNodes[region],x,y);q.node=key;q.z=N[key][2];q.x=N[key][0];q.y=N[key][1];
+   const key=nearest(M.clickNodes[region],x,y);
+   if(s.foundation&&N[key][2]===1&&q.z!==1&&count(q)>(Cross?.wallStatus?.(s,q.team)?.available??Infinity)){
+    say(s,'Not enough room on the wall walk for that squad. Keep it below the stairs as relief.');return false;
+   }
+   q.node=key;q.z=N[key][2];q.x=N[key][0];q.y=N[key][1];
   }else{
    if(x<426||x>807||y<158||y>539)return false;
    if(x<454){
@@ -381,7 +385,7 @@ function shieldPush(s,q){
  const enemy=s.squads.filter(v=>v.team!==q.team&&!v.z&&!v.travel&&!v.inBuilding&&!v.rout&&count(v)&&dist(v,q)<66);
  const pairs=[];
  for(const a of q.units){
-  if(a.hp<=0||a.fall||a.frontRank===false||a.disorder>s.time)continue;
+  if(a.hp<=0||a.fall||a.longSword||a.frontRank===false||a.disorder>s.time)continue;
   for(const v of enemy)for(const b of v.units){
    if(b.hp<=0||b.fall||b.z!==a.z||b.shovedUntil>s.time)continue;
    const d=dist(a,b);if(d<.5||d>12.5||!inArc(q.face,a,b)||!inArc(a.angle,a,b)||!canReach(s,a,b,false))continue;
@@ -434,11 +438,11 @@ const defensiveAPI={
  ready:(s,q)=>ready(s,q)&&!q.travel,
  send:(s,q,o)=>issueOrder(s,q,o)
 };
-const attackAPI={count,say,active,visible:(s,q,e)=>dist(q,e)<190&&canReach(s,q,e,q.role==='archers'),
+const attackAPI={count,say,active,visible:(s,q,e)=>dist(q,e)<190&&canReach(s,q,e,q.role==='archers')&&(!s.foundation||canObserve(s,'blue',e.x,e.y,e)),
  command:(s,q,id)=>command(s,q,id,true),send:(s,q,o)=>issueOrder(s,q,o),formation};
 function defenseView(s){
  const d=Defense.view(s,defensiveAPI);
- return {...d,attackPhase:s.scenario==='defense'?(s.attackAI?.label||'Approaching'):null,clock:s.scenario==='defense'?Math.max(0,HOLD_TIME-s.time):null};
+ return {...d,attackPhase:s.scenario==='defense'?(s.attackAI?.label||'Approaching'):null,clock:s.scenario==='defense'?Math.max(0,(s.defenseDeadline??HOLD_TIME)-s.time):null};
 }
 function rallyCue(s,q){
  const ok=Clash.rally(s,q);
@@ -477,7 +481,7 @@ function decide(s){
   else if(visibleCourt.length>=2||BPressure(s,redGate)>.5)commitReserve(s,line.reserve,redGate.id,'red');
  }
  for(const q of s.squads.filter(q=>q.team==='red'&&q.morale>=CFG.morale.breaks&&count(q))){
- if(q.regroup||q.pursuit||q.defenseAssignment?.until>s.time||q.townUntil>s.time||q.inBuilding)continue;
+ if(global.RiverManeuvers?.busy(s,q)||q.regroup||q.pursuit||q.defenseAssignment?.until>s.time||q.townUntil>s.time||q.inBuilding)continue;
  if(line&&!line.ended&&line.placements.some(p=>p.id===q.id)){
   const threatened=visibleCourt.filter(v=>dist(q,v)<128).sort((a,b)=>dist(q,a)-dist(q,b))[0];
   const front=q.layerTag?.startsWith('front');
@@ -490,6 +494,15 @@ function decide(s){
  let key=q.node,t=null,ai='';
  if(s.fallBack&&!s.shock){
   key='keep';t=near(...W.keep);ai='Fall back to keep';
+ }else if(q.wallReserveFor){
+  const north=q.wallReserveFor==='rednorth', wall=north?'nwall':'swall', stairs=north?'nd':'sd';
+  const holder=s.squads.find(a=>a.id===q.wallReserveFor), threat=north?northThreat:southThreat;
+  const room=Cross?.wallStatus?.(s,'red');
+  const local=threat?.z===1&&canObserve(s,'red',threat.x,threat.y,threat);
+  const steps=q.travel?.kind==='stair'&&q.travel.to===(north?'ns':'ss');
+  const weak=!holder||holder.z!==1||count(holder)<=2||holder.brokenFormation;
+  const relieve=q.z===1||steps||local&&weak&&room?.available>=Math.min(2,count(q));
+  key=relieve?wall:stairs;t=relieve&&local?threat:null;ai=relieve?'Relieve the wall line':'Hold below the wall';
  }else if(q.id==='rednorth'){key='nwall';t=northThreat?.z===1?northThreat:null;ai='Hold north battlement';}
  else if(q.id==='redsouth'){key='swall';t=southThreat?.z===1?southThreat:null;ai='Hold south battlement';}
  else if(q.id==='redgate'){key=s.gates.outer<=0?'hold':'yard';t=s.gates.outer<=0?hold:null;ai='Defend the gatehouse';}
@@ -669,7 +682,7 @@ const marketKeys=new Set(['gw','hold','yard','marketNorth','marketSouth','market
 function marketCandidate(s,q){
  if(!M.marketStaging||s.gates.outer>0||s.gatehouse>=1||q.z||q.inBuilding||q.travel||q.rout||q.explicitHold||q.regroup||q.pursuit||q.scout||q.x>618)return false;
  const o=current(q);
- if(!o||o.status==='done'||!['MOVE','SECURE','ATTACK_MOVE','ATTACK'].includes(o.type))return false;
+ if(!o||o.maneuverToken||o.status==='done'||!['MOVE','SECURE','ATTACK_MOVE','ATTACK'].includes(o.type))return false;
  // Player clicks, scheduled routes, and player-directed reinforcements stay exact.
  if(q.team===player(s)&&!o.willOrder)return false;
  const target=o.type==='ATTACK'?s.squads.find(e=>e.id===o.params.target):null;
@@ -717,6 +730,8 @@ function locomote(s,q,dt){
   const t=q.travel,ticks=t.seconds,up=p(t.to);
   if((t.kind==='ladder'||t.kind==='tower')&&!global.StoneCraft.routeReady(status(s,t.kind))){cutCrossing(s,q);return;}
   const crossing=s.foundation&&Cross?.stepTravel(s,q,dt,CFG.climb[t.kind],p(t.from),up);
+  if(crossing?.cancelled){q.travel=null;q.crossed=0;q.sig=null;return;}
+  if(crossing?.split&&Cross?.releaseFront(s,q,p(t.from),up))return;
   if(!crossing)t.elapsed+=dt;
   q.crossed=crossing?.crossed??q.units.filter(u=>u.hp>0&&u.z===up.z).length;
   if(crossing?.done||!crossing&&t.elapsed>=ticks){q.node=t.to;q.x=up.x;q.y=up.y;q.z=up.z;q.travel=null;q.sig=null;q.crossed=0;q.units.forEach(u=>{u.z=q.z;});}
@@ -944,7 +959,7 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
  const bow=q.role==='archers'&&q.ammo>0;
  if(bow&&s.time<(q.volleyUntil||0))u.cd=CFG.ranged.volleyDelay;
  let range=bow?(u.z===1?CFG.ranged.wallRange:CFG.ranged.range):CFG.melee.reach+(locked&&q.formation==='pike'?4.5:0);
- if(!bow){range=initiative?.meleeRange?.(s,q,u,range)??range;if(q.role==='spears'&&q.combatStyle==='pike-reach')range+=2.0;}
+ if(!bow){range=initiative?.meleeRange?.(s,q,u,range)??range;if(q.role==='spears'&&q.combatStyle==='pike-reach')range+=2.0;if(u.longSword)range+=1.6;}
  if(bow&&current(q)?.type==='ATTACK')range+=CFG.ranged.ordered;
  if(bow&&s.foundation)range*=Weather.sight(s);
  // The nearest foe in front, or failing that the nearest at all, to turn toward.
@@ -981,7 +996,7 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
  const covered=inArc(v.angle,v,u)&&!(s.time<v.disorder);
  if(!bow&&covered&&!opp.brokenFormation&&!opp.rout&&initiative?.guardMove?.(s,opp,v,q))v.localGuardUntil=s.time+.12;
  if(!bow){if(inArc(q.face,u,v))q.pinnedAt=s.time;if(inArc(opp.face,v,u))opp.pinnedAt=s.time;}
- const shield=factor=>covered&&v.localGuardUntil>s.time?(bow?factor:.82):opp.brokenFormation||opp.rout||v.respondUntil>s.time||opp.pullRisk>.6?1:F.shield(s,opp,covered,bow,factor);
+ const shield=factor=>v.longSword?(!bow&&covered&&v.localGuardUntil>s.time?.88:1):covered&&v.localGuardUntil>s.time?(bow?factor:.82):opp.brokenFormation||opp.rout||v.respondUntil>s.time||opp.pullRisk>.6?1:F.shield(s,opp,covered,bow,factor);
  if(respond)u.respondUntil=s.time+.28;
  q.contactAt=s.time;if(!bow){opp.contactAt=s.time;if(current(opp)?.type==='ATTACK'&&current(opp).params.target===q.id)opp.touched=q.id;}
  if(current(q)?.type==='ATTACK'&&current(q).params.target===opp.id)q.touched=opp.id;
@@ -1028,12 +1043,13 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
   // Intact fronts at fortified positions exert pressure before inflicting a flood of casualties.
   const contested=contestedPost(s,q,opp)&&!opp.brokenFormation;
   const protectedWithdrawal=opp.defenseAssignment?.timely&&current(opp)?.type==='RETREAT'&&s.time<opp.coveredUntil+1.7;
-  if(v.hp>0&&(protection<1||heroDef<1))visual(v,'covered',s.time);
+  const incoming=Math.atan2(u.y-v.y,u.x-v.x);
+  if(v.hp>0&&(protection<1||heroDef<1))visual(v,'covered',s.time,{facing:incoming});
   // Observer only: receives confirmed contact, never participates in battle calculations.
   try{global.RiverGatehouseArt?.observe(s,M,q,u,opp,v,protection<1);}catch{}
   const dock=global.RiverCombatDock;
   const dealt=damage*(dock?.power(q,opp,covered)??1)*(dock?.guard(opp,covered)??1)*(contested?(front?.47:.64):1)*(protectedWithdrawal&&!opp.pullRisk?.60:1)*(1+.36*(opp.pullRisk||0))*(Motion?Motion.hill(u,v):1);
-  hit(s,opp,v,dealt);
+  hit(s,opp,v,dealt,incoming);
   const shieldWall=protection<1&&opp.formation==='guard'&&!(covered&&v.localGuardUntil>s.time);
   const pikeReach=locked&&q.formation==='pike'&&best>(initiative?.pairReach?.(s,q,opp,CFG.melee.reach)??CFG.melee.reach);
   initiative?.observeMelee?.(s,q,u,opp,v,{front,braced,rushing,chargeStopped,shieldWall,pikeReach,guarded:protection<1,damage:dealt});
@@ -1042,14 +1058,14 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
   Clash.record(s,q,opp,damage,front);
  }
 }
-function hit(s,q,u,a){
- if(u.hp<=0)return;u.hp=Math.max(0,u.hp-a);if(a>0)visual(u,'hit',s.time);if(u.hp<=0){q.morale=Math.max(0,q.morale-(u.i===0?CFG.morale.officerLost:CFG.morale.soldierLost));if(u.i===0)say(s,q.name+' loses its officer.');}
+function hit(s,q,u,a,facing){
+ if(u.hp<=0)return;u.hp=Math.max(0,u.hp-a);if(a>0)visual(u,'hit',s.time,{facing});if(u.hp<=0){q.morale=Math.max(0,q.morale-(u.i===0?CFG.morale.officerLost:CFG.morale.soldierLost));if(u.i===0)say(s,q.name+' loses its officer.');}
 }
 function effects(s,dt){
  for(const a of s.projectiles){
   a.time+=dt;if(a.time+1e-9<a.life)continue;
   const landed=a.v?.hp>0&&(!a.wind||a.tz===a.v.z&&Math.hypot(a.tx-a.v.x,a.ty-a.v.y)<8);
-  if(landed){if(a.flank)a.v.disorder=s.time+CFG.facing.disorder;visual(a,'arrowImpact',s.time,{unit:a.v});hit(s,a.opp,a.v,a.amount);}
+  if(landed){if(a.flank)a.v.disorder=s.time+CFG.facing.disorder;const facing=Math.atan2(a.y-a.v.y,a.x-a.v.x);visual(a,'arrowImpact',s.time,{unit:a.v,facing});hit(s,a.opp,a.v,a.amount,facing);}
   visual(a,'arrowArrival',s.time,{state:s,team:a.opp.team==='red'?'blue':'red',landed,x:landed?a.v.x:a.tx,y:landed?a.v.y:a.ty,z:landed?a.v.z:a.tz});
  }
  s.projectiles=s.projectiles.filter(a=>a.time+1e-9<a.life);
@@ -1211,6 +1227,7 @@ function step(s,dt){
  }});
  if(before>0&&s.gates.outer<=0)say(s,s.scenario==='defense'?'Outer gate breached. The gatehouse can still be defended.':'Outer gate breached. Send infantry to the gatehouse.');
  global.SiegeShortKings?.before(s);
+ global.RiverManeuvers?.tick(s,maneuverAPI);
  assignMarket(s);
  for(const q of s.squads.filter(q=>count(q)&&!q.inBuilding)){
   if(q.will?.mission)Will.runMission(s,q,missionAdapter);
@@ -1298,11 +1315,12 @@ function step(s,dt){
  const red=s.squads.some(q=>q.team==='red'&&count(q)&&q.morale>=12);
  if(s.scenario==='defense'){
   if(s.keep>=1||!red){s.failed=true;s.mode='ended';s.outcome=s.keep>=1?'keep lost':'garrison broken';say(s,s.keep>=1?'The keep is lost.':'The garrison can no longer hold.');}
-  else if(!blue||s.time>=HOLD_TIME){s.won=true;s.mode='ended';s.outcome=blue?'relief arrives':'assault repelled';say(s,blue?'Relief arrives. Stonegate holds.':'The assault breaks. Stonegate holds.');}
+  else if(!blue||s.time>=(s.defenseDeadline??HOLD_TIME)){s.won=true;s.mode='ended';s.outcome=blue?'relief arrives':'assault repelled';say(s,blue?'Relief arrives. Stonegate holds.':'The assault breaks. Stonegate holds.');}
  }else{
   if(s.keep>=1){s.won=true;s.mode='ended';say(s,'Stonegate is yours.');}
   if(!blue&&!s.won&&!global.FieldPursuit?.pending?.(s)){s.failed=true;s.mode='ended';say(s,'Your army has broken.');}
  }
+ if(s.foundation&&s.mode==='battle')global.RiverChampions?.tick(s,{visible:(st,team,t)=>canObserve(st,team,t.x,t.y,t),say:sayFor(s)});
 }
 const foe=(s,o)=>s.squads.find(v=>v.id===o.params.target);
 /** An order in words. */
@@ -1516,6 +1534,27 @@ const planAdapter={
  stop:(s,q,plan)=>{if(q?.orders[0]?.planToken?.startsWith(String(plan.id)+':'))hold(s,q);},
  report:()=>{}
 };
+const maneuverAPI={
+ issue:issueOrder,say,
+ sees:(s,team,target)=>canObserve(s,team,target.x,target.y,target),
+ reaches:(s,q,target)=>target.node===q.node||route(s,q.node,target.node,q).length>0,
+ point:(s,q,x,y)=>{
+  if(GEO.obstructed(s,q,x,y))return null;
+  const d=moveParams(x,y);const point={key:d.key,x,y,z:0};
+  if(N[d.key]?.[2]||M.roomAt(x,y,0)!==M.roomAt(N[d.key][0],N[d.key][1],0))return null;
+  if(d.key!==q.node&&!route(s,q.node,d.key,q).length)return null;
+  if(!canReach(s,{...p(d.key),team:q.team},point,false))return null;
+  if(s.foundation&&Ground?.blocksMove(s,q,p(d.key),point))return null;
+  return point;
+ }
+};
+function maneuver(s,o){
+ const api=global.RiverManeuvers;if(!api)return false;
+ if(o.kind==='cancel')return api.cancel(s,maneuverAPI);
+ const ok=api.issue(s,o,maneuverAPI);
+ if(!ok)say(s,'Maneuver unavailable. Check the squads, the visible target, and the route.');
+ return ok;
+}
 function canObserve(s,team,x,y,target={x,y,z:0},observer=null){
  target={...target,z:target.z??0};
  const scouts=observer?[observer]:s.squads.filter(q=>q.team===team);
@@ -1544,7 +1583,18 @@ function foundationAction(s,o){
  const action=({cancel:'cancelPlan','ballista-post':'ballistaPost','ballista-shot':'ballistaShoot','breach-shot':'bombard'})[o.action]||o.action;
  if(action==='enable'){
   if(s.mode!=='deploy'||s.foundation)return false;
-  s.foundation=true;Weather.init(s,M,'dry');Ground?.init(s,M.groundTactics);Cross?.init(s,M);
+  s.foundation=true;Weather.init(s,M,'dry');Ground?.init(s,M.groundTactics);Cross?.init(s,M);Cross?.deployWall(s,M,{place});
+  if(s.scenario==='defense'&&['stores','rally'].includes(o.campaignPrep)){
+   s.campaignPreparation=o.campaignPrep;
+   if(o.campaignPrep==='rally'){s.defenseDeadline=62;say(s,'Campaign relief pact: allied relief arrives eight seconds earlier.');}
+   else{
+    const bows=s.squads.find(q=>q.id==='redbow'&&q.team==='red');
+    if(bows)bows.ammo+=24;
+    const ballista=s.crossings?.ballistae.find(v=>v.team==='red');
+    if(ballista)ballista.ammo+=2;
+    say(s,'Campaign stores: 24 extra arrows for Court Bows and two ballista bolts.');
+   }
+  }
   const base=s.squads.find(v=>v.team===who&&v.role==='swords'),node=who==='blue'?'field':'yard',spot=p(node);
   const scout={...base,king:undefined,pursuit:undefined,regroup:undefined,type:'scout',id:'scout',name:'Scout Detachment',scout:true,x:spot.x-29,y:spot.y-21,z:0,node,n:5,orders:[],path:[],formation:'loose',units:Array.from({length:5},(_,i)=>({i,x:spot.x,y:spot.y,z:0,angle:base.face,hp:13,cd:i*.09,disorder:0}))};
   s.squads.push(scout);global.SiegeShortKings?.registerScout(s,scout);place(s,scout);
@@ -1564,6 +1614,7 @@ function foundationAction(s,o){
  if(action==='ballistaShoot')r=Cross?.shoot(s,who,s.craft.find(c=>c.id===(o.id||o.targetId)),crossingHooks(s));
  if(action==='bombard')return (who==='blue'&&o.id===M.foundation.breach.id||who==='red'&&craftTarget(s,o.id))&&siegeShot(s,{kind:'catapult',building:o.id});
  if(action==='ride'){if(s.mode!=='battle')return false;r=Dispatch?.ride(s);}
+ if(action==='championsReply')return global.RiverChampions?.reply(s,o,sayFor(s))??false;
  if(action==='captainReply')return global.RiverCaptain?.reply(s,M,o,{ride:Dispatch.ride})===true;
  if(action==='captainDeliver')return global.RiverCaptain?.deliver(s,o.nonce,{issue:(st,a)=>{
   const squad=st.squads.find(q=>q.id===a.squad&&q.team===who);
@@ -1580,14 +1631,16 @@ function foundationAction(s,o){
 }
 function foundationView(s){
  if(!s.foundation)return {enabled:false};
- const who=player(s);
- return {enabled:true,weather:Weather.status(s),plans:Plans.list(s,who),dispatch:Dispatch?.view(s),ground:Ground?.view(s,who,groundHooks(s)),
+ const who=player(s),status=Cross?.wallStatus?.(s,who);
+ const visibleRivals=status?s.squads.filter(q=>q.team!==who&&!q.inBuilding).reduce((n,q)=>n+q.units.filter(u=>u.hp>0&&u.z===1&&!u.fall&&canObserve(s,who,u.x,u.y,{...u,z:1})).length,0):0;
+ const wall=status?{capacity:status.capacity,occupied:Math.min(status.capacity,status.friendly+visibleRivals),partial:true}:null;
+ return {enabled:true,wall,weather:Weather.status(s),plans:Plans.list(s,who),dispatch:Dispatch?.view(s),ground:Ground?.view(s,who,groundHooks(s)),
   nativeDispatches:(s.nativeDispatches||[]).filter(d=>!d.delivered),drillVariant:s.drillVariant,
   openings:M.foundation.openings.map(o=>({...o,open:s.gates[o.hpKey]<=0})),
   crossings:Cross?.view(s,who),ballista:Cross?.ballistaStatus(s,who),ballistaPosts:M.ballistaPosts.filter(o=>o.team===who),
   craft:s.craft.filter(c=>c.enabled&&who==='red'&&canObserve(s,who,c.x,c.y)).map(c=>({id:c.id,label:c.name,x:c.x,y:c.y,status:c.status})),
   breach:Foundation.target(M,s,M.foundation.breach.id),scoutId:'scout'};
 }
-global.StoneBattle={fresh,step,combatStyle,ramCrew,ramCrewCheck,shieldPush,arrowSeconds,marketPost,reinforcePost,foundationAction,foundationView,canObserve,
+global.StoneBattle={fresh,step,maneuver,combatStyle,ramCrew,ramCrewCheck,shieldPush,arrowSeconds,marketPost,reinforcePost,foundationAction,foundationView,canObserve,
  foundationVisible:(s,q,u=q)=>!s.foundation||q.team===player(s)||canObserve(s,player(s),u.x,u.y,{x:u.x,y:u.y,z:u.z,inBuilding:q.inBuilding}),execute,garrison,townLeave,siegeShot,issueOrder,attackMove,guard,retreat,removeOrder,editOrder,landing,pace,footprint,describe,moveParams,previewPlan,groundOrder,command,hold,halt,wait,turn,queue,formation,active,count,label,condition,course,route,N,say,layerPreview,applyLayer,commitReserve,atWill:standingOrder,willGoals:willLocations,defenseView,defenseOrder,initiativePost:Will.footprint,clash:Clash.meter,rally:(s,q)=>{if(s.mode!=='battle')return false;const ok=rallyCue(s,q);if(ok)say(s,q.name+' rallies.');return ok;}};
 })(typeof window==='undefined'?globalThis:window);

@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const R=require('./src/riverbend-campaign-return.js'), P=require('./src/riverbend-campaign-result.js');
+const id='a10d09dd-66cc-4af9-a32f-39e48ab93b05';
+assert.equal(R.runId('https://example.invalid/Break-the-Line-Hold-Riverbend.html?campaignRun='+id),id);
+assert.equal(R.runId('https://example.invalid/?campaignRun=../unrelated'),null);
+const memory=new Map(), store={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
+const battle=Object.freeze({mode:'ended',scenario:'defense',won:true,failed:false,outcome:'relief arrives',time:70,gates:{outer:0},gatehouse:1,keep:0});
+const result=P.packet({state:battle},'unused-siege-export-id');
+assert(!R.save(store,id,result),'only a current campaign run can write an upcoming journal entry');
+store.setItem('riverbend.campaign.chapter-one.v1',JSON.stringify({stage:2,pending:{map:'riverbend',runId:id}}));
+assert(R.save(store,id,result));
+assert(!R.save(store,id,{...result,outcome:'lost'}));
+assert.deepEqual(JSON.parse(memory.get(R.key(id))),{runId:id,map:'riverbend',outcome:'won',elapsedSeconds:70,reason:'relief arrives',objectives:{outerGateBreached:true,marketCaptured:true,keepCaptured:false}});
+assert(!R.save(store,'different-token-12345',{...result,battleId:'riverbend-assault'}));
+assert(!P.packet({state:{...battle,mode:'battle'}},'unused-siege-export-id'));
+console.log('PASS genuine finished Hold packet, objective facts, route validation, first result wins and unchanged standalone JSON');

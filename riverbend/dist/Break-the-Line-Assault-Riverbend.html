@@ -158,9 +158,10 @@ body.defending .statusline{color:#ffbfa4}
 #ramFocus{border-color:#b99c67}#ramOrders{border-top:1px solid #b89c695b;margin-top:9px;padding-top:8px}#ramOrders h3{font-size:14px;margin:0}#ramOrders select{box-sizing:border-box;width:100%;margin:4px 0 8px;min-height:35px}#ramOrders label{font-size:12px}#ramAssign,#ramLoadout{width:100%;min-height:38px}#ramAssign:not(:disabled){border-color:#d6af68;color:#ffe1a4}
 .combat-dock{display:grid;grid-template-columns:minmax(105px,auto) minmax(0,1fr) auto;align-items:center;gap:6px 10px;border-top:1px solid #8b7e544d;padding-top:4px}.combat-dock strong{display:block;font-size:12px;color:var(--gold);line-height:1.15}#combatStatus{font-size:11px;color:var(--dim)}#combatChoices{display:flex;flex-wrap:wrap;gap:5px}.combat-dock button{min-height:30px;padding:4px 10px;white-space:normal}.combat-dock button[aria-pressed=true]{border-color:#d3b475;color:#ffe2a4}.combat-dock button small{font-size:10px;line-height:1.15;display:block}.duel-watch{min-width:0;max-width:300px;color:#e9d7b2;font-size:11px}.duel-watch span{margin-right:6px}
 @media(max-width:760px){.combat-dock{grid-template-columns:1fr;gap:4px}.combat-dock strong,#combatStatus{display:inline}.combat-dock button{min-height:32px;padding:4px 6px;flex:1 1 auto}.combat-dock button small{display:none}.duel-watch{max-width:none}}
+#panel-maneuvers{width:min(344px,calc(100vw - 28px))}.maneuver-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}.maneuver-fields label{display:grid;gap:2px;font-size:11px;color:var(--dim);min-width:0}.maneuver-fields select{width:100%;min-width:0;padding:3px;min-height:33px}.maneuver-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:9px}.maneuver-actions button{min-height:34px}
 </style></head><body>
 <canvas id="field" aria-label="Stonegate map. Select squads with the army cards; open Siege or Objectives below to issue orders." tabindex="0"></canvas>
-<header class="bar top"><div class="brand"><h1 id="editionName">Break the Line · Stonegate</h1><div id="phase" role="status">Deployment</div><small id="fdBadge" hidden></small><small class="remake-tag">Short Kings · Houses of Riverbend</small><small id="rigStatus" role="status" hidden></small></div><div class="steps"><span id="goal1">Outer defenses</span><span id="goal2">Gatehouse</span><span id="goal3">Keep</span></div><nav class="scenario-links" aria-label="Choose scenario"><a id="scenarioDefense" href="Break-the-Line-Hold-Riverbend.html">Hold Riverbend</a><a id="scenarioAssault" href="Break-the-Line-Assault-Riverbend.html">Assault Riverbend</a></nav><div class="tools"><button class="primary" id="start">Begin assault</button><button id="planFirst" title="Begin the battle paused so you can issue orders before anyone moves">Plan first</button><button id="pause" aria-pressed="false" aria-keyshortcuts="Space" disabled>Pause</button><label class="speed-select"><span>Speed</span><select id="speedSelect" aria-label="Battle speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="0.75" selected>¾×</option><option value="1">1×</option><option value="2">2×</option></select></label><button id="speed" aria-keyshortcuts="Tab" title="Cycles battle speed" hidden>0.75× speed</button><button id="captainMode" aria-pressed="false" title="Receive reports and issue orders by dispatch">Captain mode: Off</button><button id="ramFocus" aria-expanded="false" aria-controls="panel-siege" hidden>Ram</button><button id="drawHeroRoute" aria-pressed="false">Draw route</button><button id="reset">Restart</button></div></header>
+<header class="bar top"><div class="brand"><h1 id="editionName">Break the Line · Stonegate</h1><div id="phase" role="status">Deployment</div><small id="fdBadge" hidden></small><small class="remake-tag">Short Kings · Houses of Riverbend</small><small id="rigStatus" role="status" hidden></small></div><div class="steps"><span id="goal1">Outer defenses</span><span id="goal2">Gatehouse</span><span id="goal3">Keep</span></div><nav class="scenario-links" aria-label="Choose scenario"><a id="campaignMap" href="./campaign/">Campaign</a><a id="scenarioDefense" href="Break-the-Line-Hold-Riverbend.html">Hold Riverbend</a><a id="scenarioAssault" href="Break-the-Line-Assault-Riverbend.html">Assault Riverbend</a></nav><div class="tools"><button class="primary" id="start">Begin assault</button><button id="planFirst" title="Begin the battle paused so you can issue orders before anyone moves">Plan first</button><button id="pause" aria-pressed="false" aria-keyshortcuts="Space" disabled>Pause</button><label class="speed-select"><span>Speed</span><select id="speedSelect" aria-label="Battle speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="0.75" selected>¾×</option><option value="1">1×</option><option value="2">2×</option></select></label><button id="speed" aria-keyshortcuts="Tab" title="Cycles battle speed" hidden>0.75× speed</button><button id="captainMode" aria-pressed="false" title="Receive reports and issue orders by dispatch">Captain mode: Off</button><button id="ramFocus" aria-expanded="false" aria-controls="panel-siege" hidden>Ram</button><button id="drawHeroRoute" aria-pressed="false">Draw route</button><button id="reset">Restart</button></div></header>
 <div class="view" role="group" aria-label="Map view"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="focusView" aria-keyshortcuts="C">Focus · C</button><button id="overview" aria-keyshortcuts="Home">Overview</button><button id="angleView" aria-pressed="false">Overhead</button><div id="viewRotate" class="rotate-controls" role="group" aria-label="Rotate battle camera"><button id="viewLeft" aria-label="Rotate left 90 degrees" aria-keyshortcuts="[" title="Rotate left · [">↶</button><span id="viewHeading" aria-live="polite">N up</span><button id="viewRight" aria-label="Rotate right 90 degrees" aria-keyshortcuts="]" title="Rotate right · ]">↷</button></div><output id="zoomMeter">100%</output></div>
 <section class="panel formation-panel" id="panel-defense" aria-label="Castle defense" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Castle watch</div><h2>Defense dispatch</h2><div class="defense-summary"><strong id="defensePhase">Watching the approaches</strong><output id="defenseClock" aria-label="Defend until relief arrives"></output></div><p id="defenseBrief">A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.</p><div id="defenseSites"></div><p id="defenseDispatch" role="status"></p></section>
 <section class="panel formation-panel" id="panel-layers" aria-label="Battle lines" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Group deployment</div><h2>Build a battle line</h2><p>Assign at least one front squad, with optional support and reserve. Placing a line replaces the assigned squads’ current orders, not their individual formations. Start in the center of the west field, facing the gate.</p><div id="layerGrid" class="layer-grid"><label>Front left<select data-layer-slot="front-left"></select></label><label>Front right<select data-layer-slot="front-right"></select></label><label>Support<select data-layer-slot="support"></select></label><label>Reserve<select data-layer-slot="reserve"></select></label></div><div class="layer-heading"><span>Facing</span><button id="layerRotateLeft" aria-label="Rotate facing left">↶</button><output id="layerHeading">East</output><button id="layerRotateRight" aria-label="Rotate facing right">↷</button></div><div class="layer-buttons"><button id="layerPreset">Use default squads</button><button id="layerClear" title="Clear draft slots without cancelling existing orders">Clear draft</button><button id="layerPlace" class="primary" aria-pressed="false">Place battle line</button><button id="layerRelease" aria-pressed="false">Release reserve</button></div><p id="layerStatus" role="status"></p></section>
@@ -172,7 +173,7 @@ body.defending .statusline{color:#ffbfa4}
 <p>Champions serve in normal squads. Their house shapes their instincts. Each signature can happen once per battle when the right moment comes.</p>
 <label for="heroChoice">Champion </label><select id="heroChoice"><option value="">Choose a champion</option></select>
 <button id="heroFollow" aria-pressed="false" disabled>Follow camera</button>
-<p id="heroProfile"></p><button id="royalHero" hidden>Royal Rally</button><p id="heroStatus" role="status"></p>
+<button id="duelPractice" type="button">Watch practice duel</button><p id="heroProfile"></p><button id="royalHero" hidden>Royal Rally</button><p id="heroStatus" role="status"></p>
 </section>
 <section class="panel" id="panel-boworders" aria-label="Archer orders" hidden>
 <button class="close" aria-label="Close archer orders">×</button><div class="kicker">Longbow orders</div><h2>Set the firing order</h2>
@@ -196,7 +197,7 @@ body.defending .statusline{color:#ffbfa4}
 <button id="fdUndo">Undo point</button><button id="fdClearDraft">Clear draft</button><button id="fdSave" class="primary">Submit plan</button>
 <div id="fdPlans"></div></details>
 <details id="captainLogPanel"><summary>Captain dispatches</summary><p id="fdModeStatus"></p><button id="fdCaptain">Use Command Post</button><button id="fdRide" hidden>Ride forward and take control</button><p id="captainProgress" role="status"></p><p id="captainLesson"></p><div id="fdReports"></div><div id="fdReplies"></div></details>
-<details><summary>Town defenses and artillery</summary><p id="fdGroundStatus"></p><div id="fdGround"></div><p id="fdBallistaStatus"></p><div id="fdSiege"></div><div id="fdCrossings"></div></details>
+<details><summary>Town defenses and artillery</summary><p id="fdGroundStatus"></p><div id="fdGround"></div><p id="fdBallistaStatus"></p><div id="fdSiege"></div><p id="fdWallStatus"></p><div id="fdCrossings"></div></details>
 <details><summary>Academy: The Fork</summary><button id="fdVariant" type="button" hidden>Try other reserve setup</button><p id="fdAcademyStatus"></p><div id="fdPredictions"></div><button id="fdAcademy">Start fork practice</button><button id="fdReplay" hidden>Restart drill</button></details>
 </div></section>
 <section class="panel formation-panel" id="panel-atwill" aria-label="At Will standing orders" hidden>
@@ -210,6 +211,21 @@ body.defending .statusline{color:#ffbfa4}
 <fieldset id="willFriends" hidden><legend>Wait for these squads</legend><div id="willRoster"></div><small>Select support. Squads ahead will wait for stragglers, not for units already in front.</small></fieldset>
 <div class="layer-buttons"><button class="primary" id="willApply">Apply standing order</button><button id="willOff">Turn At Will off</button></div>
 <p id="willStatus" role="status"></p></section>
+<section class="panel" id="panel-maneuvers" aria-label="Coordinated maneuvers" hidden>
+ <button class="close" aria-label="Close">×</button><div class="kicker">Commander orders</div>
+ <h2>Maneuvers</h2><p>Two different squads, two jobs. Your normal formation and move commands still work.</p>
+ <div class="maneuver-fields">
+  <label>Front line<select id="manFront"></select></label>
+  <label>Wing or reserve<select id="manSupport"></select></label>
+  <label>Side<select id="manSide"><option value="-1">Left</option><option value="1">Right</option></select></label>
+  <label>Visible opponent<select id="manTarget"></select></label>
+ </div>
+ <div class="maneuver-actions">
+  <button data-maneuver="flank">Hold &amp; Flank</button><button data-maneuver="wing">Guard the Wing</button>
+  <button data-maneuver="relief">Relieve the Line</button><button data-maneuver="cancel">Call it off</button>
+ </div>
+ <p id="manStatus" role="status">Select two different squads.</p>
+</section>
 <section class="panel" id="panel-siege" aria-label="Siege train" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Engineering</div><h2>Siege train</h2><p id="budget">Assign an 8-point loadout before you attack.</p><div class="craft" id="craft"></div>
  <section id="ramOrders" hidden aria-label="Ram orders">
   <h3>Battering ram orders</h3>
@@ -219,9 +235,12 @@ body.defending .statusline{color:#ffbfa4}
   <button id="ramAssign" type="button">Crew &amp; Advance</button>
   <button id="ramLoadout" type="button" hidden>Remove ram from loadout</button>
  </section></section>
-<section class="panel" id="panel-goals" aria-label="Objectives" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Capture</div><h2 id="objectiveTitle">Take the castle</h2><p id="objective">Fight through the curtain wall, seize the gatehouse from inside, then hold the keep.</p><div class="sessions"><button data-order="gatehouse">Order → Gatehouse</button><button data-order="inner">Order → Inner gate</button><button data-order="keep">Order → Keep</button></div></section>
+<section class="panel" id="panel-goals" aria-label="Objectives" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Capture</div><h2 id="objectiveTitle">Take the castle</h2><p id="siegeNext"></p><p id="objective"></p><div class="sessions"><button data-order="gatehouse">Order → Gatehouse</button><button data-order="inner">Order → Inner gate</button><button data-order="keep">Order → Keep</button></div></section>
 <section class="panel" id="panel-log" aria-label="Battle log" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Dispatches</div><h2>Battle log</h2><ul class="status" id="log"><li>Awaiting deployment.</li></ul></section>
 <section class="panel" id="panel-help" aria-label="Controls" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Controls</div><h2>How to command</h2><p>Short Kings is the animated view. Overhead uses tactical markers for planning. <a href="./ASSET-CREDITS.txt">Character art credits</a></p><ul class="keys">
+<li><b>Plan and resume:</b> Choose Plan first at deployment to start paused. Select squads and issue orders. Press Resume to execute. This does not require drawing a route.</li>
+<li><b>Route or waypoints:</b> Select one squad, then use Draw route to sketch a path. For precise legs or a conditional order, open Battle plans and expand Route and conditional orders. Tap waypoints, optionally choose an opening to wait for, then Submit plan.</li>
+<li><b>Ram:</b> Include it in Siege at deployment. Once the battle starts, tap Ram, pick an available sword or pike squad on the ground outside the walls, and choose Crew &amp; Advance.</li>
 <li><b>Select:</b> click, <kbd>Shift</kbd>-click, drag a box, or double-click for every squad of a kind. <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>9</kbd> saves a group, the number recalls it. <kbd>Esc</kbd> clears.</li>
 <li><b>Move and attack:</b> click or right-click ground to march, an enemy to attack. <kbd>Shift</kbd> + right-click queues.</li>
 <li><b>Advance</b> (hold <kbd>W</kbd> + right-click): fight whatever is met on the way.</li>
@@ -230,17 +249,18 @@ body.defending .statusline{color:#ffbfa4}
 <li><b>Edit:</b> drag a numbered waypoint; right-click it or press <kbd>Delete</kbd> to remove it.</li>
 <li>Right-drag sets facing. Soldiers strike and shield only to their front, and blows into a squad’s side or rear hit 50% harder.</li>
 <li><b>Rally</b> restores some cohesion to weakened ranks if their officer still stands. To send help, select another healthy squad, tap <b>Reinforce</b>, then click the friendly squad it should guard. You can also queue the support order with Shift.</li><li>Open <b>Formations</b> for eight drills and their trade-offs. <kbd>Q</kbd>/<kbd>E</kbd>/<kbd>R</kbd> or <kbd>F1</kbd>–<kbd>F3</kbd> set Line, Shield Wall or Column. <kbd>Shift</kbd>-click a drill or tap <b>Queue next</b> to form after your current orders. With multiple squads selected, only eligible squads reform. <kbd>I</kbd> switches between shared and independent pace.</li>
-<li><b>Hold Riverbend:</b> The red garrison is yours. Open Defense to see pressure and issue orders at the north wall, south wall or main gate. A breached gate is not defeat; defend the keep until relief.</li><li><b>Town &amp; siege:</b> Select archers to garrison or use Fire Arrows, or choose Fire Catapult for your own engine. Pick a house on the map or use the list. Use Leave cover to return a garrison to the street. Enemies inside houses are concealed until revealed. Esc cancels targeting.</li><li><b>Draw route:</b> Select one friendly squad, click Draw route, and drag a path on the map. Review the waypoints, then submit. Normal click orders still work.</li><li><b>Plan first:</b> Start the battle paused and issue orders before time moves. Use <kbd>Space</kbd> or Resume when ready.</li><li><b>At Will:</b> Opt selected squads into local initiative. They follow your main orders first. Click Hold or Halt to suspend initiative, and click At Will again to resume it. Reserves stay at their posts until released.</li><li><b>Layers:</b> assign distinct squads, rotate the line if needed, then choose Place battle line and click open ground. Release reserve sends the parked reserve to guard the front squad you click. <kbd>Esc</kbd> cancels placement or targeting.</li><li><kbd>Space</kbd> pauses: plan, then resume. Choose a battle speed above the map; <kbd>Tab</kbd> cycles speeds when not navigating controls.</li>
+<li><b>Hold Riverbend:</b> The red garrison is yours. Open Defense to see pressure and issue orders at the north wall, south wall or main gate. A breached gate is not defeat; defend the keep until relief.</li><li><b>Town &amp; siege:</b> Select archers to garrison or use Fire Arrows, or choose Fire Catapult for your own engine. Pick a house on the map or use the list. Use Leave cover to return a garrison to the street. Enemies inside houses are concealed until revealed. Esc cancels targeting.</li><li><b>At Will:</b> Opt selected squads into local initiative. They follow your main orders first. Click Hold or Halt to suspend initiative, and click At Will again to resume it. Reserves stay at their posts until released.</li><li><b>Layers:</b> assign distinct squads, rotate the line if needed, then choose Place battle line and click open ground. Release reserve sends the parked reserve to guard the front squad you click. <kbd>Esc</kbd> cancels placement or targeting.</li><li><kbd>Space</kbd> pauses: plan, then resume. Choose a battle speed above the map; <kbd>Tab</kbd> cycles speeds when not navigating controls.</li>
 <li>Scroll to zoom, middle-drag or arrows to pan, <kbd>C</kbd> focuses your squad, <kbd>Home</kbd> shows the whole field. <kbd>?</kbd> opens this list.</li></ul></section>
 <section class="queue" id="queue" aria-label="Orders" hidden><button id="queuetoggle" aria-expanded="true">Orders</button><div id="queuelist"></div></section>
 <section class="result-handoff" id="resultHandoff" aria-label="Save a finished battle result" hidden>
+<div id="campaignReturn" hidden><button id="campaignSend" type="button" class="primary">Report result &amp; return to campaign</button><p id="campaignReturnStatus" role="status" hidden></p></div>
 <details id="resultDetails"><summary>Export battle result</summary>
 <p>Save this finished battle for the campaign handoff. Nothing is sent automatically.</p>
 <div class="result-actions"><button id="resultDownload" class="primary">Download JSON</button><button id="resultCopy">Copy JSON</button></div>
 <label><span>Battle result JSON</span><textarea id="resultJson" readonly rows="4" spellcheck="false"></textarea></label>
 <p id="resultHint" role="status"></p></details></section>
 <div class="mapnote" id="mapnote">Select a blue squad, then click in the west field to deploy.</div>
-<footer class="bar hud"><div class="cards" id="cards" aria-label="Your squads"></div><div class="command"><div class="who"><div class="statusline" id="selection" role="status">Select a squad to give orders</div><small id="squadmeta"></small><div class="clash-details" id="clashDetails" hidden><strong id="clashTitle"></strong><span id="clashPressure"></span><meter id="clashMeter" min="0" max="1" value=".5" aria-label="Your formation advantage in this clash"></meter></div><small id="integrity"></small><small id="supportAdvice" role="status" hidden></small></div><div class="formations"><button id="hold" aria-keyshortcuts="H"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg><span>Hold · H</span></button><button id="halt" aria-keyshortcuts="X"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6h8v8H6z"/></svg><span>Halt · X</span></button><button id="attackmove" aria-pressed="false" aria-keyshortcuts="W"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L14 6M10 4h6v6M3 9l3 3"/></svg><span>Advance · W</span></button><button id="guard" aria-pressed="false" aria-keyshortcuts="G"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V5zM10 7v6M7 10h6"/></svg><span>Guard · G</span></button><button id="retreat" aria-keyshortcuts="B"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5M9 5l-5 5 5 5"/></svg><span>Retreat · B</span></button><button id="special" aria-keyshortcuts="F"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2L4 11h5l-1 7 8-10h-5z"/></svg><span>Ability · F</span></button><button id="atWill" type="button" data-panel="atwill" aria-expanded="false" title="Choose a mission and posture for selected squads">At Will</button><button id="rally" title="Recover weakened formation cohesion under a living officer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3m0 1h10l-2 3 2 3H5M9 17h7"/></svg><span>Rally</span></button><button id="reinforce" title="Form a supporting line behind a friendly squad" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M2 10h10M11 5l6 2v4c0 3-3 5-6 6"/></svg><span>Reinforce</span></button><button id="wait"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM10 6v4l3 2"/></svg><span>Wait 5s</span></button><i class="sep"></i><button data-f="line" aria-keyshortcuts="Q"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8h3v4H2zM8.500 8h3v4h-3zM15 8h3v4h-3z"/></svg><span>Line · Q</span></button><button data-f="guard" aria-keyshortcuts="E"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.500l6 2v5c0 4-3 6.500-6 8-3-1.500-6-4-6-8v-5z"/></svg><span>Shield Wall · E</span></button><button data-f="column" aria-keyshortcuts="R"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2h4v3H8zM8 8.500h4v3H8zM8 15h4v3H8z"/></svg><span>Column · R</span></button></div><nav class="menus" aria-label="Panels"><button data-panel="heroes" aria-expanded="false">Heroes</button><button data-panel="boworders" aria-expanded="false">Archer orders</button><button data-panel="foundation" aria-expanded="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16l5-10 5 7 4-9M14 4h3v3"/></svg><span>Battle plans</span></button><button data-panel="town" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 9l8-6 8 6M4 9v7h12V9M8 16v-5h4v5"/></svg><span>Town &amp; siege</span></button><button data-panel="defense" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h14M4 15V6h3v3h3V6h3v3h3V6h1v9M9 15v-3h2v3"/></svg><span>Defense</span></button><button data-panel="layers" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5m4 0h5m-7 4v3m-3 0h6m-3 3v2"/></svg><span>Layers</span></button><button data-panel="formations" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5 10h10M7 15h6"/></svg><span>Formations</span></button><button data-panel="siege" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h14M5 15V8l5-4 5 4v7M8 15v-4h4v4"/></svg><span>Siege</span></button><button data-panel="goals" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3M5 4h10l-2 3 2 3H5"/></svg><span>Objectives</span></button><button data-panel="log" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12M4 8h12M4 12h12M4 16h8"/></svg><span>Log</span></button><button data-panel="help" aria-expanded="false" aria-keyshortcuts="?"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 7.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.700M10 15v.500"/></svg><span>Help</span></button></nav></div><section class="combat-dock" aria-label="Squad combat orders">
+<footer class="bar hud"><div class="cards" id="cards" aria-label="Your squads"></div><div class="command"><div class="who"><div class="statusline" id="selection" role="status">Select a squad to give orders</div><small id="squadmeta"></small><div class="clash-details" id="clashDetails" hidden><strong id="clashTitle"></strong><span id="clashPressure"></span><meter id="clashMeter" min="0" max="1" value=".5" aria-label="Your formation advantage in this clash"></meter></div><small id="integrity"></small><small id="supportAdvice" role="status" hidden></small></div><div class="formations"><button id="hold" aria-keyshortcuts="H"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg><span>Hold · H</span></button><button id="halt" aria-keyshortcuts="X"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6h8v8H6z"/></svg><span>Halt · X</span></button><button id="attackmove" aria-pressed="false" aria-keyshortcuts="W"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L14 6M10 4h6v6M3 9l3 3"/></svg><span>Advance · W</span></button><button id="guard" aria-pressed="false" aria-keyshortcuts="G"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V5zM10 7v6M7 10h6"/></svg><span>Guard · G</span></button><button id="retreat" aria-keyshortcuts="B"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5M9 5l-5 5 5 5"/></svg><span>Retreat · B</span></button><button id="special" aria-keyshortcuts="F"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2L4 11h5l-1 7 8-10h-5z"/></svg><span>Ability · F</span></button><button id="atWill" type="button" data-panel="atwill" aria-expanded="false" title="Choose a mission and posture for selected squads">At Will</button><button id="rally" title="Recover weakened formation cohesion under a living officer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3m0 1h10l-2 3 2 3H5M9 17h7"/></svg><span>Rally</span></button><button id="reinforce" title="Form a supporting line behind a friendly squad" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M2 10h10M11 5l6 2v4c0 3-3 5-6 6"/></svg><span>Reinforce</span></button><button id="wait"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM10 6v4l3 2"/></svg><span>Wait 5s</span></button><i class="sep"></i><button data-f="line" aria-keyshortcuts="Q"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8h3v4H2zM8.500 8h3v4h-3zM15 8h3v4h-3z"/></svg><span>Line · Q</span></button><button data-f="guard" aria-keyshortcuts="E"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.500l6 2v5c0 4-3 6.500-6 8-3-1.500-6-4-6-8v-5z"/></svg><span>Shield Wall · E</span></button><button data-f="column" aria-keyshortcuts="R"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2h4v3H8zM8 8.500h4v3H8zM8 15h4v3H8z"/></svg><span>Column · R</span></button></div><nav class="menus" aria-label="Panels"><button data-panel="heroes" aria-expanded="false">Heroes</button><button data-panel="boworders" aria-expanded="false">Archer orders</button><button data-panel="foundation" aria-expanded="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16l5-10 5 7 4-9M14 4h3v3"/></svg><span>Battle plans</span></button><button data-panel="town" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 9l8-6 8 6M4 9v7h12V9M8 16v-5h4v5"/></svg><span>Town &amp; siege</span></button><button data-panel="defense" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h14M4 15V6h3v3h3V6h3v3h3V6h1v9M9 15v-3h2v3"/></svg><span>Defense</span></button><button data-panel="layers" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5m4 0h5m-7 4v3m-3 0h6m-3 3v2"/></svg><span>Layers</span></button><button data-panel="formations" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5 10h10M7 15h6"/></svg><span>Formations</span></button><button data-panel="maneuvers" aria-expanded="false">Maneuvers</button><button data-panel="siege" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h14M5 15V8l5-4 5 4v7M8 15v-4h4v4"/></svg><span>Siege</span></button><button data-panel="goals" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3M5 4h10l-2 3 2 3H5"/></svg><span>Objectives</span></button><button data-panel="log" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12M4 8h12M4 12h12M4 16h8"/></svg><span>Log</span></button><button data-panel="help" aria-expanded="false" aria-keyshortcuts="?"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 7.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.700M10 15v.500"/></svg><span>Help</span></button></nav></div><section class="combat-dock" aria-label="Squad combat orders">
  <div><strong id="combatTitle">Combat orders</strong> <span id="combatStatus"></span></div>
  <div id="combatChoices"></div>
  <div class="duel-watch" id="duelWatch" hidden><span id="duelRead"></span><button id="duelView" type="button" aria-pressed="false">Watch duel</button></div>
@@ -259,6 +279,10 @@ body.defending .statusline{color:#ffbfa4}
 </dialog>
 <script>window.STONE_SCENARIO='assault'</script>
 <script src="./short-kings-atlas.js"></script>
+<script src="./longsword-atlas.js"></script>
+<script src="./short-kings-signatures.js"></script>
+<script src="./short-kings-duel-atlas.js"></script>
+<script src="./campaign/camp/company.js"></script>
 <script>
 /* Every tuning number the rules use. Distances are in field units (the field is 1100x660),
  * times in seconds, angles in radians. Map positions and gate strength live in map-data.js. */
@@ -1807,6 +1831,7 @@ root.RiverGround=api;if(typeof module!=='undefined')module.exports=api;
 (function(root){
 'use strict';
 const TOP=.64, QUEUE_TOP=.62;
+const WALL_CAP=10, CONTEST_SLOTS=2;
 const clip=(n,min,max)=>Math.min(max,Math.max(min,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -1817,7 +1842,14 @@ const typeOf=c=>c.kind||(/catapult$/.test(c.id)?'catapult':c.id);
 const legalTarget=c=>points(c)&&c.enabled!==false&&c.hp>0&&['ram','ladder','tower','catapult'].includes(typeOf(c))&&!flags.retired.has(c.status);
 function init(s,map){
  if(s.crossings)return s.crossings;
- const sites=(map?.crossingSites||[]).filter(x=>x&&typeof x.kind==='string'&&typeof x.from==='string'&&typeof x.to==='string').map(x=>{
+ const wall=map?.wallWalk&&map?.name==='Riverbend'?{level:1,capacity:WALL_CAP}:null;
+ // Riverbend's west wall walk and the two top stairs are one connected level.
+ const stairs=wall?(map.edges||[]).filter(([a,b,k])=>k==='stair'&&
+   (map.nodes[a]?.[2]===wall.level)!==(map.nodes[b]?.[2]===wall.level)).map(([a,b,k])=>{
+   const up=map.nodes[a][2]===wall.level;
+   return {from:up?b:a,to:up?a:b,kind:k,capacity:WALL_CAP,climbers:4,depth:18,width:18};
+ }):[];
+ const sites=[...(map?.crossingSites||[]),...stairs].filter(x=>x&&typeof x.kind==='string'&&typeof x.from==='string'&&typeof x.to==='string').map(x=>{
   const center=points(x.landing)?x.landing:{x:map.nodes[x.to]?.[0],y:map.nodes[x.to]?.[1]};
   return {...x,landing:center,z:map.nodes[x.to]?.[2]??1,
    id:x.id??x.kind+':'+x.from+':'+x.to,capacity:clip(Math.floor(x.capacity??5),2,20),
@@ -1830,7 +1862,7 @@ function init(s,map){
   ammo:p.ammo??5,damage:p.damage??31,reload:p.reload??5.5,flight:p.flight??.38}));
  const ballistae=[];
  for(const p of posts)if(!ballistae.some(b=>b.team===p.team))ballistae.push({team:p.team,post:p.id,ammo:p.ammo,readyAt:0});
- s.crossings={sites,posts,ballistae,bolts:[]};
+ s.crossings={sites,posts,ballistae,bolts:[],wall};
  return s.crossings;
 }
 function siteFor(s,t){return t&&s.crossings?.sites.find(a=>a.kind===t.kind&&a.from===t.from&&a.to===t.to);}
@@ -1840,6 +1872,46 @@ function contains(site,u){
  const axis=site.edge?.axis||'x';
  return axis==='x'?Math.abs(dx)<site.depth&&Math.abs(dy)<site.width:Math.abs(dy)<site.depth&&Math.abs(dx)<site.width;
 }
+function wallStatus(s,team){
+ const wall=s.crossings?.wall;if(!wall)return null;
+ let friendly=0,rivals=0;
+ for(const q of s.squads||[]){
+  if(q.inBuilding)continue;
+  const entering=siteFor(s,q.travel)?.z===wall.level;
+  for(const u of units(q)){
+   if(u.z!==wall.level&&!(entering&&(ratio(q,u)??0)>=TOP))continue;
+   if(q.team===team)friendly++;else rivals++;
+  }
+ }
+ const used=friendly+rivals;
+ // Keep up to two challenge slots for the other side, even if a camp queues
+ // more friendly reinforcements first. Never exceed the shared hard ceiling.
+ return {used,friendly,rivals,capacity:wall.capacity,
+  available:Math.max(0,Math.min(wall.capacity-used,wall.capacity-CONTEST_SLOTS-friendly))};
+}
+function deployWall(s,map,{place}={}){
+ const wall=s.crossings?.wall;if(!wall||wall.deployed)return false;
+ const upstairs=(s.squads||[]).filter(q=>q.z===wall.level&&units(q).length);
+ const down={rednorth:'nd',redsouth:'sd'};
+ if(upstairs.some(q=>!map.nodes[down[q.id]]))return false;
+ const allotment=wall.capacity-CONTEST_SLOTS;
+ if(!upstairs.length||upstairs.reduce((n,q)=>n+units(q).length,0)<=allotment)return false;
+ wall.deployed=true;
+ let room=allotment;
+ for(const [i,q] of upstairs.entries()){
+  const keep=Math.min(q.units.length,Math.ceil(room/(upstairs.length-i)));
+  room-=keep;
+  if(q.units.length<=keep)continue;
+  const node=down[q.id],[x,y,z]=map.nodes[node],back=q.units.splice(keep);
+  const part={...q,id:q.id+'-relief',name:q.name+' Relief',parent:q.id,wallReserveFor:q.id,
+   x,y,z,node,n:back.length,units:back,orders:[],path:[],travel:null,moving:false,sig:null,
+   defenseReserve:q.role!=='archers',ammo:Math.floor(q.ammo*back.length/q.n)};
+  q.n=q.units.length;q.ammo-=part.ammo;
+  for(const [i,u] of back.entries()){u.i=i;u.z=z;u.x=x;u.y=y;}
+  s.squads.push(part);place?.(s,q);place?.(s,part);
+ }
+ return true;
+}
 function stepTravel(s,q,dt,rule,from,to){
  const t=q.travel,site=siteFor(s,t);
  if(!site||!rule||!points(from)||!points(to))return null;
@@ -1847,6 +1919,7 @@ function stepTravel(s,q,dt,rule,from,to){
  const c=t.crossing??={id:site.id,steps:{},queued:0,crossed:0,fighting:false,landing:site.landing,egress:site.egress};
  let friendly=0,hostile=0,active=0,crossed=0,queued=0;
  const own=units(q);
+ const retreating=['RETREAT','FLEE','HALT','HOLD'].includes(q.orders?.[0]?.type)||!q.orders?.length||q.rout;
  // A just-admitted soldier counts as a reservation even before their sprite
  // reaches the top, including when a different squad is on this crossing.
  for(const other of s.squads||[]){
@@ -1862,28 +1935,70 @@ function stepTravel(s,q,dt,rule,from,to){
   }
  }
  c.fighting=hostile>0;
- const firstContact=clip(site.challengeSlots??2,1,site.capacity);
+ const firstContact=clip(site.challengeSlots??CONTEST_SLOTS,1,site.capacity);
+ const wall=s.crossings.wall?.level===site.z?wallStatus(s,q.team):null;
+ let seats=wall?.available??Infinity;
  const freeLimit=Math.max(firstContact,site.capacity-hostile);
  let done=true;
  for(let i=0;i<own.length;i++){
   const u=own[i],e=c.steps[u.i]??={ratio:0,rank:i};
   if(e.ratio>=1){crossed++;continue;}
+  if(wall&&retreating&&e.ratio<TOP){
+   e.ratio=Math.max(0,e.ratio-dt/rule.climb);if(e.ratio>0)done=false;
+   continue;
+  }
   if(e.ratio<=0){
    if(t.elapsed+1e-6<i*rule.gap||active>=site.climbers){queued++;done=false;continue;}
    active++;
   }
   const next=Math.min(1,e.ratio+dt/rule.climb);
   if(e.ratio<TOP&&next>=QUEUE_TOP){
-   if(friendly>=freeLimit){
+   if(friendly>=freeLimit||seats<=0){
     e.ratio=QUEUE_TOP;queued++;done=false;continue;
    }
-   friendly++;active--;e.ratio=Math.max(TOP,next);
+   friendly++;seats--;active--;e.ratio=Math.max(TOP,next);
   }else e.ratio=next;
   if(e.ratio>=1)crossed++;
   else{if(e.ratio===QUEUE_TOP)queued++;done=false;}
  }
  c.queued=queued;c.crossed=crossed;c.capacity=site.capacity;
- return {done,crossed,queued,contested:hostile>0,capacity:site.capacity,fighting:c.fighting};
+ const waiting=wall&&crossed>0&&queued>0&&seats<=0;
+ c.fullFor=waiting&&!hostile?(c.fullFor??0)+dt:0;
+ // Let the front clear an uncontested full platform instead of leaving it
+ // tethered to the people queued below. A contested front keeps fighting.
+ const withdrawing=wall&&retreating&&crossed<own.length;
+ const split=Boolean(wall&&crossed>0&&((c.fullFor>=2.2&&crossed+queued===own.length)||withdrawing&&done));
+ const cancelled=Boolean(withdrawing&&!crossed&&done);
+ return {done:done&&!withdrawing,crossed,queued,contested:hostile>0,capacity:site.capacity,fighting:c.fighting,split,cancelled};
+}
+function releaseFront(s,q,from,to){
+ const c=q.travel?.crossing;
+ if(!c)return false;
+ const front=q.units.filter(u=>u.hp>0&&!u.fall&&u.z===to.z&&(c.steps[u.i]?.ratio??0)>=1);
+ if(!front.length||front.length>=q.units.length)return false;
+ const set=new Set(front),back=q.units.filter(u=>!set.has(u));
+ if(!back.some(u=>u.hp>0&&!u.fall))return false;
+ const moveHead=q.orders?.[0],exitOrder=!moveHead||['RETREAT','FLEE','HOLD','HALT'].includes(moveHead.type)||q.rout;
+ const reserve={...q,id:q.id+'-wallqueue-'+s.squads.length,parent:q.id,name:q.name+' · Rear file',
+  n:back.length,units:back,orders:exitOrder?[]:q.orders.map(o=>({...o,params:{...o.params}})),
+  ammo:Math.floor(q.ammo*back.length/q.n),path:[],will:null,king:back.includes(q.king)?q.king:undefined,
+  x:from.x,y:from.y,z:from.z,node:q.travel.from,moving:false,crossed:0,sig:null,engaging:null,contactRead:null,
+  travel:exitOrder?null:{...q.travel,crossing:{...c,steps:{...c.steps},crossed:0,fullFor:0}}};
+ // A retreat means abandon the upper climb and walk back from the unit's
+ // current rendered position. Don't snap soldiers or revive anyone.
+ q.units=front;q.n=front.length;q.ammo-=reserve.ammo;
+ if(!front.includes(q.king))q.king=undefined;
+ const cx=front.reduce((a,u)=>a+u.x,0)/front.length,cy=front.reduce((a,u)=>a+u.y,0)/front.length;
+ Object.assign(q,{node:q.travel.to,z:to.z,x:cx,y:cy,travel:null,path:[],crossed:0,sig:null});
+ if(!exitOrder&&moveHead?.type==='CROSS'){
+  if(!reserve.orders[0])reserve.orders=[{...moveHead,params:{...moveHead.params}}];
+ }
+ if(exitOrder)for(const u of back)u.z=from.z;
+ if(!exitOrder)for(const u of back)if(u.z===to.z){
+  // Already admitted but not completed: the copied crossing owns their slots.
+  reserve.travel.crossing.steps[u.i]={...c.steps[u.i]};
+ }
+ s.squads.push(reserve);return true;
 }
 function landing(q,u,to){
  const c=q.travel?.crossing,e=c?.steps[u.i];
@@ -1898,7 +2013,8 @@ function landing(q,u,to){
 function view(s,team){
  return (s.squads||[]).filter(q=>q.team===team&&q.travel?.crossing).map(q=>{
   const c=q.travel.crossing;
-  return {squad:q.id,site:c.id,crossed:c.crossed,queued:c.queued,capacity:c.capacity,contested:c.fighting};
+  const wall=wallStatus(s,team);
+  return {squad:q.id,site:c.id,crossed:c.crossed,queued:c.queued,capacity:c.capacity,contested:c.fighting,wallUsed:wall?.used,wallCapacity:wall?.capacity};
  });
 }
 function battleEdges(s,dt,api){
@@ -1941,7 +2057,7 @@ function setPost(s,team,id){
  if(s.mode!=='deploy')return false;
  const g=s.crossings,unit=g?.ballistae.find(v=>v.team===team),post=g?.posts.find(p=>p.id===id&&p.team===team);
  if(!unit||!post)return false;
- unit.post=post.id;unit.ammo=post.ammo;unit.readyAt=0;
+ unit.post=post.id;unit.ammo=post.ammo+(team==='red'&&s.campaignPreparation==='stores'?2:0);unit.readyAt=0;
  return true;
 }
 function assess(s,team,target,api){
@@ -1980,7 +2096,7 @@ function tick(s,dt,api={}){
  }
  s.crossings.bolts=active;
 }
-const api={init,stepTravel,ratio,landing,view,ballistaStatus,setPost,assess,shoot,tick};
+const api={init,deployWall,wallStatus,stepTravel,releaseFront,ratio,landing,view,ballistaStatus,setPost,assess,shoot,tick};
 root.RiverCrossings=api;
 if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
@@ -3541,7 +3657,7 @@ function update(s,api){
  const outer=s.gates.outer<=0,gatehouse=s.gatehouse>=1;
  const routeOpen=outer||ready(flank);
  const by=(q,tag,fn)=>{
-  if(!q||q.travel||q.regroup||q.pursuit||state.labels[q.id]===tag||now<(state.lastIssue[q.id]??-1))return false;
+  if(!q||q.travel||global.RiverManeuvers?.busy(s,q)||q.regroup||q.pursuit||state.labels[q.id]===tag||now<(state.lastIssue[q.id]??-1))return false;
   state.lastIssue[q.id]=now+2;
   const result=fn(q);
   if(result!==false)state.labels[q.id]=tag;
@@ -3592,11 +3708,40 @@ function update(s,api){
   state.firstAt=now;
   announce('first','First wave committed',outer?'Blue’s first wave pushes through the outer gate.':'Blue’s first wave is crossing onto the wall.');
  }
- const waveTwo=now>=state.firstAt+state.waveDelay;
- if(waveTwo&&!state.announcedSecond){
+ // The follow-up assembly delay is a floor, not permission to pile in.
+ const deployed=now>=state.firstAt+(s.foundation?5:state.waveDelay);
+ const reporters=blue.filter(q=>q.z===0&&!q.travel&&q.x<MAP.courtyard.x[0]+118);
+ const observedEnemies=s.foundation?(s.squads||[]).filter(q=>q.team==='red'&&api.count(q)>0&&
+   reporters.some(b=>api.visible?.(s,b,q))):[];
+ const gate=MAP.nodes.gw??MAP.nodes.hold;
+ const gateThreat=observedEnemies.some(q=>!q.z&&Math.hypot(q.x-gate[0],q.y-gate[1])<48&&q.morale>=12);
+ const gateLead=blue.find(q=>q.z===0&&infantry(q)&&q.x>=gate[0]+24&&q.x<MAP.courtyard.x[0]+120);
+ const gateRoom=outer&&(!gateThreat||gateLead&&!gateLead.contactRead?.engaged);
+ const wallCapacity=s.foundation&&global.RiverCrossings?.wallStatus(s,'blue');
+ const frontAtWall=blue.filter(q=>q.travel&&['tower','ladder'].includes(q.travel.kind));
+ const waitingWall=frontAtWall.some(q=>q.travel.crossing?.queued>0&&q.travel.crossing.fighting);
+ const crossedWall=blue.some(q=>q.z===1&&!q.travel&&!q.contactRead?.engaged);
+ const wallRoom=Boolean(ready(flank)&&!waitingWall&&(wallCapacity?.available??10)>=2&&
+   (crossedWall||!frontAtWall.length));
+ const followRoute=gatehouse?'keep':!deployed?null:!s.foundation?'legacy':gateRoom?'gate':wallRoom?'wall':null;
+ const waveTwo=!!followRoute;
+ if(waveTwo&&(!state.announcedSecond||state.waitingFor)){
   state.announcedSecond=true;
-  announce('second','Follow-up committed','A second Blue infantry wave leaves reserve.');
+  announce('second','Follow-up committed',
+   followRoute==='legacy'?'A second Blue infantry wave leaves reserve.':
+   followRoute==='wall'?'Blue feeds its second wave into an open wall approach.':'Blue brings up its second wave through the clear opening.');
  }
+ if(s.foundation&&deployed&&!waveTwo){
+  const fallback=outer?'gate':waitingWall||wallCapacity?.available===0?'wall':'approach';
+  if(state.waitingFor!==fallback){
+   state.waitingFor=fallback;
+   announce('waiting-'+fallback,'Reserve holding',fallback==='wall'?
+     'Blue holds its reserve below the wall while the front makes room.':
+     fallback==='gate'?'Blue holds its reserve short of the contested gate.':'Blue keeps its second wave back until a route opens.');
+  }
+  if(bow&&bow.ammo>=(CFG?.ability.volley.minAmmo??8)&&now>=(bow.actionUntil??0)&&
+    (waitingWall||gateThreat)&&observedEnemies.some(q=>api.visible?.(s,bow,q)))api.active?.(s,bow);
+ }else if(waveTwo)state.waitingFor=null;
  const attack=(q,preferFlank=false)=>{
   if(!q||keepCrew.has(q.id)||q.travel)return;
   if(gatehouse){advance(q,'keep');return;}
@@ -3615,9 +3760,9 @@ function update(s,api){
  const fronters=new Set([ward,firstWall].filter(Boolean));
  for(const q of fronters) attack(q,q===firstWall&&q!==ward);
  if(waveTwo||gatehouse){
-  for(const q of [ward,vane,pike].filter(Boolean))if(!fronters.has(q))attack(q,!outer);
-  if(outer&&reserve)advance(reserve,gatehouse?'keep':'hold');
-  if(bow&&outer)move(bow,gatehouse?'support-inner':'support-yard',...(MAP.name?[...MAP.nodes[gatehouse?'ramp':'yard'].slice(0,2),gatehouse?'ramp':'yard']:gatehouse?[772,352,'ig']:[526,327,'yard']));
+  for(const q of [ward,vane,pike].filter(Boolean))if(!fronters.has(q))attack(q,followRoute==='wall'||!outer);
+  if(outer&&reserve&&(followRoute==='gate'||followRoute==='legacy'||gatehouse))advance(reserve,gatehouse?'keep':'hold');
+  if(bow&&outer&&(followRoute==='gate'||followRoute==='legacy'||gatehouse))move(bow,gatehouse?'support-inner':'support-yard',...(MAP.name?[...MAP.nodes[gatehouse?'ramp':'yard'].slice(0,2),gatehouse?'ramp':'yard']:gatehouse?[772,352,'ig']:[526,327,'yard']));
  }
  if(gatehouse)announce('keep','Keep under assault','The gatehouse is lost. Blue pushes for the keep.');
 }
@@ -3684,6 +3829,7 @@ function assign(s,mode){
    if(!u)continue;
    u.hero=Object.freeze({name,house,...houses[house]});
    u.name=name;u.trait=houses[house].trait;
+   if(mode==='siege'&&house==='emberheart')u.longSword=true;
    count++;break;
   }
  }
@@ -3762,6 +3908,106 @@ if(typeof module!=='undefined')module.exports=root.FieldHeroes;
 
 </script>
 <script>
+/* Riverbend's optional agreement is recorded at the same fixed tick as its reply.
+   A sparring score decides the agreed stakes, not battlefield damage or camera effects. */
+(function(root){
+'use strict';
+const STALL=24, EARLIEST=44, SWING=12;
+const key=(q,u)=>q.id+':'+u.i;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const living=(q,u)=>u.hp>0&&!u.fall&&!q.rout&&!q.travel&&!q.inBuilding&&!(u.z??q.z??0);
+const snapshot=(q,u)=>({id:key(q,u),q:q.id,i:u.i,name:u.name,team:q.team,role:q.role,hp:u.hp,
+ morale:q.morale,house:u.hero.house,longSword:!!u.longSword});
+function champions(s){
+ return (s.squads||[]).filter(q=>q.role==='swords'||q.role==='spears').flatMap(q=>q.units
+  .filter(u=>u.hero&&living(q,u)&&(u.downUntil??0)<=s.time)
+  .map(u=>({q,u,data:snapshot(q,u)})));
+}
+const pending=s=>['offer','bout'].includes(s.champions?.stage);
+function tick(s,{visible,say}={}){
+ if(s.mode!=='battle'||!s.foundation||s.champions?.stage==='closed')return;
+ const c=s.champions??={stage:'waiting',progressAt:s.time,next:0,outer:s.gates.outer,market:s.gatehouse,keep:s.keep};
+ if(c.stage!=='waiting'||s.time+.00001<c.next)return;
+ c.next=s.time+1;
+ if(s.gates.outer<c.outer-7||c.outer>0&&s.gates.outer<=0||s.gatehouse>=c.market+.09||s.keep>=c.keep+.09){
+  Object.assign(c,{progressAt:s.time,outer:s.gates.outer,market:s.gatehouse,keep:s.keep});
+ }
+ if(s.time<EARLIEST||s.time-c.progressAt<STALL||root.RiverCaptain?.pending(s))return;
+ const team=s.playerTeam, roster=champions(s), our=roster.filter(a=>a.q.team===team);
+ const their=roster.filter(a=>a.q.team!==team);
+ if(!our.length||!their.length)return;
+ const combatants=s.squads.filter(q=>!q.rout&&!q.inBuilding&&q.units.some(u=>u.hp>0));
+ // The opposing commander can only call a parley once it has actually made contact,
+ // or has a nearby enemy it can see. No offers to armies hidden across the map.
+ const engaged=combatants.some(q=>q.team!==team&&(
+   q.contactRead?.engaged||combatants.some(a=>a.team===team&&distance(q,a)<125&&visible?.(s,q.team,a))
+ ));
+ // A breached, still-contested threshold is a public stalemate even when
+ // the gatehouse conceals one side's ranks. Require both armies near it.
+ const gate=root.StoneMap?.nodes?.lg;
+ const atGate=s.gates.outer<=0&&gate&&['blue','red'].every(side=>combatants.some(q=>q.team===side&&
+  Math.hypot(q.x-gate[0],q.y-gate[1])<(side==='blue'?145:155)));
+ const atWall=combatants.some(q=>q.travel?.crossing?.fighting&&q.travel.crossing.queued>0);
+ if(!engaged&&!atGate&&!atWall)return;
+ const rival=their.sort((a,b)=>b.u.hp-a.u.hp||b.q.morale-a.q.morale||a.data.id.localeCompare(b.data.id))[0].data;
+ Object.assign(c,{stage:'offer',at:s.time,rival,candidates:our.map(a=>a.data)});
+ say?.(s,'A scroll arrives under a flag of truce: the rival proposes a Champion’s Challenge.');
+}
+function seeded(seed,stamp,id){
+ let h=(Number(seed)||0)^(Math.round(stamp*60)|0)^0x1ac077;
+ for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619)>>>0;
+ return ()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return h/4294967296;};
+}
+const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+function contest(s,a,b){
+ const random=seeded(s.seed,s.time,[a.id,b.id].sort().join('|'));
+ const weight=(p,g)=>clamp(p.hp/18,.1,1)*.22+clamp(p.morale/100,0,1)*.16+
+  (g==='probe'&&p.longSword?.06:0)+(g==='parry'&&p.house==='greenwatch'?.045:0)+
+  (g==='press'&&p.house==='emberheart'?.04:0);
+ const beats=[], score=[0,0];
+ const people=a.id<b.id?[a,b]:[b,a];
+ for(let i=0;i<5&&Math.max(...score)<3;i++){
+  const styles=['probe','parry','press'],style=styles[Math.floor(random()*styles.length)];
+  // The difference in readiness shifts the odds but no named house auto-wins.
+  const chance=clamp(.5+weight(people[0],style)-weight(people[1],style),.24,.76);
+  const scorer=random()<chance?0:1;score[scorer]++;
+  const winner=people[scorer],loser=people[1-scorer];
+  beats.push({style,scorer:winner.id,against:loser.id,score:[score[people.indexOf(a)],score[people.indexOf(b)]]});
+ }
+ return {beats,winner:people[score[0]===3?0:1].id};
+}
+function reply(s,{choice,champion}={},say){
+ const c=s.champions;
+ if(s.mode!=='battle'||!c)return false;
+ if(choice==='finish'&&c.stage==='bout'){
+  const won=c.bout.winner===c.bout.ours.id;
+  c.stage='closed';c.won=won;
+  if(c.terms==='withdraw'){
+   s.mode='ended';s.won=won;s.failed=!won;s.outcome=won?'champions won':'champions lost';
+  }else{
+   const losing=won?c.rival.team:c.bout.ours.team;
+   for(const q of s.squads)if(q.team===losing&&q.units.some(u=>u.hp>0))q.morale=Math.max(0,q.morale-SWING);
+  }
+  say?.(s,(won?c.bout.ours.name:c.rival.name)+' wins the Champion’s Challenge. '+(c.terms==='withdraw'?
+   (won?'The rival withdraws.':'Your army honors the truce and withdraws.'):'The losing army loses '+SWING+' morale; fighting resumes.'));
+  return true;
+ }
+ if(c.stage!=='offer')return false;
+ if(choice==='decline'){c.stage='closed';say?.(s,'The Champion’s Challenge was declined. The battle resumes.');return true;}
+ if(!['accept','counter'].includes(choice))return false;
+ const current=champions(s),ours=current.find(a=>a.data.id===champion&&a.q.team===s.playerTeam&&c.candidates.some(b=>b.id===champion));
+ const rival=current.find(a=>a.data.id===c.rival.id&&a.q.team!==s.playerTeam);
+ if(!ours||!rival)return false;
+ c.terms=choice==='accept'?'withdraw':'morale';
+ c.bout={ours:ours.data,rival:rival.data,...contest(s,ours.data,rival.data)};
+ c.stage='bout';return true;
+}
+const api={tick,reply,pending};
+root.RiverChampions=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);
+
+</script>
+<script>
 (function(root){
 'use strict';
 const choices={
@@ -3802,7 +4048,8 @@ function power(q,opponent,covered){
 }
 const guard=(q,covered)=>covered&&(q.role==='cavalry'&&q.combatStyle==='mounted-guard'||q.role==='spears'&&q.combatStyle==='pike-reset')?.83:1;
 const duels=new WeakMap();
-const headline=u=>u?.isKing||u?.i===0||!!root.FieldHeroes?.read(u);
+const named=u=>Boolean(root.FieldHeroes?.read(u)||u?.isKing&&u?.name);
+const headline=u=>named(u)||u?.i===0;
 function isolated(s,a,b){
  return !s.squads.some(q=>!q.inBuilding&&q.units.some(u=>u.hp>0&&!u.fall&&u.z===a.z&&u!==a&&u!==b&&
   (Math.hypot(u.x-a.x,u.y-a.y)<13||Math.hypot(u.x-b.x,u.y-b.y)<13)));
@@ -3810,11 +4057,18 @@ function isolated(s,a,b){
 function note(s,q,u,opp,v,event){
  if(q.role==='cavalry'||opp.role==='cavalry'||u.z!==v.z||u.z!==0||!headline(u)&&!headline(v)||q.rout||opp.rout||!isolated(s,u,v))return;
  const player=q.team===s.playerTeam,ours=player?u:v,theirs=player?v:u;
- const id=(ours.id||ours.i)+':'+(theirs.id||theirs.i);
- const before=duels.get(s),record=before?.id===id?before:{id,q:player?q:opp,u:ours,opp:player?opp:q,v:theirs,hits:0,started:s.time,ownMax:ours.hp,rivalMax:theirs.hp};
- record.hits++;record.last=s.time;
- record.exchange=(u.name||q.name)+' · '+(event.guard?'Guarded strike':'Lands a strike');
- if(ours.hp<=0||theirs.hp<=0)record.outcome=ours.hp<=0?'Champion fallen':'Rival fallen';
+ const id=(player?q.id:opp.id)+':'+ours.i+'|'+(player?opp.id:q.id)+':'+theirs.i;
+ const onward=named(u)&&named(v),before=duels.get(s);
+ if(!onward&&before?.named&&s.time-before.last<2.2)return;
+ const record=before?.id===id?before:{id,named:onward,q:player?q:opp,u:ours,opp:player?opp:q,v:theirs,hits:0,started:s.time,ownMax:ours.hp,rivalMax:theirs.hp};
+ const counter=record.lastGuard&&record.lastDefender===u&&record.lastAttacker===v&&s.time-record.last<1.4&&!event.guard;
+ record.hits++;record.last=s.time;record.lastGuard=event.guard;record.lastAttacker=u;record.lastDefender=v;
+ const reading=event.guard?'Strike caught on guard':counter?'Counter lands':'Clean hit';
+ record.exchange=(u.name||q.name)+' · '+reading;
+ if(ours.hp<=0||theirs.hp<=0){
+  const winner=ours.hp<=0?theirs:ours;
+  record.outcome=(winner.name||(ours.hp<=0?opp.name:q.name))+' wins · '+(counter?'Finishing counter':event.guard?'Strike breaks through guard':'Finishing hit');
+ }
  duels.set(s,record);
 }
 function duel(s,visible){
@@ -3825,6 +4079,119 @@ function duel(s,visible){
 }
 const api={lists,style,offered,command,forced,power,guard,note,duel};
 root.RiverCombatDock=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);
+
+</script>
+<script>
+/* Coordinated orders for the fictional Riverbend battlefield. */
+(function(root){
+'use strict';
+const names={flank:'Hold & Flank',wing:'Guard the Wing',relief:'Relieve the Line'};
+const roles=Object.keys(names),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const head=q=>q?.orders?.[0];
+const usable=(q,team)=>q?.team===team&&!q.z&&!q.inBuilding&&!q.travel&&!q.rout&&q.morale>=28&&
+ q.units.some(u=>u.hp>0)&&!['CREW','CROSS','FLEE','RETREAT'].includes(head(q)?.type);
+const state=s=>s.maneuvers??={next:1,active:{},nextRead:0,nextRival:14};
+const own=(s,id)=>s.squads.find(q=>q.id===id);
+const token=(p)=>'maneuver-'+p.id;
+const attached=(q,p)=>head(q)?.maneuverToken===token(p);
+function send(s,q,p,kind,params,api){
+ if(!api.issue(s,q,{type:kind,params}))return false;
+ head(q).maneuverToken=token(p);return true;
+}
+const status=(p,k,n)=>{p.phase=k;p.note=n;};
+function stop(s,p,api,reason){
+ for(const id of [p.front,p.support]){const q=own(s,id);if(attached(q,p))api.issue(s,q,{type:'HOLD',params:{facing:q.face}});}
+ status(p,'Ended',reason);
+}
+function sidePoint(s,q,at,angle,side,api,screen=false,other=null){
+ const fx=Math.cos(angle),fy=Math.sin(angle);
+ for(const span of (screen?[31,38,24]:q.role==='cavalry'?[67,56,48]:[48,40,57])){
+  for(const along of (screen?[-8,-16,3]:[-18,-29,-9])){
+   const x=at.x+fx*along-fy*span*side,y=at.y+fy*along+fx*span*side;
+   if(other&&dist({x,y},other)<25)continue;
+   const p=api.point(s,q,x,y);if(p)return p;
+  }
+ }
+ return null;
+}
+function issue(s,raw,api,team=s.playerTeam){
+ if(s.mode!=='battle'||!roles.includes(raw.kind)||raw.front===raw.support)return false;
+ const f=own(s,raw.front),r=own(s,raw.support),e=own(s,raw.target),type=raw.kind;
+ if(!usable(f,team)||!usable(r,team)||!['spears','swords'].includes(f.role)||r.role==='archers')return false;
+ if(type==='flank'&&(!e||e.team===team||e.z!==0||!api.sees(s,team,e)||!api.reaches(s,f,e)))return false;
+ const st=state(s),current=st.active[team];
+ if(current&&current.phase!=='Ended'&&current.phase!=='Complete')return false;
+ const p={id:st.next++,kind:type,team,front:f.id,support:r.id,target:e?.id,side:raw.side===-1?-1:1,phase:'Waiting',note:'',
+  at:s.time,until:s.time+(type==='flank'?17:14)};
+ if(type==='wing'){
+  const goal=sidePoint(s,r,f,f.face,p.side,api,true,f);
+  if(!goal||!send(s,r,p,'ATTACK_MOVE',goal,api))return false;
+  p.goal=goal;status(p,'Screening','Wing moves to a separate post; the front keeps its current order.');
+ }else if(type==='relief'){
+  if(!send(s,r,p,'GUARD',{friend:f.id,reinforce:true},api))return false;
+  status(p,'Supporting','Reserve forms behind the front. It steps forward only if the line gives way.');
+ }else{
+  const goal=sidePoint(s,r,e,e.face,p.side,api,false,f);
+  if(!goal||!send(s,f,p,'ATTACK',{target:e.id},api))return false;
+  if(!send(s,r,p,'HOLD',{facing:r.face},api)){if(attached(f,p))api.issue(s,f,{type:'HOLD',params:{facing:f.face}});return false;}
+  p.goal=goal;status(p,'Waiting for contact','The wing holds until the front actually makes contact.');
+ }
+ st.active[team]=p;
+ if(team===s.playerTeam)api.say(s,names[type]+': '+p.note);
+ return true;
+}
+function tick(s,api){
+ const st=state(s);if(s.time<st.nextRead)return;st.nextRead=s.time+.24;
+ for(const p of Object.values(st.active)){
+  if(['Ended','Complete'].includes(p.phase))continue;
+  const f=own(s,p.front),r=own(s,p.support),e=own(s,p.target);
+  if(!attached(r,p)||p.kind==='flank'&&!attached(f,p)){stop(s,p,api,'A newer order replaced this maneuver.');continue;}
+  if(s.time>=p.until||!usable(r,p.team)||!f||f.rout||!f.units.some(u=>u.hp>0)){stop(s,p,api,'The window closed; remaining troops hold.');continue;}
+  if(p.kind==='relief'){
+   if(f.brokenFormation)status(p,'Relieving','The front broke. The reserve can take up its position.');
+   continue;
+  }
+  if(p.kind==='wing'){
+   if(dist(r,p.goal)<14)status(p,'On the wing','Screen established. The front keeps its order.');
+   else if(r.blocked)stop(s,p,api,'Wing route blocked; holding instead.');
+   continue;
+  }
+  if(!e||!e.units.some(u=>u.hp>0)||!api.sees(s,p.team,e)){stop(s,p,api,'Contact lost. The wing does not chase a hidden target.');continue;}
+  if(f.brokenFormation){stop(s,p,api,'The front broke before it could keep the opponent occupied.');continue;}
+  if(p.phase==='Waiting for contact'&&f.contactRead?.engaged&&f.contactRead.enemyId===e.id){
+   const goal=sidePoint(s,r,e,e.face,p.side,api,false,f);
+   if(!goal||!send(s,r,p,'MOVE',goal,api)){stop(s,p,api,'No clear wing route.');continue;}
+   p.goal=goal;status(p,'Wing moving','Front contact confirmed. The wing is moving to its own approach.');
+  }else if(p.phase==='Wing moving'){
+   if(r.blocked){stop(s,p,api,'Wing route blocked; holding instead.');continue;}
+   if(dist(r,p.goal)<14){
+    const x=r.x-e.x,y=r.y-e.y,facing=(x*Math.cos(e.face)+y*Math.sin(e.face))/(Math.hypot(x,y)||1);
+    if(facing>.40){stop(s,p,api,'The rival turned to face the wing. No flank bonus.');continue;}
+    if(send(s,r,p,'ATTACK',{target:e.id},api))status(p,'Complete','Wing reached the side. Normal contact and facing rules decide the exchange.');
+   }
+  }
+ }
+ if(s.time<st.nextRival)return;
+ st.nextRival=s.time+2.4;
+ const team=s.playerTeam==='red'?'blue':'red';
+ if(st.active[team]&&!['Complete','Ended'].includes(st.active[team].phase))return;
+ const front=s.squads.find(q=>usable(q,team)&&['swords','spears'].includes(q.role)&&q.contactRead?.engaged&&q.contactRead.flank);
+ if(!front)return;
+ const foe=own(s,front.contactRead.enemyId);
+ if(!foe||!api.sees(s,team,foe))return;
+ const spare=s.squads.filter(q=>q!==front&&usable(q,team)&&q.role!=='archers'&&!q.contactRead?.engaged&&dist(q,front)<110).sort((a,b)=>dist(a,front)-dist(b,front))[0];
+ if(!spare)return;
+ const sx=-Math.sin(front.face),sy=Math.cos(front.face),side=(foe.x-front.x)*sx+(foe.y-front.y)*sy<0?-1:1;
+ if(issue(s,{kind:'wing',front:front.id,support:spare.id,side},api,team))st.nextRival=s.time+15;
+}
+const current=(s,team=s.playerTeam)=>s.maneuvers?.active[team]??null;
+const busy=(s,q)=>{
+ const p=current(s,q.team);return p&&!['Complete','Ended'].includes(p.phase)&&attached(q,p);
+};
+function cancel(s,api){const p=current(s);if(!p||['Complete','Ended'].includes(p.phase))return false;stop(s,p,api,'Maneuver called off.');return true;}
+const api={names,issue,tick,current,busy,cancel,usable};
+root.RiverManeuvers=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
 
 </script>
@@ -4083,7 +4450,11 @@ function groundOrder(s,q,x,y,face,pace){
   }else if(GEO){
    const region=M.roomKey(x,y);if(region==='west'||region==='court'&&GEO.obstructed(s,q,x,y))return false;
    if(region==='wall'&&q.role==='cavalry')return false;
-   const key=nearest(M.clickNodes[region],x,y);q.node=key;q.z=N[key][2];q.x=N[key][0];q.y=N[key][1];
+   const key=nearest(M.clickNodes[region],x,y);
+   if(s.foundation&&N[key][2]===1&&q.z!==1&&count(q)>(Cross?.wallStatus?.(s,q.team)?.available??Infinity)){
+    say(s,'Not enough room on the wall walk for that squad. Keep it below the stairs as relief.');return false;
+   }
+   q.node=key;q.z=N[key][2];q.x=N[key][0];q.y=N[key][1];
   }else{
    if(x<426||x>807||y<158||y>539)return false;
    if(x<454){
@@ -4249,7 +4620,7 @@ function shieldPush(s,q){
  const enemy=s.squads.filter(v=>v.team!==q.team&&!v.z&&!v.travel&&!v.inBuilding&&!v.rout&&count(v)&&dist(v,q)<66);
  const pairs=[];
  for(const a of q.units){
-  if(a.hp<=0||a.fall||a.frontRank===false||a.disorder>s.time)continue;
+  if(a.hp<=0||a.fall||a.longSword||a.frontRank===false||a.disorder>s.time)continue;
   for(const v of enemy)for(const b of v.units){
    if(b.hp<=0||b.fall||b.z!==a.z||b.shovedUntil>s.time)continue;
    const d=dist(a,b);if(d<.5||d>12.5||!inArc(q.face,a,b)||!inArc(a.angle,a,b)||!canReach(s,a,b,false))continue;
@@ -4302,11 +4673,11 @@ const defensiveAPI={
  ready:(s,q)=>ready(s,q)&&!q.travel,
  send:(s,q,o)=>issueOrder(s,q,o)
 };
-const attackAPI={count,say,active,visible:(s,q,e)=>dist(q,e)<190&&canReach(s,q,e,q.role==='archers'),
+const attackAPI={count,say,active,visible:(s,q,e)=>dist(q,e)<190&&canReach(s,q,e,q.role==='archers')&&(!s.foundation||canObserve(s,'blue',e.x,e.y,e)),
  command:(s,q,id)=>command(s,q,id,true),send:(s,q,o)=>issueOrder(s,q,o),formation};
 function defenseView(s){
  const d=Defense.view(s,defensiveAPI);
- return {...d,attackPhase:s.scenario==='defense'?(s.attackAI?.label||'Approaching'):null,clock:s.scenario==='defense'?Math.max(0,HOLD_TIME-s.time):null};
+ return {...d,attackPhase:s.scenario==='defense'?(s.attackAI?.label||'Approaching'):null,clock:s.scenario==='defense'?Math.max(0,(s.defenseDeadline??HOLD_TIME)-s.time):null};
 }
 function rallyCue(s,q){
  const ok=Clash.rally(s,q);
@@ -4345,7 +4716,7 @@ function decide(s){
   else if(visibleCourt.length>=2||BPressure(s,redGate)>.5)commitReserve(s,line.reserve,redGate.id,'red');
  }
  for(const q of s.squads.filter(q=>q.team==='red'&&q.morale>=CFG.morale.breaks&&count(q))){
- if(q.regroup||q.pursuit||q.defenseAssignment?.until>s.time||q.townUntil>s.time||q.inBuilding)continue;
+ if(global.RiverManeuvers?.busy(s,q)||q.regroup||q.pursuit||q.defenseAssignment?.until>s.time||q.townUntil>s.time||q.inBuilding)continue;
  if(line&&!line.ended&&line.placements.some(p=>p.id===q.id)){
   const threatened=visibleCourt.filter(v=>dist(q,v)<128).sort((a,b)=>dist(q,a)-dist(q,b))[0];
   const front=q.layerTag?.startsWith('front');
@@ -4358,6 +4729,15 @@ function decide(s){
  let key=q.node,t=null,ai='';
  if(s.fallBack&&!s.shock){
   key='keep';t=near(...W.keep);ai='Fall back to keep';
+ }else if(q.wallReserveFor){
+  const north=q.wallReserveFor==='rednorth', wall=north?'nwall':'swall', stairs=north?'nd':'sd';
+  const holder=s.squads.find(a=>a.id===q.wallReserveFor), threat=north?northThreat:southThreat;
+  const room=Cross?.wallStatus?.(s,'red');
+  const local=threat?.z===1&&canObserve(s,'red',threat.x,threat.y,threat);
+  const steps=q.travel?.kind==='stair'&&q.travel.to===(north?'ns':'ss');
+  const weak=!holder||holder.z!==1||count(holder)<=2||holder.brokenFormation;
+  const relieve=q.z===1||steps||local&&weak&&room?.available>=Math.min(2,count(q));
+  key=relieve?wall:stairs;t=relieve&&local?threat:null;ai=relieve?'Relieve the wall line':'Hold below the wall';
  }else if(q.id==='rednorth'){key='nwall';t=northThreat?.z===1?northThreat:null;ai='Hold north battlement';}
  else if(q.id==='redsouth'){key='swall';t=southThreat?.z===1?southThreat:null;ai='Hold south battlement';}
  else if(q.id==='redgate'){key=s.gates.outer<=0?'hold':'yard';t=s.gates.outer<=0?hold:null;ai='Defend the gatehouse';}
@@ -4537,7 +4917,7 @@ const marketKeys=new Set(['gw','hold','yard','marketNorth','marketSouth','market
 function marketCandidate(s,q){
  if(!M.marketStaging||s.gates.outer>0||s.gatehouse>=1||q.z||q.inBuilding||q.travel||q.rout||q.explicitHold||q.regroup||q.pursuit||q.scout||q.x>618)return false;
  const o=current(q);
- if(!o||o.status==='done'||!['MOVE','SECURE','ATTACK_MOVE','ATTACK'].includes(o.type))return false;
+ if(!o||o.maneuverToken||o.status==='done'||!['MOVE','SECURE','ATTACK_MOVE','ATTACK'].includes(o.type))return false;
  // Player clicks, scheduled routes, and player-directed reinforcements stay exact.
  if(q.team===player(s)&&!o.willOrder)return false;
  const target=o.type==='ATTACK'?s.squads.find(e=>e.id===o.params.target):null;
@@ -4585,6 +4965,8 @@ function locomote(s,q,dt){
   const t=q.travel,ticks=t.seconds,up=p(t.to);
   if((t.kind==='ladder'||t.kind==='tower')&&!global.StoneCraft.routeReady(status(s,t.kind))){cutCrossing(s,q);return;}
   const crossing=s.foundation&&Cross?.stepTravel(s,q,dt,CFG.climb[t.kind],p(t.from),up);
+  if(crossing?.cancelled){q.travel=null;q.crossed=0;q.sig=null;return;}
+  if(crossing?.split&&Cross?.releaseFront(s,q,p(t.from),up))return;
   if(!crossing)t.elapsed+=dt;
   q.crossed=crossing?.crossed??q.units.filter(u=>u.hp>0&&u.z===up.z).length;
   if(crossing?.done||!crossing&&t.elapsed>=ticks){q.node=t.to;q.x=up.x;q.y=up.y;q.z=up.z;q.travel=null;q.sig=null;q.crossed=0;q.units.forEach(u=>{u.z=q.z;});}
@@ -4812,7 +5194,7 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
  const bow=q.role==='archers'&&q.ammo>0;
  if(bow&&s.time<(q.volleyUntil||0))u.cd=CFG.ranged.volleyDelay;
  let range=bow?(u.z===1?CFG.ranged.wallRange:CFG.ranged.range):CFG.melee.reach+(locked&&q.formation==='pike'?4.5:0);
- if(!bow){range=initiative?.meleeRange?.(s,q,u,range)??range;if(q.role==='spears'&&q.combatStyle==='pike-reach')range+=2.0;}
+ if(!bow){range=initiative?.meleeRange?.(s,q,u,range)??range;if(q.role==='spears'&&q.combatStyle==='pike-reach')range+=2.0;if(u.longSword)range+=1.6;}
  if(bow&&current(q)?.type==='ATTACK')range+=CFG.ranged.ordered;
  if(bow&&s.foundation)range*=Weather.sight(s);
  // The nearest foe in front, or failing that the nearest at all, to turn toward.
@@ -4849,7 +5231,7 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
  const covered=inArc(v.angle,v,u)&&!(s.time<v.disorder);
  if(!bow&&covered&&!opp.brokenFormation&&!opp.rout&&initiative?.guardMove?.(s,opp,v,q))v.localGuardUntil=s.time+.12;
  if(!bow){if(inArc(q.face,u,v))q.pinnedAt=s.time;if(inArc(opp.face,v,u))opp.pinnedAt=s.time;}
- const shield=factor=>covered&&v.localGuardUntil>s.time?(bow?factor:.82):opp.brokenFormation||opp.rout||v.respondUntil>s.time||opp.pullRisk>.6?1:F.shield(s,opp,covered,bow,factor);
+ const shield=factor=>v.longSword?(!bow&&covered&&v.localGuardUntil>s.time?.88:1):covered&&v.localGuardUntil>s.time?(bow?factor:.82):opp.brokenFormation||opp.rout||v.respondUntil>s.time||opp.pullRisk>.6?1:F.shield(s,opp,covered,bow,factor);
  if(respond)u.respondUntil=s.time+.28;
  q.contactAt=s.time;if(!bow){opp.contactAt=s.time;if(current(opp)?.type==='ATTACK'&&current(opp).params.target===q.id)opp.touched=q.id;}
  if(current(q)?.type==='ATTACK'&&current(q).params.target===opp.id)q.touched=opp.id;
@@ -4896,12 +5278,13 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
   // Intact fronts at fortified positions exert pressure before inflicting a flood of casualties.
   const contested=contestedPost(s,q,opp)&&!opp.brokenFormation;
   const protectedWithdrawal=opp.defenseAssignment?.timely&&current(opp)?.type==='RETREAT'&&s.time<opp.coveredUntil+1.7;
-  if(v.hp>0&&(protection<1||heroDef<1))visual(v,'covered',s.time);
+  const incoming=Math.atan2(u.y-v.y,u.x-v.x);
+  if(v.hp>0&&(protection<1||heroDef<1))visual(v,'covered',s.time,{facing:incoming});
   // Observer only: receives confirmed contact, never participates in battle calculations.
   try{global.RiverGatehouseArt?.observe(s,M,q,u,opp,v,protection<1);}catch{}
   const dock=global.RiverCombatDock;
   const dealt=damage*(dock?.power(q,opp,covered)??1)*(dock?.guard(opp,covered)??1)*(contested?(front?.47:.64):1)*(protectedWithdrawal&&!opp.pullRisk?.60:1)*(1+.36*(opp.pullRisk||0))*(Motion?Motion.hill(u,v):1);
-  hit(s,opp,v,dealt);
+  hit(s,opp,v,dealt,incoming);
   const shieldWall=protection<1&&opp.formation==='guard'&&!(covered&&v.localGuardUntil>s.time);
   const pikeReach=locked&&q.formation==='pike'&&best>(initiative?.pairReach?.(s,q,opp,CFG.melee.reach)??CFG.melee.reach);
   initiative?.observeMelee?.(s,q,u,opp,v,{front,braced,rushing,chargeStopped,shieldWall,pikeReach,guarded:protection<1,damage:dealt});
@@ -4910,14 +5293,14 @@ const stride=(field||steppingTurn)&&step>.06?Math.atan2(u.y-oldY,u.x-oldX):null;
   Clash.record(s,q,opp,damage,front);
  }
 }
-function hit(s,q,u,a){
- if(u.hp<=0)return;u.hp=Math.max(0,u.hp-a);if(a>0)visual(u,'hit',s.time);if(u.hp<=0){q.morale=Math.max(0,q.morale-(u.i===0?CFG.morale.officerLost:CFG.morale.soldierLost));if(u.i===0)say(s,q.name+' loses its officer.');}
+function hit(s,q,u,a,facing){
+ if(u.hp<=0)return;u.hp=Math.max(0,u.hp-a);if(a>0)visual(u,'hit',s.time,{facing});if(u.hp<=0){q.morale=Math.max(0,q.morale-(u.i===0?CFG.morale.officerLost:CFG.morale.soldierLost));if(u.i===0)say(s,q.name+' loses its officer.');}
 }
 function effects(s,dt){
  for(const a of s.projectiles){
   a.time+=dt;if(a.time+1e-9<a.life)continue;
   const landed=a.v?.hp>0&&(!a.wind||a.tz===a.v.z&&Math.hypot(a.tx-a.v.x,a.ty-a.v.y)<8);
-  if(landed){if(a.flank)a.v.disorder=s.time+CFG.facing.disorder;visual(a,'arrowImpact',s.time,{unit:a.v});hit(s,a.opp,a.v,a.amount);}
+  if(landed){if(a.flank)a.v.disorder=s.time+CFG.facing.disorder;const facing=Math.atan2(a.y-a.v.y,a.x-a.v.x);visual(a,'arrowImpact',s.time,{unit:a.v,facing});hit(s,a.opp,a.v,a.amount,facing);}
   visual(a,'arrowArrival',s.time,{state:s,team:a.opp.team==='red'?'blue':'red',landed,x:landed?a.v.x:a.tx,y:landed?a.v.y:a.ty,z:landed?a.v.z:a.tz});
  }
  s.projectiles=s.projectiles.filter(a=>a.time+1e-9<a.life);
@@ -5079,6 +5462,7 @@ function step(s,dt){
  }});
  if(before>0&&s.gates.outer<=0)say(s,s.scenario==='defense'?'Outer gate breached. The gatehouse can still be defended.':'Outer gate breached. Send infantry to the gatehouse.');
  global.SiegeShortKings?.before(s);
+ global.RiverManeuvers?.tick(s,maneuverAPI);
  assignMarket(s);
  for(const q of s.squads.filter(q=>count(q)&&!q.inBuilding)){
   if(q.will?.mission)Will.runMission(s,q,missionAdapter);
@@ -5166,11 +5550,12 @@ function step(s,dt){
  const red=s.squads.some(q=>q.team==='red'&&count(q)&&q.morale>=12);
  if(s.scenario==='defense'){
   if(s.keep>=1||!red){s.failed=true;s.mode='ended';s.outcome=s.keep>=1?'keep lost':'garrison broken';say(s,s.keep>=1?'The keep is lost.':'The garrison can no longer hold.');}
-  else if(!blue||s.time>=HOLD_TIME){s.won=true;s.mode='ended';s.outcome=blue?'relief arrives':'assault repelled';say(s,blue?'Relief arrives. Stonegate holds.':'The assault breaks. Stonegate holds.');}
+  else if(!blue||s.time>=(s.defenseDeadline??HOLD_TIME)){s.won=true;s.mode='ended';s.outcome=blue?'relief arrives':'assault repelled';say(s,blue?'Relief arrives. Stonegate holds.':'The assault breaks. Stonegate holds.');}
  }else{
   if(s.keep>=1){s.won=true;s.mode='ended';say(s,'Stonegate is yours.');}
   if(!blue&&!s.won&&!global.FieldPursuit?.pending?.(s)){s.failed=true;s.mode='ended';say(s,'Your army has broken.');}
  }
+ if(s.foundation&&s.mode==='battle')global.RiverChampions?.tick(s,{visible:(st,team,t)=>canObserve(st,team,t.x,t.y,t),say:sayFor(s)});
 }
 const foe=(s,o)=>s.squads.find(v=>v.id===o.params.target);
 /** An order in words. */
@@ -5384,6 +5769,27 @@ const planAdapter={
  stop:(s,q,plan)=>{if(q?.orders[0]?.planToken?.startsWith(String(plan.id)+':'))hold(s,q);},
  report:()=>{}
 };
+const maneuverAPI={
+ issue:issueOrder,say,
+ sees:(s,team,target)=>canObserve(s,team,target.x,target.y,target),
+ reaches:(s,q,target)=>target.node===q.node||route(s,q.node,target.node,q).length>0,
+ point:(s,q,x,y)=>{
+  if(GEO.obstructed(s,q,x,y))return null;
+  const d=moveParams(x,y);const point={key:d.key,x,y,z:0};
+  if(N[d.key]?.[2]||M.roomAt(x,y,0)!==M.roomAt(N[d.key][0],N[d.key][1],0))return null;
+  if(d.key!==q.node&&!route(s,q.node,d.key,q).length)return null;
+  if(!canReach(s,{...p(d.key),team:q.team},point,false))return null;
+  if(s.foundation&&Ground?.blocksMove(s,q,p(d.key),point))return null;
+  return point;
+ }
+};
+function maneuver(s,o){
+ const api=global.RiverManeuvers;if(!api)return false;
+ if(o.kind==='cancel')return api.cancel(s,maneuverAPI);
+ const ok=api.issue(s,o,maneuverAPI);
+ if(!ok)say(s,'Maneuver unavailable. Check the squads, the visible target, and the route.');
+ return ok;
+}
 function canObserve(s,team,x,y,target={x,y,z:0},observer=null){
  target={...target,z:target.z??0};
  const scouts=observer?[observer]:s.squads.filter(q=>q.team===team);
@@ -5412,7 +5818,18 @@ function foundationAction(s,o){
  const action=({cancel:'cancelPlan','ballista-post':'ballistaPost','ballista-shot':'ballistaShoot','breach-shot':'bombard'})[o.action]||o.action;
  if(action==='enable'){
   if(s.mode!=='deploy'||s.foundation)return false;
-  s.foundation=true;Weather.init(s,M,'dry');Ground?.init(s,M.groundTactics);Cross?.init(s,M);
+  s.foundation=true;Weather.init(s,M,'dry');Ground?.init(s,M.groundTactics);Cross?.init(s,M);Cross?.deployWall(s,M,{place});
+  if(s.scenario==='defense'&&['stores','rally'].includes(o.campaignPrep)){
+   s.campaignPreparation=o.campaignPrep;
+   if(o.campaignPrep==='rally'){s.defenseDeadline=62;say(s,'Campaign relief pact: allied relief arrives eight seconds earlier.');}
+   else{
+    const bows=s.squads.find(q=>q.id==='redbow'&&q.team==='red');
+    if(bows)bows.ammo+=24;
+    const ballista=s.crossings?.ballistae.find(v=>v.team==='red');
+    if(ballista)ballista.ammo+=2;
+    say(s,'Campaign stores: 24 extra arrows for Court Bows and two ballista bolts.');
+   }
+  }
   const base=s.squads.find(v=>v.team===who&&v.role==='swords'),node=who==='blue'?'field':'yard',spot=p(node);
   const scout={...base,king:undefined,pursuit:undefined,regroup:undefined,type:'scout',id:'scout',name:'Scout Detachment',scout:true,x:spot.x-29,y:spot.y-21,z:0,node,n:5,orders:[],path:[],formation:'loose',units:Array.from({length:5},(_,i)=>({i,x:spot.x,y:spot.y,z:0,angle:base.face,hp:13,cd:i*.09,disorder:0}))};
   s.squads.push(scout);global.SiegeShortKings?.registerScout(s,scout);place(s,scout);
@@ -5432,6 +5849,7 @@ function foundationAction(s,o){
  if(action==='ballistaShoot')r=Cross?.shoot(s,who,s.craft.find(c=>c.id===(o.id||o.targetId)),crossingHooks(s));
  if(action==='bombard')return (who==='blue'&&o.id===M.foundation.breach.id||who==='red'&&craftTarget(s,o.id))&&siegeShot(s,{kind:'catapult',building:o.id});
  if(action==='ride'){if(s.mode!=='battle')return false;r=Dispatch?.ride(s);}
+ if(action==='championsReply')return global.RiverChampions?.reply(s,o,sayFor(s))??false;
  if(action==='captainReply')return global.RiverCaptain?.reply(s,M,o,{ride:Dispatch.ride})===true;
  if(action==='captainDeliver')return global.RiverCaptain?.deliver(s,o.nonce,{issue:(st,a)=>{
   const squad=st.squads.find(q=>q.id===a.squad&&q.team===who);
@@ -5448,15 +5866,17 @@ function foundationAction(s,o){
 }
 function foundationView(s){
  if(!s.foundation)return {enabled:false};
- const who=player(s);
- return {enabled:true,weather:Weather.status(s),plans:Plans.list(s,who),dispatch:Dispatch?.view(s),ground:Ground?.view(s,who,groundHooks(s)),
+ const who=player(s),status=Cross?.wallStatus?.(s,who);
+ const visibleRivals=status?s.squads.filter(q=>q.team!==who&&!q.inBuilding).reduce((n,q)=>n+q.units.filter(u=>u.hp>0&&u.z===1&&!u.fall&&canObserve(s,who,u.x,u.y,{...u,z:1})).length,0):0;
+ const wall=status?{capacity:status.capacity,occupied:Math.min(status.capacity,status.friendly+visibleRivals),partial:true}:null;
+ return {enabled:true,wall,weather:Weather.status(s),plans:Plans.list(s,who),dispatch:Dispatch?.view(s),ground:Ground?.view(s,who,groundHooks(s)),
   nativeDispatches:(s.nativeDispatches||[]).filter(d=>!d.delivered),drillVariant:s.drillVariant,
   openings:M.foundation.openings.map(o=>({...o,open:s.gates[o.hpKey]<=0})),
   crossings:Cross?.view(s,who),ballista:Cross?.ballistaStatus(s,who),ballistaPosts:M.ballistaPosts.filter(o=>o.team===who),
   craft:s.craft.filter(c=>c.enabled&&who==='red'&&canObserve(s,who,c.x,c.y)).map(c=>({id:c.id,label:c.name,x:c.x,y:c.y,status:c.status})),
   breach:Foundation.target(M,s,M.foundation.breach.id),scoutId:'scout'};
 }
-global.StoneBattle={fresh,step,combatStyle,ramCrew,ramCrewCheck,shieldPush,arrowSeconds,marketPost,reinforcePost,foundationAction,foundationView,canObserve,
+global.StoneBattle={fresh,step,maneuver,combatStyle,ramCrew,ramCrewCheck,shieldPush,arrowSeconds,marketPost,reinforcePost,foundationAction,foundationView,canObserve,
  foundationVisible:(s,q,u=q)=>!s.foundation||q.team===player(s)||canObserve(s,player(s),u.x,u.y,{x:u.x,y:u.y,z:u.z,inBuilding:q.inBuilding}),execute,garrison,townLeave,siegeShot,issueOrder,attackMove,guard,retreat,removeOrder,editOrder,landing,pace,footprint,describe,moveParams,previewPlan,groundOrder,command,hold,halt,wait,turn,queue,formation,active,count,label,condition,course,route,N,say,layerPreview,applyLayer,commitReserve,atWill:standingOrder,willGoals:willLocations,defenseView,defenseOrder,initiativePost:Will.footprint,clash:Clash.meter,rally:(s,q)=>{if(s.mode!=='battle')return false;const ok=rallyCue(s,q);if(ok)say(s,q.name+' rallies.');return ok;}};
 })(typeof window==='undefined'?globalThis:window);
 
@@ -5473,7 +5893,7 @@ const kit={
  cavalry:[['lance','Lowered lance'],['mounted-shield','Mounted shield catch'],['wheel','Pass and wheel']],
  commander:[['command-thrust','Leading thrust'],['command-cut','Sweeping cut'],['command-counter','Shield and counter'],['command-rally','Rally the line'],['command-withdraw','Order a withdrawal']]
 };
-const labels=Object.fromEntries(Object.values(kit).flat());
+const labels=Object.assign(Object.fromEntries(Object.values(kit).flat()),{'long-thrust':'Longsword thrust','long-cut':'Longsword cut','long-parry':'Longsword parry'});
 function role(q,u){return q.type==='line'&&q.role==='swords'&&u.i===0?'commander':q.role;}
 const state=new WeakMap();
 function get(u){let r=state.get(u);if(!r){r={count:0,lastGuard:-30};state.set(u,r);}return r;}
@@ -5505,7 +5925,7 @@ function attack(q,u,o={}){
 }
 function guard(q,u,t,seed){
  const r=get(u),type=role(q,u);
- const id=type==='commander'?'command-counter':type==='swords'?'shield':type==='cavalry'?'mounted-shield':type==='spears'?'pike-parry':null;
+ const id=u.longSword?'long-parry':type==='commander'?'command-counter':type==='swords'?'shield':type==='cavalry'?'mounted-shield':type==='spears'?'pike-parry':null;
  if(!id||t-r.lastGuard<1.0)return null;
  const p=roll(u,r,seed^Math.floor(t*7));
  return (cautious(u.trait)?p<.69:bold(u.trait)?p<.32:p<.51)?id:null;
@@ -5527,7 +5947,7 @@ function drawPlan(u,v,t){
 }
 const aimPose=(u,t)=>{const v=state.get(u)?.aim;return v&&v.target.hp>0&&v.start<=t&&t<v.until?v:null;};
 
-const recovery={thrust:.92,cut:1.09,'command-thrust':.92,'command-cut':1.08,'command-counter':.85,'pike-jab':.95,'pike-brace':1.10,'pike-reset':1.08,quick:.81,aimed:1.21,'bow-step':1.05,lance:1,wheel:1.19};
+const recovery={'long-thrust':1.02,'long-cut':1.18,thrust:.92,cut:1.09,'command-thrust':.92,'command-cut':1.08,'command-counter':.85,'pike-jab':.95,'pike-brace':1.10,'pike-reset':1.08,quick:.81,aimed:1.21,'bow-step':1.05,lance:1,wheel:1.19};
 function gap(s,q,u,v,spaced=false){
  const G=root.RiverGeometry;
  const d=Math.hypot(v.x-u.x,v.y-u.y)||1,fx=(v.x-u.x)/d,fy=(v.y-u.y)/d;
@@ -6349,8 +6769,9 @@ function chooseMove(s,q,u,opp,v,ctx){
  if(!m.dynamic||m.policy!=='reactive')return null;
  const F=root.FightingMoves;
  const path=q.role==='cavalry'&&ctx.distance<(m.spaced?.mounted?16:14)&&!q.travel&&(q.combatStyle==='ride-through'||s.time>=(q.playerUntil??0))?F.gap(s,q,u,v,!!m.spaced?.mounted):null;
- const id=(q.combatStyle==='ride-through'&&q.role==='cavalry'?path?'wheel':'lance':root.RiverCombatDock?.forced(s,q))||F.attack(q,u,{seed:m.seed,enemyRole:opp.role,distance:ctx.distance,time:s.time,clear:!!path});
+ let id=(q.combatStyle==='ride-through'&&q.role==='cavalry'?path?'wheel':'lance':root.RiverCombatDock?.forced(s,q))||F.attack(q,u,{seed:m.seed,enemyRole:opp.role,distance:ctx.distance,time:s.time,clear:!!path});
  if(!id)return null;
+ if(u.longSword)id=['cut','command-cut'].includes(id)?'long-cut':'long-thrust';
  if(id==='aimed'){const aim=F.drawPlan(u,v,s.time);if(aim)return {id,wait:aim.until-s.time};}
  const explain={'pike-brace':'mounted threat','pike-reset':'needs pike room','bow-step':'enemy closing','aimed':'clear shot','wheel':'an open route past the target','command-counter':'after a block'};
  const choice=announceMove(m,q,u,id,explain[id]??u.trait.toLowerCase()+' style','attack');
@@ -6589,6 +7010,7 @@ function carry(state,order){
  if(order.type==='foundation')return B.foundationAction(state,order);
  if(order.type==='start')return B.execute(state);
  if(order.type==='siegeShot')return B.siegeShot(state,order);
+ if(order.type==='maneuver')return B.maneuver(state,order);
  if(order.type==='defense')return B.defenseOrder(state,order);
  if(order.type==='layer')return B.applyLayer(state,order.slots,order.anchor,state.playerTeam);
  if(order.type==='commitreserve')return B.commitReserve(state,order.id,order.target,state.playerTeam);
@@ -6628,7 +7050,7 @@ function carry(state,order){
 // Orders a squad is told to carry out, as against changes to the plan or the loadout.
 const SPOKEN=new Set(['move','command','queue','attackmove','guard','retreat','hold','halt','wait','face']);
 /** Applies one order, and has the squad acknowledge it. */
-const RELAY=new Set([...SPOKEN,'ability','ramCrew','combatStyle','shieldPush','townGarrison','townLeave','siegeShot','rally','formation','atwill']);
+const RELAY=new Set([...SPOKEN,'ability','ramCrew','combatStyle','maneuver','shieldPush','townGarrison','townLeave','siegeShot','rally','formation','atwill']);
 function apply(state,order){
  if(state.mode==='battle'&&state.commandPost?.mode==='command'&&RELAY.has(order.type)){
   const actor=order.squad&&state.squads.find(q=>q.id===order.squad&&q.team===state.playerTeam&&q.units.some(u=>u.hp>0));
@@ -7711,7 +8133,7 @@ function note(unit,kind,at,data){
   return;
  }
  if(kind==='arrowImpact'){
-  if(cues.get(unit)?.shieldedFlight&&data?.unit)note(data.unit,'covered',at);
+  if(cues.get(unit)?.shieldedFlight&&data?.unit)note(data.unit,'covered',at,{facing:data.facing});
   return;
  }
  let e=cues.get(unit);if(!e){e={};cues.set(unit,e);}e[kind]={at,...data};
@@ -7741,8 +8163,8 @@ function readPose(q,u,time,m={},s={time}){
  if(q.rout)state='rout';
  else if(knocked)state='down';
  else if(checked!==null){state='checked';progress=checked;aim=e.checked.facing??forward;}
- else if(covered!==null&&(!e.hit||e.covered.at>=e.hit.at)){state='block';progress=covered;}
- else if(hit!==null||(m.hit>time&&covered===null)){state='hit';progress=hit??0;}
+ else if(covered!==null&&(!e.hit||e.covered.at>=e.hit.at)&&(shot===null||e.covered.at>=e.shot.at)&&(strike===null||e.covered.at>=e.strike.at)){state='block';progress=covered;aim=e.covered.facing??forward;}
+ else if(hit!==null&&(shot===null||e.hit.at>=e.shot.at)&&(strike===null||e.hit.at>=e.strike.at)||(m.hit>time&&covered===null&&shot===null&&strike===null)){state='hit';progress=hit??0;aim=e.hit?.facing??forward;}
  else if(shot!==null){state='release';progress=shot;aim=e.shot.facing??forward;}
  else if(strike!==null||attack&&q.role!=='archers'){
   state='strike';progress=strike??clamp(1-(attack.until-time)/.19);aim=e.strike?.facing??attack?.aim??forward;
@@ -7754,7 +8176,7 @@ function readPose(q,u,time,m={},s={time}){
  else if(bracing)state='pike';
  else if(guard!=='carry'&&!walk)state='guard';
  else if(walk)state=charge?'charge':'march';
- return {state,aim,forward,walk,progress,guard,bracing,charge,tucked:!!attack?.tucked};
+ return {shotAt:e.shot?.at,strikeAt:e.strike?.at,coverAt:e.covered?.at,state,aim,forward,walk,progress,guard,bracing,charge,tucked:!!attack?.tucked};
 }
 function oval(c,x,y,rx,ry,fill){
  c.beginPath();c.ellipse(x,y,Math.max(.04,rx),Math.max(.04,ry),0,0,2*Math.PI);c.fillStyle=fill;c.fill();
@@ -8031,10 +8453,12 @@ function direction(angle,view,previous){
  if(previous!==undefined&&Math.abs(delta((4-previous)*turn,a))<turn*.63)return previous;
  return (12-Math.round(a/turn))%8;
 }
-function flight(ar,t,launch=11,landing=7,apex){
+function flight(ar,t,launch=11,landing=7,apex,launchLead=0){
  t=clamp(t);
  const d=Math.hypot(ar.tx-ar.x,ar.ty-ar.y),lift=apex??clamp(d*.245,9,52);
- return {x:mix(ar.x,ar.tx,t),y:mix(ar.y,ar.ty,t),z:mix(ar.z||0,ar.tz||0,t),h:mix(launch,landing,t)+4*lift*t*(1-t)};
+ // Only the painted arrow starts at the bow rather than the soldier's centre.
+  const lead=d?Math.min(d*.22,launchLead)*(1-t)**3/d:0;
+  return {x:mix(ar.x,ar.tx,t+lead),y:mix(ar.y,ar.ty,t+lead),z:mix(ar.z||0,ar.tz||0,t),h:mix(launch,landing,t)+4*lift*t*(1-t)};
 }
 function drawArrow(c,head,tangent,k,fire=false){
  const a=Math.atan2(head.y-tangent.y,head.x-tangent.x);
@@ -8056,15 +8480,18 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
 <script>
 /* Authored Short Kings rigs, rendered from eight angles. Visual state only. */
 (()=>{
- const A=window.ShortKingsAtlas,P=window.RiverPresentation;
- const pages=(A.urls||[A.url]).map(src=>{const image=new Image();image.src=src;return image;});
- const img={get complete(){return pages.every(p=>p.complete);},addEventListener(...args){for(const p of pages)p.addEventListener(...args);}};
+ const A=window.ShortKingsAtlas,L=window.ShortKingsLongswordAtlas,S=window.ShortKingsSignatures,P=window.RiverPresentation;
+ const createPages=a=>(a.urls||[a.url]).map(src=>{const image=new Image();image.src=src;return image;});
+ const pages=createPages(A), longPages=L?createPages(L):[], signaturePages=S?createPages(S):[];
+ const allPages=pages.concat(longPages); // Optional signature art never stalls the base roster.
+ const img={get complete(){return allPages.every(p=>p.complete);},addEventListener(...args){for(const p of allPages)p.addEventListener(...args);}};
  const roles={archers:'archers',spears:'spears',cavalry:'cavalry'};
  const clip=new WeakMap(), K=.232, TAU=2*Math.PI;
- const loaded=()=>pages.every(p=>p.complete&&p.naturalWidth);
+ const pagesReady=p=>p.every(i=>i.complete&&i.naturalWidth);
+ const loaded=()=>pagesReady(allPages);
  const wrap=t=>(t%1+1)%1;
  function frameFor(q,u,t,stride,gait,view,s,motion){
-  const set=A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
+  const long=u.longSword===true&&!!L, set=long?L.frames:A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
   const p=window.RiverAngleArt.readPose(q,u,t,{moving:stride>4.2},s);
   const wallReady=shieldWallReady(s,q,u);
   const wallFront=wallReady&&shieldFront(q).includes(u);
@@ -8081,24 +8508,54 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
   // The battle publishes an actual strike, release or cover event. Continue
   // the matching visible recovery after the short engine cue has expired.
   if(p.state==='strike'){
-   const at=t-.19*p.progress;
+   const at=(p.strikeAt<=t&&t-p.strikeAt<.19)?p.strikeAt:t-.19*p.progress;
    if(k.attackAt===undefined||at>k.attackAt+.08){k.attackAt=at;k.attackAim=pAng;}
   }
   if(p.state==='block'){
-   const at=t-.20*p.progress;
+   const at=p.coverAt??t-.20*p.progress;
    if(k.blockAt===undefined||at>k.blockAt+.08){k.blockAt=at;k.blockAim=pAng;}
   }
   const attackAge=t-(k.attackAt??-Infinity), blockAge=t-(k.blockAt??-Infinity);
-  let key='idle',phase=0,angle=pAng,contact=p.state,locked=false;
+  let key='idle',phase=0,angle=pAng,contact=p.state,locked=false,special=false;
+  const hurt=p.state==='hit',resumeFacing=(motion?.angle??p.forward??u.angle??q.face??0);
+  const canSpecial=!!S&&pagesReady(signaturePages);
   const down=u.hp<=0||u.fall||p.state==='down';
   const bashAge=t-(u.bashAt??-Infinity);
   if(down)k.downSince??=t;else delete k.downSince;
-  if(!down){
+  if(long&&!down){
+   const parry=blockAge>=0&&blockAge<.27&&blockAge<=attackAge;
+   const attack=attackAge>=0&&attackAge<.37&&attackAge<blockAge;
+   const thrust=paletteMove?.id==='long-thrust'||paletteMove?.id==='command-thrust'||paletteMove?.id==='thrust';
+   const nearing=q.clashSpacing&&u.localFacing?.hp>0&&u.cd<=.19&&Math.hypot(u.x-u.localFacing.x,u.y-u.localFacing.y)<13;
+   const lastStand=canSpecial&&u.heroEvent?.key==='hero:last-stand'&&Math.abs((u.heroEvent.t??-9)-(k.attackAt??-99))<=.006;
+   if(hurt){key='guard';angle=resumeFacing;}
+   else if(parry){
+    special=canSpecial;key=special?'crescent':'parry';
+    phase=special?Math.min(8,6+Math.floor(blockAge/.092)):Math.min(set.parry.length-1,1+Math.floor(blockAge/.053));
+    angle=k.blockAim;contact='block';
+   }else if(attack){
+    special=lastStand;key=special?'comet':thrust?'thrust':'cut';
+    phase=special?Math.min(8,3+Math.floor(attackAge/.071)):Math.min(set[key].length-1,3+Math.floor(attackAge/.091));
+    angle=k.attackAim;contact='strike';
+   }else if(nearing){
+    key=thrust?'thrust':'cut';phase=Math.min(2,Math.max(0,Math.floor((.19-u.cd)/.062)));
+    angle=Math.atan2(u.localFacing.y-u.y,u.localFacing.x-u.x);contact='prepare';
+   }else if(stride>4.2){
+    key='walk';phase=Math.floor(wrap(gait/TAU)*set.walk.length);
+   }else if(paletteMove?.id==='long-parry'&&age<.25){
+    key='parry';phase=Math.min(set.parry.length-1,Math.max(0,1+Math.floor(age/.05)));
+   }else if(p.guard==='up'||wallReady||p.state==='guard'){
+    key='guard';
+   }
+  }else if(!down){
    if(q.role==='swords'&&set.wall&&bashAge>=0&&bashAge<.38){key='wall';phase=2;angle=u.bashFacing;contact='bash';locked=true;}
+   else if(hurt){key=q.role==='archers'?'idle':'guard';angle=resumeFacing;}
    else if(q.role==='archers'&&['draw','release','recover'].includes(p.state)){
     key='attack';
-    const f=p.state==='draw'?.15+p.progress*.35:p.state==='release'?.52+p.progress*.23:.76+p.progress*.23;
-    phase=Math.min(set.attack.length-1,Math.floor(f*set.attack.length));
+    // Frames 0-2 still have the arrow nocked. A native shot removes it in frame 3.
+    const shotAge=t-(p.shotAt??-Infinity);
+    phase=p.state==='draw'?Math.min(2,Math.floor(Math.max(0,p.progress)*3)):
+     shotAge>=0&&Number.isFinite(shotAge)?shotAge<.075?3:shotAge<.185?4:5:p.state==='release'?3:5;
    }else if(q.role!=='archers'&&attackAge>=0&&attackAge<.36&&attackAge<blockAge){
     key='attack';angle=k.attackAim;contact='strike';
     phase=q.clashSpacing?Math.min(set.attack.length-1,3+Math.floor(attackAge/.11)):Math.min(set.attack.length-1,Math.floor((attackAge/.36)*set.attack.length));
@@ -8127,16 +8584,19 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
     key='walk';phase=Math.floor(wrap(gait/TAU)*set.walk.length);
    }
   }
-  if(set.pikeReady){
+  if(!long&&set.pikeReady){
    if(down){key='pikeReady';phase=0;}
+   else if(hurt){key='pikeReady';phase=0;}
    else if(blockAge>=0&&blockAge<.25&&blockAge<=attackAge){
     key='pikeParry';angle=k.blockAim;contact='block';
     phase=Math.min(3,Math.floor(blockAge/.063));
    }else if(attackAge>=0&&attackAge<.39&&attackAge<blockAge){
     key='pikeJab';angle=k.attackAim;contact='strike';
-    phase=Math.min(5,3+Math.floor(attackAge/.12));
+    phase=attackAge<.10?3:attackAge<.23?4:5;
    }else if(p.bracing&&stride<4.2||paletteMove?.id==='pike-brace'&&age<.6&&stride<4.2){
     key='pikeBrace';phase=0;
+   }else if(contact==='prepare'){
+    key='pikeJab';phase=Math.min(2,Math.max(0,Math.floor((.19-u.cd)/.062)));
    }else if(stride>4.2){
     key='pikeWalk';phase=Math.floor(wrap(gait/TAU)*set.pikeWalk.length);
    }else if(p.state==='guard'||p.guard==='up'||paletteMove?.id==='pike-reset'&&age<.5){
@@ -8151,10 +8611,10 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
   const stable=k.heading===view.heading&&k.key===key&&!['prepare','strike','release','block'].includes(contact);
   const dir=P.direction(angle,view,stable?k.dir:undefined);
   k.dir=dir;k.heading=view.heading;k.key=key;
-  return {index:set[key][phase][dir][q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age};
+  return {index:(special?S.frames:set)[key][phase][dir][q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age,long,special,hitProgress:hurt?p.progress:null,hitFacing:hurt?p.aim:null};
  }
  function draw(ctx,q,u,x,y,t,stride,gait,view,s,motion){
-  if(!loaded())return false;
+  if(!pagesReady(pages)||u.longSword===true&&L&&!pagesReady(longPages))return false;
   const f=frameFor(q,u,t,stride,gait,view,s,motion),horse=q.role==='cavalry',v=view.projectVector(Math.cos(f.angle),Math.sin(f.angle));
   ctx.save();ctx.translate(x,y);ctx.transform(...view.billboard);
   if(!f.down){
@@ -8169,6 +8629,14 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
    const age=t-start; if(age>5.5)return ctx.restore(),true;
    ctx.rotate((u.i%2?1:-1)*1.26*lean);ctx.scale(1-.33*lean,1-.38*lean);ctx.globalAlpha=(1-.25*lean)*Math.min(1,Math.max(0,(5.5-age)/3.4));
   }
+  if(!f.down&&f.hitProgress!==null){
+   const p=Math.sin(Math.PI*Math.min(1,(f.hitProgress+.12)/1.12));
+   const a=Number.isFinite(f.hitFacing)?f.hitFacing:f.angle;
+   const d=view.projectVector(Math.cos(a),Math.sin(a));
+   // Recoil the painted body, never the soldier's simulation position.
+   ctx.translate(-d.x*1.8*p,-d.y*1.15*p);
+   ctx.rotate(-d.x*.10*p);
+  }
   if(f.contact==='bash'){const beat=Math.sin(Math.PI*f.bashAge/.38);ctx.translate(v.x*2.1*beat,v.y*1.3*beat);ctx.rotate(v.x*.09*beat);}
   if(f.contact==='block'&&Number.isFinite(f.blockAge)&&f.blockAge<.17){
    ctx.rotate(-Math.max(-1,Math.min(1,v.x))*.11*Math.sin(Math.PI*f.blockAge/.17));
@@ -8178,9 +8646,10 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
    if(['thrust','command-thrust','pike-jab','lance'].includes(f.move))ctx.translate(v.x*beat*1.5,v.y*beat*1.25);
    else if(['cut','command-cut'].includes(f.move))ctx.rotate((u.i%2?1:-1)*beat*.10);
   }
-  const scale=horse?K*1.28:K,dw=A.width*scale,dh=A.height*scale;
-  const row=Math.floor(f.index/A.columns),pageRows=A.pageRows??Infinity,tw=A.tileW??A.width,th=A.tileH??A.height;
-  ctx.drawImage(pages[Math.floor(row/pageRows)],f.index%A.columns*tw,(row%pageRows)*th,tw,th,-dw*.5,-A.foot*scale,dw,dh);
+  const a=f.special?S:f.long?L:A,sprites=f.special?signaturePages:f.long?longPages:pages;
+  const scale=horse?K*1.28:K,dw=a.width*scale,dh=a.height*scale;
+  const row=Math.floor(f.index/a.columns),pageRows=a.pageRows??Math.max(1,row+1),tw=a.tileW??a.width,th=a.tileH??a.height;
+  ctx.drawImage(sprites[Math.floor(row/pageRows)],f.index%a.columns*tw,(row%pageRows)*th,tw,th,-dw*.5,-a.foot*scale,dw,dh);
   ctx.restore();return true;
  }
  function shieldWallReady(s,q,u){
@@ -8194,12 +8663,96 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
   const fx=Math.cos(q.face),fy=Math.sin(q.face),living=q.units.filter(u=>u.hp>0&&!u.fall);
   if(!living.length)return living;
   const edge=Math.max(...living.map(u=>u.x*fx+u.y*fy));
-  const front=living.filter(u=>edge-(u.x*fx+u.y*fy)<5.2);
+  const front=living.filter(u=>!u.longSword&&edge-(u.x*fx+u.y*fy)<5.2);
   frontCache.set(q,front);return front;
  }
  function clearRoster(s){for(const q of s.squads)frontCache.delete(q);}
  window.RigMotion={draw,ready:img,loaded,frameFor,shieldFront,clearRoster};
 })();
+
+</script>
+<script>
+/* First-to-three challenge staging only. The game owns the score and terms. */
+(function(root){
+'use strict';
+const OPEN=.52,SPAN=2.12,CHECK=.56,TOUCH=1.21,clamp=x=>Math.min(1,Math.max(0,x));
+const mix=(a,b,t)=>{t=clamp(t);return a+(b-a)*t*t*(3-2*t)};
+const K=root.ShortKingsDuelAtlas;
+let image=null;
+function requestArt(){if(K&&!image){image=new Image();image.src=K.url;}}
+const loaded=()=>!!image?.naturalWidth;
+const longId=people=>people.map(v=>+!!v.longSword).join('');
+function render({c,w,h},bout,elapsed,quiet=false){
+ requestArt();
+ const people=[bout.ours,bout.rival],beats=bout.beats;
+ const i=Math.min(beats.length-1,Math.max(0,Math.floor((elapsed-OPEN)/SPAN)));
+ const beat=beats[i],scorer=+(beat.scorer!==people[0].id);
+ const loser=1-scorer, local=Math.max(0,elapsed-OPEN-i*SPAN),last=i===beats.length-1;
+ const done=elapsed>=OPEN+beats.length*SPAN;
+ const touched=local>=TOUCH;
+ const score=touched?beat.score:i?beats[i-1].score:[0,0];
+ const winner=people.find(p=>p.id===bout.winner)?.name;
+ const who=people[scorer].name,other=people[loser].name;
+ const style=beat.style;
+ const table=K?.tables[longId(people)+':'+scorer+':'+style];
+ const early=table?.[0],final=table?.[1];
+ let line;
+ if(done)line=winner+' wins · '+score.join('–')+'.';
+ else if(touched)line=who+(style==='parry'?' lands the counter.':style==='probe'?' steps back in and lands a clean touch.':' lands a clean touch as the guard opens.')+(last?' '+other+' yields.':'');
+ else if(local>=CHECK)line=early?.type==='miss'?other+' swings short. '+who+' sees the opening.':style==='parry'?who+' deflects the first attack and starts the counter.':other+' catches the first strike. '+who+' changes the angle.';
+ else line=elapsed<OPEN?'Both champions take their mark.':style==='probe'?who+' shows an opening and gives a step.':style==='parry'?other+' commits first.':who+' draws out the first guard.';
+ if(loaded()&&early&&final){
+  const setup=Math.max(78,early.gap+10,final.gap+10);
+  let clip=local<.91?early:final, gap=setup,rise=0,f1=0,f2=0;
+  if(clip===early){
+   const pre=local<CHECK,close=pre?clamp((local-.05)/(CHECK-.05)):1;
+   const end=clamp((local-CHECK-.12)/(.91-CHECK-.12));
+   gap=pre?mix(setup,clip.gap,close):mix(clip.gap,setup,end);
+   rise=(clip.rise||0)*(pre?mix(0,1,close):mix(1,0,end));
+   f1=pre?Math.floor(mix(0,clip.a[1],close)):Math.round(mix(clip.a[1],8,end));
+   f2=pre?Math.floor(mix(0,clip.b[1],close)):Math.round(mix(clip.b[1],8,end));
+  } else {
+   const close=clamp((local-.91)/(TOUCH-.91)),k=clamp((local-TOUCH-.055)/.54);
+   gap=touched?mix(clip.gap,last?setup+27:setup,k):mix(setup,clip.gap,close);
+   rise=(clip.rise||0)*(touched?mix(1,0,k):mix(0,1,close));
+   f1=touched?Math.round(mix(clip.a[1],8,k)):Math.floor(mix(0,clip.a[1],close));
+   f2=touched?(k<.54?Math.round(mix(clip.b[1],Math.max(3,clip.b[1]),k/.54)):Math.round(mix(Math.max(3,clip.b[1]),8,(k-.54)/.46))):Math.floor(mix(0,clip.b[1],close));
+  }
+  const scale=1.90, mid=w/2,ground=h*.76,foot=K.foot;
+  const x=[mid-gap*scale/2,mid+gap*scale/2],y=[ground-rise*scale/2,ground+rise*scale/2];
+  for(const side of rise>0?[0,1]:[1,0]){
+   const hitting=side===clip.scorer, name=hitting?clip.a[0]:clip.b[0],frame=hitting?f1:f2;
+   const n=K.poses[name][frame][side][people[side].team==='blue'?1:0];
+   c.save();c.fillStyle='#151a1ac0';c.beginPath();c.ellipse(x[side],y[side]+2,11,3,0,0,2*Math.PI);c.fill();
+   // A defeated champion yields rather than dying under terms of truce.
+   const stagger=last&&touched&&!hitting?mix(0,1,(local-TOUCH-.13)/.59):0;
+   c.translate(x[side],y[side]);if(!quiet){c.rotate((side?1:-1)*.20*stagger);c.scale(1,1-.23*stagger);}
+   c.drawImage(image,n%K.columns*K.tileW,Math.floor(n/K.columns)*K.tileH,K.tileW,K.tileH,
+    -K.width*scale/2,-foot*scale,K.width*scale,K.height*scale);c.restore();
+  }
+  const age=local-(clip===early?CHECK:TOUCH);
+  if(!quiet&&clip.type!=='miss'&&age>=0&&age<.135){
+   const [cx,cy]=clip.at,px=x[0]+(cx-K.width/2)*scale,py=y[0]+(cy-foot)*scale;
+   c.save();c.globalAlpha=1-age/.135;c.strokeStyle=clip.type==='torso'?'#ffcc96':'#fff0b9';c.lineWidth=2;c.beginPath();
+   for(let j=0;j<4;j++){const a=.35+j*Math.PI/2;c.moveTo(px+3*Math.cos(a),py+3*Math.sin(a));c.lineTo(px+11*Math.cos(a),py+11*Math.sin(a))}
+   c.stroke();c.restore();
+  }
+ }
+ return {line,score,done,touched,index:i,shown:loaded()&&!!table,failed:!K||!!image?.complete&&!loaded()};
+}
+function practice(){
+ const ours={id:'practice:left',name:'Edwin',team:'blue',longSword:true},
+ rival={id:'practice:right',name:'Mara',team:'red',longSword:false};
+ return {ours,rival,winner:ours.id,beats:[
+  {style:'press',scorer:rival.id,score:[0,1]},
+  {style:'probe',scorer:ours.id,score:[1,1]},
+  {style:'parry',scorer:rival.id,score:[1,2]},
+  {style:'probe',scorer:ours.id,score:[2,2]},
+  {style:'parry',scorer:ours.id,score:[3,2]}
+ ]};
+}
+root.ShortKingsDuel={render,practice,loaded};
+})(window);
 
 </script>
 <script>
@@ -9735,6 +10288,10 @@ const VERSION=1,SOURCE='riverbend-playtest',IDS={defense:'riverbend-hold',assaul
 const isProgress=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1;
 function outcome(s){
  if(s?.mode!=='ended'||Boolean(s.won)===Boolean(s.failed)||!Object.hasOwn(IDS,s.scenario))return null;
+ if(s.outcome==='champions won'||s.outcome==='champions lost'){
+  if((s.outcome==='champions won')!==s.won)return null;
+  return {outcome:s.won?(s.scenario==='defense'?'held':'taken'):'lost',reason:s.outcome};
+ }
  if(s.scenario==='defense'){
   if(s.won&&!['relief arrives','assault repelled'].includes(s.outcome))return null;
   if(s.failed&&!['keep lost','garrison broken'].includes(s.outcome))return null;
@@ -9761,6 +10318,51 @@ function sessionExporter(makeId){
 }
 const api={packet,sessionExporter};
 root.RiverCampaignResult=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);
+
+</script>
+<script>
+/* Local handoff only. The real Hold result remains the source of truth. */
+(function(root){
+'use strict';
+const key=id=>'riverbend.campaign.result.'+id;
+const valid=id=>typeof id==='string'&&/^[A-Za-z0-9-]{16,64}$/.test(id);
+function runId(url){
+ try{const id=new URL(url).searchParams.get('campaignRun');return valid(id)?id:null;}
+ catch{return null;}
+}
+function envelope(id,payload){
+ if(!valid(id)||payload?.battleId!=='riverbend-hold'||!['held','lost'].includes(payload.outcome)||
+   !Number.isFinite(payload.elapsedSeconds)||payload.elapsedSeconds<=0||typeof payload.reason!=='string')return null;
+ const flags=payload.objectives;
+ if(!flags||['outerGateBreached','marketCaptured','keepCaptured'].some(k=>typeof flags[k]!=='boolean'))return null;
+ return {runId:id,map:'riverbend',outcome:payload.outcome==='held'?'won':'lost',elapsedSeconds:payload.elapsedSeconds,
+  reason:payload.reason,objectives:{outerGateBreached:flags.outerGateBreached,marketCaptured:flags.marketCaptured,keepCaptured:flags.keepCaptured},
+  ...(Number.isSafeInteger(payload.garrison?.fallen)&&payload.garrison.fallen>=0?{garrison:{fallen:payload.garrison.fallen}}:{})};
+}
+function pendingRecord(storage,id){
+ if(!valid(id))return null;
+ try{
+  const c=JSON.parse(storage.getItem('riverbend.campaign.chapter-one.v1')||'null');
+  return c?.stage===2&&c.pending?.runId===id&&c.pending?.map==='riverbend'?c.pending:null;
+ }catch{return null;}
+}
+const pending=(storage,id)=>Boolean(pendingRecord(storage,id));
+function save(storage,id,payload){
+ const result=envelope(id,payload);if(!result||!pending(storage,id))return false;
+ try{
+  // First submitted result wins; reloading the siege cannot overwrite it.
+  const old=storage.getItem(key(id));
+  if(old!==null){
+   const prior=JSON.parse(old);
+   return Boolean(root.RiverCompany&&prior?.runId===id&&prior?.map==='riverbend'&&root.RiverCompany.file(storage,prior));
+  }
+  storage.setItem(key(id),JSON.stringify(result));
+  return !root.RiverCompany||root.RiverCompany.file(storage,result);
+ }catch{return false;}
+}
+const api={key,runId,envelope,pending,pendingRecord,save};
+root.RiverCampaignReturn=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
 
 </script>
@@ -9968,10 +10570,31 @@ const exportBattleResult=window.RiverCampaignResult.sessionExporter(()=>{
  const random=new Uint8Array(16);crypto.getRandomValues(random);
  return Array.from(random,n=>n.toString(16).padStart(2,'0')).join('');
 });
+const campaignBridge=window.RiverCampaignReturn;
+const requestedCampaignRun=window.STONE_SCENARIO==='defense'?campaignBridge.runId(location.href):null;
+let campaignRun=null,campaignPrep=null;
+if(requestedCampaignRun)try{
+ const requested=campaignBridge.pendingRecord(window.localStorage,requestedCampaignRun);
+ if(requested){campaignRun=requestedCampaignRun;campaignPrep=requested.prep??null;}
+}catch{/* standalone battle is still available without browser storage */}
 let openResultSession=null;
 function syncBattleResult(){
  const done=$('#resultHandoff'),payload=exportBattleResult(session);
  done.hidden=!payload;
+ const campaignReturn=$('#campaignReturn'),campaignStatus=$('#campaignReturnStatus');
+ campaignReturn.hidden=!(campaignRun&&payload);
+ if(campaignRun&&payload&&openResultSession!==session){
+  const returnTo='./campaign/?result='+encodeURIComponent(campaignRun);
+  campaignStatus.hidden=true;
+  $('#campaignSend').onclick=()=>{
+   try{
+    const fallen=session.state.squads.filter(q=>q.team==='red'&&!q.scout).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
+    const saved=campaignBridge.save(window.localStorage,campaignRun,{...payload,garrison:{fallen}});
+    if(saved)location.assign(returnTo);
+    else{campaignStatus.textContent='The campaign journal could not be saved. Try again, or export your battle result below.';campaignStatus.hidden=false;}
+   }catch{campaignStatus.textContent='Browser storage is unavailable. Export your battle result below.';campaignStatus.hidden=false;}
+  };
+ }
  if(!payload){openResultSession=null;$('#resultDetails').open=false;return;}
  if(openResultSession===session)return;
  openResultSession=session;
@@ -10178,7 +10801,7 @@ function paintProjectile(ar,angle,fire=false){
  const life=ar.life;
  if(!(life>0))return;
  const t=Math.max(0,Math.min(1,(ar.time-(1-drawFraction)*O.TICK)/life));
- const at=PX.flight(ar,t,fire?9:11,fire?4:7,fire?26:undefined);
+ const at=PX.flight(ar,t,fire?9:11,fire?4:7,fire?26:undefined,fire?0:4.6);
  const ok=p=>!ar.opp||!(V.sealed(s,{team:ar.opp.team==='blue'?'red':'blue'},p)||V.canopyHidden(s,{team:ar.opp.team==='blue'?'red':'blue'},p,cover()));
  if(!ok({...at,z:at.z>.5?1:0}))return;
  const toScreen=p=>{
@@ -10187,7 +10810,7 @@ function paintProjectile(ar,angle,fire=false){
   return view.toScreen(...v);
  };
  const head=toScreen(at);
- const next=PX.flight(ar,t<.98?t+.014:t-.014,fire?9:11,fire?4:7,fire?26:undefined),d=toScreen(next);
+ const next=PX.flight(ar,t<.98?t+.014:t-.014,fire?9:11,fire?4:7,fire?26:undefined,fire?0:4.6),d=toScreen(next);
  const tangent=t<.98?{x:2*head.x-d.x,y:2*head.y-d.y}:d;
  ctx.save();ctx.setTransform(density,0,0,density,0,0);
  PX.drawArrow(ctx,head,tangent,view.scale,fire);ctx.restore();
@@ -10210,7 +10833,7 @@ function paintArrowLandings(angle){
   ctx.stroke();ctx.restore();
  }
 }
-function reset(){duelFollow=null;duelReady=null;ramSelected=false;ramPick='';ramOptionsKey='';if($('#captainScroll').open)$('#captainScroll').close();captainRendered=null;rigSteps=new WeakMap();heroFocus=null;heroFollow=false;heroesRoster=null;willMarker=null;willPicking=false;willStatus='';willRosterKey='';fdSight.clear();fdDraft=[];fdAlt=null;fdPick=null;fdEdit=-1;fdGesture=null;fdNotice='';fdKey={};session=O.create({scenario});s=session.state;order('foundation',{action:'enable'});townFeedback='';defenseDispatch='';defenseKey=null;figures=window.StoneSoldiers.create();view.overview();group=[s.squads.find(a=>a.team===playerTeam())?.id].filter(Boolean);groups={};queueFormation=false;formFeedback='';armed=null;nodeDrag=null;faded=[];seen=new Map();note=null;drag=null;paused=false;speed=baseSpeed;layerSlots=layerDefaults();layerAngle=0;layerMessage='';mountedLayer=null;$('#cards').replaceChildren();openPanel(null);sync();}
+function reset(){closeLens();if(challengeUI.open)challengeUI.close();championsRendered=null;championsAnimation=null;duelFollow=null;duelReady=null;ramSelected=false;ramPick='';ramOptionsKey='';if($('#captainScroll').open)$('#captainScroll').close();captainRendered=null;rigSteps=new WeakMap();heroFocus=null;heroFollow=false;heroesRoster=null;willMarker=null;willPicking=false;willStatus='';willRosterKey='';fdSight.clear();fdDraft=[];fdAlt=null;fdPick=null;fdEdit=-1;fdGesture=null;fdNotice='';fdKey={};session=O.create({scenario});s=session.state;order('foundation',{action:'enable',...(campaignPrep?{campaignPrep}:{})});townFeedback='';defenseDispatch='';defenseKey=null;figures=window.StoneSoldiers.create();view.overview();group=[s.squads.find(a=>a.team===playerTeam())?.id].filter(Boolean);groups={};queueFormation=false;formFeedback='';armed=null;nodeDrag=null;faded=[];seen=new Map();note=null;drag=null;paused=false;speed=baseSpeed;layerSlots=layerDefaults();layerAngle=0;layerMessage='';mountedLayer=null;$('#cards').replaceChildren();openPanel(null);sync();}
 // Fits the canvas to the window and keeps the field clear of the bars.
 function layout(){
  vw=window.innerWidth;vh=window.innerHeight;density=Math.min(1.6,window.devicePixelRatio||1,Math.max(1,Math.sqrt(3_250_000/(vw*vh))));
@@ -10349,7 +10972,7 @@ $('#ramCrewChoice').onchange=e=>{ramPick=e.currentTarget.value;sync();};
 $('#ramLoadout').onclick=()=>{order('engine',{id:'ram'});sync();};
 $('#ramAssign').onclick=()=>{if(ramPick)order('ramCrew',{squad:ramPick});sync();};
 function shuffle(){order('start');openPanel(null);sync();}
-function pause(){if(s.mode==='battle'&&!$('#captainScroll').open){paused=!paused;sync();}}
+function pause(){if(s.mode==='battle'&&!$('#captainScroll').open&&!challengeLocked()){paused=!paused;sync();}}
 function choose(id,add=false){
  duelFollow=null;
  if(!mine().some(a=>a.id===id&&B.count(a)))return;
@@ -10476,7 +11099,7 @@ function syncDefense(){
  $('#defensePhase').textContent=(report?.phaseLabel||readable(report?.phase)||(defending?'Garrison muster':'Garrison watch'))+(report?.attackPhase?' · '+report.attackPhase:'');
  const remaining=report?.clock;
  $('#defenseClock').textContent=Number.isFinite(remaining)?clock(Math.max(0,Math.ceil(remaining)))+' to relief':typeof remaining==='string'?remaining:defending?'':'No time limit';
- $('#defenseBrief').textContent=defending?'A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.':'Watch the defenders’ pressure and cohesion as you push into Stonegate.';
+ $('#defenseBrief').textContent=defending?(s.campaignPreparation==='stores'?'Campaign stores: Court Bows start with 24 extra arrows; the ballista has 2 extra bolts. ':s.campaignPreparation==='rally'?'Campaign relief pact: hold for 62 seconds instead of 70. ':'')+'A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.':'Watch the defenders’ pressure and cohesion as you push into Riverbend.';
  const selected=sites.find(site=>(site.holder?.id??site.holder)===a?.id);
  const fallback=selected?(a.name+' holds '+selected.name+' · pressure '+defensePct(selected.pressure)+'.'):(defending?'Site orders use the current holder. Reinforce uses an eligible selected reserve or finds one.':'Garrison sites are shown for this assault.');
  $('#defenseDispatch').textContent=defenseDispatch||fallback;
@@ -10568,22 +11191,22 @@ $('#townLeave').onclick=()=>{const q=picked().find(q=>q.inBuilding);townFeedback
 let syncedLog,syncedSession;
 function sync(){
  if(!s)return;
- syncBattleResult();syncHeroes();syncBowOrders();syncCombatDock();
- const phase=s.mode==='deploy'?(defending?'Defense preparation · choose your posts':'Deployment · pick your engines and staging positions'):s.won?(defending?'Victory · Stonegate holds':'Victory · Stonegate is yours'):s.failed?(defending?'Defeat · Stonegate fell':'Defeat · the Ridge Watch has broken'):(defending?'Defense':'Assault')+(paused?' paused · ':' in progress · ')+clock(s.time);
+ syncBattleResult();syncHeroes();syncBowOrders();syncCombatDock();syncManeuvers();
+ const phase=championshipEnding()?(s.won?'Victory · the rival withdraws':'Defeat · your army withdraws')+ ' under the truce':s.mode==='deploy'?(defending?'Defense preparation · choose your posts':'Deployment · pick your engines and staging positions'):s.won?(defending?'Victory · Riverbend holds':'Victory · Riverbend is yours'):s.failed?(defending?'Defeat · Riverbend fell':'Defeat · the Ridge Watch has broken'):(defending?'Defense':'Assault')+(paused?' paused · ':' in progress · ')+clock(s.time);
  $('#phase').textContent=phase;$('#start').hidden=s.mode!=='deploy';$('#planFirst').hidden=s.mode!=='deploy';$('#planFirst').disabled=!defending&&O.cost(s)===0;$('#start').disabled=!defending&&cost()===0;
- $('#pause').disabled=s.mode!=='battle'||$('#captainScroll').open;$('#pause').textContent=paused?'Resume':'Pause';$('#pause').setAttribute('aria-pressed',String(paused));
+ $('#pause').disabled=s.mode!=='battle'||$('#captainScroll').open||challengeLocked();$('#pause').textContent=paused?'Resume':'Pause';$('#pause').setAttribute('aria-pressed',String(paused));
  $('#speed').textContent=CFG.time.speeds[speed]+'× speed';
  if($('#speedSelect').value!==String(CFG.time.speeds[speed]))$('#speedSelect').value=String(CFG.time.speeds[speed]);
  syncLayers();
  syncTown();
  fdSync();
- captainSync();
+ captainSync();championsSync();
  const a=q(),several=picked().length,state=a?(B.count(a)?B.label(s,a):'Destroyed'):'';
  $('#selection').textContent=a?(several>1?several+' squads · ':'')+a.name+' · '+state:'Select a friendly squad';
  $('#squadmeta').textContent=a?names[a.role]+' · '+B.count(a)+'/'+a.n+' · morale '+Math.round(a.morale)+' · '+formationName(a.formation)+(a.reformUntil>s.time?' · forming':'')+(a.layerTag?' · '+(layerNames[a.layerTag]||'Reserve committed'):'')+(a.will?' · '+a.will.activity:'')+(several>1&&picked().some(v=>v.formation!==a.formation)?' (mixed formations)':'')+(several>1?' · '+(independent?'independent pace':'group pace'):''):'';
  $('#drawHeroRoute').disabled=s.mode==='ended'||picked().length!==1;
  $('#drawHeroRoute').setAttribute('aria-pressed',String(fdPick==='draw'));
- $('#mapnote').textContent=fdPick==='draw'?'Draw on the map. Release to review your waypoints, then Submit plan. Esc cancels.':willPicking?'Tap a point for the standing order.':armed==='attackmove'?'Attack-move: click where to advance. Esc cancels.':armed==='guard'?'Guard: click a friendly squad or a spot. Esc cancels.':armed==='reinforce'?'Reinforce: click a friendly squad to form up behind it. Esc cancels.':armed==='layerPlace'?'Place the battle line on open ground. Esc cancels.':armed==='layerRelease'?'Click a front squad to release the reserve. Esc cancels.':note&&note.until>performance.now()?note.text:s.mode==='deploy'?(defending?'Open Defense to review your posts; Plan first starts paused.':'Click in the west field to deploy your selected squad.'):s.won?'Victory · reload or choose Restart to try another plan.':paused?'Paused. Plan your orders; they start when you resume.':a?a.name+' · '+state:'Select a friendly squad, then click its destination.';
+ $('#mapnote').textContent=fdPick==='draw'?'Draw on the map. Release to review your waypoints, then Submit plan. Esc cancels.':willPicking?'Tap a point for the standing order.':armed==='attackmove'?'Attack-move: click where to advance. Esc cancels.':armed==='guard'?'Guard: click a friendly squad or a spot. Esc cancels.':armed==='reinforce'?'Reinforce: click a friendly squad to form up behind it. Esc cancels.':armed==='layerPlace'?'Place the battle line on open ground. Esc cancels.':armed==='layerRelease'?'Click a front squad to release the reserve. Esc cancels.':note&&note.until>performance.now()?note.text:s.mode==='deploy'?(defending?'Open Defense to review your posts; Plan first starts paused.':'Click in the west field to deploy your selected squad.'):championshipEnding()?'Truce honored · choose Restart to try another plan.':s.won?'Victory · reload or choose Restart to try another plan.':paused?'Paused. Plan your orders; they start when you resume.':a?a.name+' · '+state:'Select a friendly squad, then click its destination.';
  $('#budget').textContent=s.mode==='deploy'?(budget-cost())+' / '+budget+' points left. Click an engine to add or remove it.':'Select a squad, then click an engine to crew or cross.';
  for(const c of s.craft){const el=$('#craft-'+c.id);if(!el)continue;
   el.setAttribute('aria-pressed',String(c.enabled));el.hidden=s.mode!=='deploy'&&!c.enabled;
@@ -10619,7 +11242,17 @@ function sync(){
  syncDefense();
  const opening=s.gates.outer<=0||s.craft.some(c=>C.routeReady(c));
  $('#goal1').classList.toggle('hot',!opening);$('#goal2').classList.toggle('hot',opening&&s.gatehouse<1);$('#goal3').classList.toggle('hot',s.gatehouse>=1||s.gates.inner<=0);
- $('#objective').textContent=s.won?(defending?'Relief arrived. Stonegate is secure.':'You held the keep. Stonegate is yours.'):s.failed?(defending?'The attackers took the keep or broke your garrison.':'Your force broke. Try a different deployment.'):'Outer gate '+Math.round(s.gates.outer)+' HP · Inner gate '+Math.round(s.gates.inner)+' HP · Gatehouse '+Math.floor(s.gatehouse*100)+'% · Keep '+Math.floor(s.keep*100)+'%';
+ const ram=ramObject(), breach=s.gates.outer<=0;
+ const next=s.mode==='ended'?'':
+  defending?(s.gatehouse>=1?'The market has fallen. Hold the keep until relief.':'Hold until relief. Open Defense to reinforce a post or order a fallback. A breach alone does not lose the battle.'):
+  s.gatehouse>=1?'Take the keep. Send foot through Infantry Stairs or use River Road for mounted troops.':
+  opening?'Send a squad through the opening to secure Market Square. Holding it opens the inner approaches.':
+  s.mode==='deploy'?'Choose engines in Siege, then Begin assault or Plan first.':
+  ram?.enabled&&ram.hp>0&&!breach?'Open Ram, pick an eligible infantry crew, then choose Crew & Advance.':
+  'Select infantry and target a ladder or siege tower crossing to get inside.';
+ $('#siegeNext').hidden=!next;
+ if($('#siegeNext').textContent!==next)$('#siegeNext').textContent=next;
+ $('#objective').textContent=championshipEnding()?'The battle ended by agreement after the Champion’s Challenge.':s.won?(defending?'Relief arrived. Riverbend is secure.':'You held the keep. Riverbend is yours.'):s.failed?(defending?'The attackers took the keep or broke your garrison.':'Your force broke. Try a different deployment.'):'Outer gate '+Math.round(s.gates.outer)+' HP · Inner gate '+Math.round(s.gates.inner)+' HP · Gatehouse '+Math.floor(s.gatehouse*100)+'% · Keep '+Math.floor(s.keep*100)+'%';
  if(syncedLog!==s.log[0]||syncedSession!==session){syncedLog=s.log[0];syncedSession=session;
  const log=s.log.map(v=>{const li=document.createElement('li'), t=document.createElement('time');t.textContent=clock(v.time);li.append(t,document.createTextNode(v.msg));return li;});
  if(log.length)$('#log').replaceChildren(...log);else $('#log').innerHTML='<li>Awaiting deployment.</li>';
@@ -10832,7 +11465,7 @@ function syncHeroes(){
   $('#heroStatus').textContent=u.hp<=0?'Fallen':royal?.cooldown>0?'Royal Rally in '+Math.ceil(royal.cooldown)+'s':(royal?.candidates??0)+' nearby squads can rally.';
   return;
  }
- $('#heroProfile').textContent=h.emblem+' '+h.name+' of House '+h.family+' · '+h.trait+' · '+q.name+'. '+h.signature+': '+h.description;
+ $('#heroProfile').textContent=h.emblem+' '+h.name+' of House '+h.family+' · '+h.trait+' · '+q.name+'. '+h.signature+': '+h.description+(u.longSword?' · Two-handed longsword. More reach, no shield.':'');
  $('#heroStatus').textContent=u.hp<=0?'Fallen':u.heroEvent?u.heroEvent.text:'Signature ready · '+Math.ceil(u.hp)+' HP';
 }
 function drawHeroes(ranks){
@@ -10904,8 +11537,8 @@ function syncCombatDock(){
  if(duelReady){
   const {u,v,outcome,exchange}=duelReady;
   $('#duelRead').textContent=(u.name||'Champion')+' vs '+(v.name||'rival')+' · '+(outcome||exchange);
-  $('#duelView').textContent=duelFollow?'Stop watching':'Watch duel';
-  $('#duelView').setAttribute('aria-pressed',String(!!duelFollow));
+  $('#duelView').textContent=duelReady.named?(lensDuel?'Skip close-up':'Watch close-up'):duelFollow?'Stop watching':'Watch duel';
+  $('#duelView').setAttribute('aria-pressed',String(!!(duelFollow||lensDuel)));
  }
 }
 $('#combatChoices').onclick=e=>{
@@ -10917,8 +11550,180 @@ $('#combatChoices').onclick=e=>{
 };
 $('#duelView').onclick=()=>{
  const d=readDuel();if(!d)return;
+ if(d.named){if(lensDuel)closeLens();else showLens(d);sync();return;}
  if(duelFollow){duelFollow=null;sync();return;}
  heroFollow=false;duelFollow=d.id;view.setMode('battle');view.focus((d.u.x+d.v.x)/2,(d.u.y+d.v.y)/2);sync();
+};
+/* Optional close-up. It is only a second rendering of the confirmed field clash. */
+const CHAMP=window.RiverChampions;
+const challengeUI=document.createElement('dialog'),duelLens=document.createElement('aside'),practiceUI=document.createElement('dialog');
+challengeUI.id='championsScroll';challengeUI.setAttribute('aria-labelledby','championsHeading');
+challengeUI.innerHTML=`<div class="dispatch-kicker">RIVERBEND · PARLEY · BATTLE PAUSED</div>
+ <h2 id="championsHeading" tabindex="-1">Champion’s Challenge</h2>
+ <p id="championsLetter"></p>
+ <div id="championsTerms"><label for="championsPick">Send your champion</label><select id="championsPick"></select>
+ <div class="challenge-stake"><strong>Terms offered: withdrawal</strong><p>First to three clean touches wins. The losing army withdraws and the battle ends immediately. Positions and objectives stay as they are. No battlefield wounds are dealt in the bout.</p><button id="championsAccept" type="button">Accept · Fight for Riverbend</button></div>
+ <div class="challenge-stake"><strong>Counteroffer: honor only</strong><p>The rival agrees to fight for morale instead. The losing army drops 12 morale; the siege resumes on the same tick.</p><button id="championsCounter" type="button">Counter · Fight for morale</button></div>
+ <button id="championsDecline" type="button">Decline · Resume siege</button></div>
+ <section id="championsBout" hidden><canvas id="championsStage" width="544" height="246" aria-label="Champion bout preview"></canvas>
+ <p id="championsScore" role="status"></p><button id="championsFinish" type="button">Skip to result</button></section>
+ <p id="championsError" role="alert" hidden></p>`;
+duelLens.id='championsLens';duelLens.hidden=true;duelLens.setAttribute('aria-label','Live champion duel close-up');
+duelLens.innerHTML=`<div><strong id="championsLensTitle"></strong><button id="championsSkip" type="button">Skip close-up</button></div>
+ <canvas id="championsLiveStage" width="360" height="142" aria-hidden="true"></canvas><p id="championsLensRead"></p>`;
+practiceUI.id='championsPractice';practiceUI.setAttribute('aria-labelledby','practiceHeading');
+practiceUI.innerHTML='<div class="dispatch-kicker">GATE WARD · SPARRING YARD</div><h2 id="practiceHeading">First to three</h2><p>Edwin and Mara. A staged practice match. No effect on the campaign or battle.</p><canvas id="championsPracticeStage" width="544" height="246" aria-label="Edwin and Mara practice duel"></canvas><p id="practiceRead" role="status"></p><button type="button" id="practiceReplay">Replay</button> <button type="button" id="practiceClose">Close</button>';
+const championStyles=document.createElement('style');
+championStyles.textContent=`
+ :is(#championsScroll,#championsPractice){width:min(34rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:1.2rem;background:#291f16;color:#f9e5b5;border:1px solid #bb8951;border-radius:10px;box-shadow:0 12px 55px #080804b8}
+ :is(#championsScroll,#championsPractice)::backdrop{background:#090706a8} :is(#championsScroll,#championsPractice) h2{font:1.65rem Georgia,serif;margin:.45rem 0}
+ :is(#championsScroll,#championsPractice) p{margin:.45rem 0;line-height:1.4} #championsScroll select{display:block;width:100%;margin:.4rem 0;background:#181812;color:#f9e5b5;padding:.55rem}
+ #championsScroll button{min-height:40px;color:#ffe6b0} #championsScroll .challenge-stake{background:#422e1c;border:1px solid #81603a;border-radius:7px;padding:.6rem;margin:.7rem 0}
+ #championsStage,#championsLiveStage,#championsPracticeStage{display:block;width:100%;height:auto;border-radius:5px;background:#26271c}
+ #championsLens{position:fixed;top:clamp(4rem,13vh,9rem);right:.65rem;z-index:21;width:min(21rem,calc(100vw - 1.3rem));padding:.55rem;box-sizing:border-box;color:#f5dfae;background:#181811ef;border:1px solid #ae8a4b;border-radius:9px;box-shadow:0 6px 28px #0e110fa8;pointer-events:none}
+ #championsLens>div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin-bottom:.35rem}
+ #championsLens strong{font:600 1rem Georgia,serif} #championsLens button{pointer-events:auto;min-height:34px;color:#f5dfae} #championsLens p{margin:.3rem 0 0}
+ @media(max-width:600px){#championsLens{right:.45rem;top:5.8rem;width:min(16rem,calc(100vw - .9rem));}:is(#championsScroll,#championsPractice){padding:.8rem}}
+`;
+document.head.append(championStyles);document.body.append(challengeUI,duelLens,practiceUI);
+let championsRendered=null,championsAnimation=null,lensDuel=null,lensSince=0;
+const prefersQuiet=matchMedia('(prefers-reduced-motion: reduce)');
+let practiceStart=0,practiceDuel=null,priorPause=false;
+$('#duelPractice').onclick=()=>{
+ if(challengeLocked()||practiceUI.open)return;
+ priorPause=paused;paused=true;closeLens();
+ practiceDuel=window.ShortKingsDuel.practice();practiceStart=performance.now();
+ practiceUI.showModal();sync();
+};
+$('#practiceReplay').onclick=()=>{practiceStart=performance.now();};
+$('#practiceClose').onclick=()=>practiceUI.close();
+practiceUI.addEventListener('close',()=>{
+ practiceDuel=null;paused=priorPause;last=performance.now();sync();
+});
+function paintPractice(now){
+ if(!practiceUI.open||!practiceDuel)return;
+ const a=arena($('#championsPracticeStage'),'SPARRING · NO BATTLE STAKES');
+ const d=window.ShortKingsDuel.render(a,practiceDuel,(now-practiceStart)/1000,prefersQuiet.matches);
+ if(!d.shown&&!d.failed)practiceStart=now;
+ const text=d.failed?'Could not load the practice figures.':d.shown?d.done?d.line:d.score.join('–')+' · '+d.line:'Loading the Short Kings…';
+ if($('#practiceRead').textContent!==text)$('#practiceRead').textContent=text;
+}
+function championshipEnding(){return /^champions (won|lost)$/.test(s.outcome||'');}
+const challengeLocked=()=>CHAMP?.pending(s)===true;
+function closeLens(){lensDuel=null;duelLens.hidden=true;$('#duelView').setAttribute('aria-pressed','false');}
+$('#championsSkip').onclick=closeLens;
+function showLens(d){
+ duelFollow=null;heroFollow=false;lensDuel=d.id;lensSince=performance.now();
+ $('#championsLensTitle').textContent=d.u.name+' vs '+d.v.name;duelLens.hidden=false;
+}
+function arena(el,title){
+ const c=el.getContext('2d'),w=el.width,h=el.height,light=c.createLinearGradient(0,0,0,h);
+ light.addColorStop(0,'#1f2b28');light.addColorStop(.65,'#3b3827');light.addColorStop(1,'#27281d');
+ c.fillStyle=light;c.fillRect(0,0,w,h);
+ c.strokeStyle='#9a835340';c.beginPath();c.ellipse(w*.5,h*.72,w*.42,h*.17,0,0,2*Math.PI);c.stroke();
+ c.fillStyle='#d9be84';c.font='10px system-ui';c.fillText(title,10,15);
+ return {c,w,h};
+}
+function paintLive(now){
+ if(!lensDuel)return;
+ const d=readDuel();
+ if(!d?.named||d.id!==lensDuel||now-lensSince>8500||challengeLocked()){closeLens();return;}
+ const {c,w,h}=arena($('#championsLiveStage'),'LIVE · FIELD ORDERS CONTINUE');
+ const ready=RIG.loaded(),camera={heading:view.heading,slope:view.slope,skew:view.skew,projectVector:view.projectVector,billboard:[1,0,0,1,0,0]};
+ const mid={x:(d.u.x+d.v.x)/2,y:(d.u.y+d.v.y)/2};
+ const ranks=[{a:d.q,u:d.u},{a:d.opp,u:d.v}].map(({a,u})=>{
+  const r=rigSteps.get(u),m=PX.sample(u,r,drawFraction);
+  return {a,u,r,m,p:view.projectVector(m.x-mid.x,m.y-mid.y)};
+ }).sort((a,b)=>a.p.y-b.p.y);
+ c.save();c.translate(w/2,h*.74);c.scale(4,4);
+ ranks.forEach(({a,u,r,m,p})=>RIG.draw(c,a,u,p.x,p.y,s.time,m.speed,m.gait,camera,s,{angle:m.angle,heading:r?.heading}));
+ c.restore();
+ const score=d.outcome||d.exchange;
+ const text=ready?score+' · '+d.u.name+' '+Math.ceil(d.u.hp)+' HP · '+d.v.name+' '+Math.ceil(d.v.hp)+' HP':'Loading Short Kings…';
+ if($('#championsLensRead').textContent!==text)$('#championsLensRead').textContent=text;
+}
+function championsReply(choice){
+ const champion=$('#championsPick').value;
+ if(!order('foundation',{action:'championsReply',choice,champion})){
+  const error=$('#championsError');error.textContent='That reply is no longer available.';error.hidden=false;return;
+ }
+ if(!challengeLocked()){
+  challengeUI.close();paused=false;last=performance.now();session.owed=0;
+  if(s.champions?.terms==='morale'){
+   const a=s.champions.won?s.champions.bout.ours:s.champions.bout.rival;
+   note={text:a.name+' wins the challenge. The losing army loses 12 morale.',until:performance.now()+7000};
+  }
+ }
+ sync();
+}
+$('#championsAccept').onclick=()=>championsReply('accept');
+$('#championsCounter').onclick=()=>championsReply('counter');
+$('#championsDecline').onclick=()=>championsReply('decline');
+$('#championsFinish').onclick=()=>championsReply('finish');
+challengeUI.addEventListener('cancel',e=>e.preventDefault());
+function championsSync(){
+ const c=s.champions;
+ if(!challengeLocked()){
+  if(challengeUI.open)challengeUI.close();
+  championsRendered=null;championsAnimation=null;return;
+ }
+ paused=true;
+ if($('#captainScroll').open)return;
+ if(championsRendered===c.stage&&challengeUI.open)return;
+ championsRendered=c.stage;closeLens();duelFollow=null;
+ $('#championsError').hidden=true;
+ const bout=c.stage==='bout';
+ $('#championsTerms').hidden=bout;$('#championsBout').hidden=!bout;
+ $('#championsHeading').textContent=bout?'Trial of Champions':'Champion’s Challenge';
+ $('#championsLetter').textContent=bout?
+  c.bout.ours.name+' faces '+c.rival.name+'. '+(c.terms==='withdraw'?'The losing army withdraws.':'The losing army loses 12 morale.'):
+  'The rival commander sends '+c.rival.name+' under a flag of truce. The siege has stalled. Will you answer with a champion of your own?';
+ if(bout){
+  championsAnimation={start:performance.now()};
+  $('#championsScore').textContent='0–0 · First to three clean touches';$('#championsFinish').textContent='Skip to result';
+ }else $('#championsPick').replaceChildren(...c.candidates.map(a=>new Option(a.name+' · '+Math.ceil(a.hp)+' HP · '+(a.longSword?'Longsword':'Sword and shield'),a.id)));
+ if(!challengeUI.open)challengeUI.showModal();
+ $('#championsHeading').focus({preventScroll:true});
+}
+function paintBout(now){
+ const anim=championsAnimation,c=s.champions;
+ if(!anim||c?.stage!=='bout'||!challengeUI.open)return;
+ const pen=arena($('#championsStage'),'TRUCE BOUT · FIRST TO THREE');
+ const result=window.ShortKingsDuel.render(pen,c.bout,(now-anim.start)/1000,prefersQuiet.matches);
+ if(!result.shown&&!result.failed)anim.start=now;
+ const line=result.shown||result.failed?result.done?result.line:result.score.join('–')+' · '+result.line:'Loading the Short Kings…';
+ if($('#championsScore').textContent!==line)$('#championsScore').textContent=line;
+ if(result.done)$('#championsFinish').textContent=c.terms==='withdraw'?'Honor the terms':'Resume siege';
+}
+
+let manFlash=null;
+function syncManeuvers(){
+ if(shown()!=='maneuvers')return;
+ const Man=window.RiverManeuvers,eligible=mine().filter(q=>Man.usable(q,playerTeam())),pending=s.nativeDispatches?.findLast(o=>!o.delivered&&o.order.type==='maneuver');
+ const active=Man.current(s),running=active&&!['Ended','Complete'].includes(active.phase);
+ const fillChoices=(selector,values,fallback='')=>{
+  const el=$(selector),key=JSON.stringify(values.map(q=>q.id));
+  if(el.dataset.key!==key){
+   const prior=el.value;el.dataset.key=key;el.replaceChildren(new Option('Choose…',''),...values.map(q=>new Option(q.name,q.id)));
+   el.value=values.some(q=>q.id===prior)?prior:values.some(q=>q.id===fallback)?fallback:'';
+  }
+ };
+ fillChoices('#manFront',eligible.filter(q=>['swords','spears'].includes(q.role)),picked()[0]?.id);
+ fillChoices('#manSupport',eligible.filter(q=>q.role!=='archers'&&q.id!==$('#manFront').value),picked()[1]?.id);
+ fillChoices('#manTarget',s.squads.filter(q=>q.team!==playerTeam()&&!q.z&&B.count(q)&&fieldFigure(q)&&B.canObserve(s,playerTeam(),q.x,q.y,q)));
+ for(const b of document.querySelectorAll('[data-maneuver]'))b.disabled=s.mode!=='battle'||!!pending||
+  (b.dataset.maneuver==='cancel'?!running:running||!$('#manFront').value||!$('#manSupport').value||b.dataset.maneuver==='flank'&&!$('#manTarget').value);
+ $('#manStatus').textContent=pending?'Maneuver order in transit.':manFlash&&manFlash.until>performance.now()?manFlash.text:
+  active?Man.names[active.kind]+' · '+active.phase+' · '+active.note:
+  s.mode==='deploy'?'Begin or choose Plan first. Then give two squads a coordinated order.':'Pick a front squad and wing or reserve. Flanking also needs a visible target.';
+}
+$('#manFront').onchange=sync;
+$('#manSupport').onchange=sync;
+$('#manTarget').onchange=sync;
+for(const b of document.querySelectorAll('[data-maneuver]'))b.onclick=()=>{
+ const ok=order('maneuver',{kind:b.dataset.maneuver,front:$('#manFront').value,support:$('#manSupport').value,target:$('#manTarget').value,side:Number($('#manSide').value)});
+ manFlash=ok?null:{until:performance.now()+3800,text:'Could not start that maneuver. Check the two squads and try a different side or route.'};
+ sync();
 };
 function drawClashMarker(parties){
  const a=picked()[0],m=a&&B.clash?.(s,a),b=m&&s.squads.find(v=>v.id===m.opponent);
@@ -11002,6 +11807,9 @@ function render(){
   badge(...M.gateArt.outer.label,s.gates.outer?'OUTER GATE · '+Math.ceil(s.gates.outer):'OUTER GATE · OPEN');
   badge(...M.gateArt.inner.label,s.gates.inner?'INNER GATE · '+Math.ceil(s.gates.inner):'INNER GATE · OPEN');
  }
+ if(shown()==='maneuvers'){const task=window.RiverManeuvers.current(s);if(task?.goal&&!['Ended','Complete'].includes(task.phase)){
+   circle(task.goal.x,task.goal.y,11,'#f4d593','#f7d78b32',1.3);badge(task.goal.x,task.goal.y-13,'WING POST');
+  }}
  const routes=s.craft.filter(c=>c.enabled&&C.routeReady(c)&&c.id!=='ram');
  for(const c of routes)circle(c.siteX,c.siteY,19,'#dfc18c9c',null,1.25);
  if(!angle)for(const c of s.craft.filter(c=>c.enabled))drawCraft(c);
@@ -11068,7 +11876,7 @@ function render(){
  if(view.z>1)overviewInset();
  if(s.mode==='ended'){
   ctx.translate(vw/2-550,vh/2-330);
-  fill(315,252,470,156,'#131b19ed');ctx.strokeStyle='#dab574';ctx.strokeRect(315.5,252.5,469,155);ctx.textAlign='center';ctx.fillStyle='#eeddb5';ctx.font='46px Georgia';ctx.fillText(s.won?(defending?'Riverbend holds':'Riverbend falls'):(defending?'Riverbend falls':'The line breaks'),550,329);ctx.font='16px system-ui';ctx.fillText(s.won?(defending?'Victory · the garrison held until relief':'Victory · the Ridge Watch holds the keep'):'Defeat · reorganize and try a different approach',550,362);
+  fill(315,252,470,156,'#131b19ed');ctx.strokeStyle='#dab574';ctx.strokeRect(315.5,252.5,469,155);ctx.textAlign='center';ctx.fillStyle='#eeddb5';ctx.font='46px Georgia';ctx.fillText(championshipEnding()?(s.won?'Their line withdraws':'Your line withdraws'):s.won?(defending?'Riverbend holds':'Riverbend falls'):(defending?'Riverbend falls':'The line breaks'),550,329);ctx.font='16px system-ui';ctx.fillText(championshipEnding()?'Champion’s Challenge · the truce is honored':s.won?(defending?'Victory · the garrison held until relief':'Victory · the Ridge Watch holds the keep'):'Defeat · reorganize and try a different approach',550,362);
  }
 }
 // The squad at a map point: its standard first, then its ground.
@@ -11230,7 +12038,7 @@ $('#viewLeft').onclick=()=>rotateView(-1);
 $('#viewRight').onclick=()=>rotateView(1);
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||/^(input|textarea|select)$/i.test(e.target.tagName))return;
- if($('#captainScroll').open)return;
+ if($('#captainScroll').open||challengeUI.open)return;
  if(e.key==='['||e.key===']'){e.preventDefault();rotateView(e.key==='['?-1:1);}
 });
 $('#start').onclick=shuffle;$('#pause').onclick=pause;$('#speed').onclick=cycleSpeed;$('#reset').onclick=reset;
@@ -11316,7 +12124,7 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.target.matches?.('select,input,textarea')&&e.key!=='Escape')return;
  // Tab sets the speed, except while someone is moving between controls with the keyboard.
- if($('#captainScroll').open)return;
+ if($('#captainScroll').open||challengeUI.open)return;
  if(e.key==='Tab'){if(!e.shiftKey&&!document.activeElement?.matches(':focus-visible')){e.preventDefault();cycleSpeed();}return;}
  const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
  if(arrow&&view.z>1){e.preventDefault();view.panScreen(arrow[0]*47,arrow[1]*41);return;}
@@ -11338,7 +12146,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteOrder();}
  if(e.key==='?'){togglePanel('help');sync();}
  // Esc backs out one step: an armed order, then a panel, then the selection.
- if(e.key==='Escape'){if(duelFollow){duelFollow=null;}else if(fdPick){fdPick=null;fdGesture=null;fdNotice='Drawing stopped.';openPanel('foundation');}else if(armed){armed=null;note=null;layerMessage='';}else if(shown())openPanel(null);else group=[];sync();}
+ if(e.key==='Escape'){if(lensDuel){closeLens();}else if(duelFollow){duelFollow=null;}else if(fdPick){fdPick=null;fdGesture=null;fdNotice='Drawing stopped.';openPanel('foundation');}else if(armed){armed=null;note=null;layerMessage='';}else if(shown())openPanel(null);else group=[];sync();}
 });
 window.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='w'){wHeld=false;setCursor();}});
 window.addEventListener('blur',()=>{wHeld=false;});
@@ -11413,6 +12221,8 @@ function fdSync(){
  $('#fdAcademyStatus').textContent=ac?.takeaway||ac?.debrief?.text||ac?.debrief?.summary||ac?.prompt||'Practice a fork: predict the rival reserve’s reply and test two credible threats.';
  $('#fdReplay').hidden=d.mode!=='academy';$('#fdVariant').hidden=d.mode!=='academy';
  fdList('fdPredictions',ac?.anchor&&!ac.prediction?(ac.routes||[]):[],p=>fdButton('Predict reply at '+p.label,()=>fdAction('academyNote',{routeId:p.id})));
+ const wallStatus=$('#fdWallStatus');
+ if(wallStatus){wallStatus.hidden=!Number.isFinite(v.wall?.occupied);wallStatus.textContent=wallStatus.hidden?'':'Outer wall walk: '+v.wall.occupied+' / '+v.wall.capacity+(v.wall.partial?' known occupied':' occupied');}
  fdList('fdCrossings',(v.crossings||[]).map(c=>({...c,name:s.squads.find(q=>q.id===c.squad)?.name})),c=>fdText((c.name||c.squad)+' · '+c.crossed+' across, '+c.queued+' waiting'+(c.contested?' · landing contested':'')));
  $('#fdBallistaStatus').textContent=v.ballista?((v.ballista.label||'Ballista')+' · '+v.ballista.ammo+' bolts'+(v.ballista.reloading?' · reloading':'')):'';
  $('#fdGroundStatus').textContent=gText(v.ground);
@@ -11564,11 +12374,11 @@ window.stoneFlags=()=>flags.map(f=>({...f}));
 window.stoneSelection=()=>[...group];
 window.stoneLayers=()=>({slots:{...layerSlots},facing:layerAngle*Math.PI/4,mounted:mountedLayer&&{...mountedLayer},speed:CFG.time.speeds[speed]});
 window.stoneWaypoints=()=>waypoints().map(m=>({squad:m.squad,index:m.index,x:m.point[0],y:m.point[1],movable:m.movable}));
-function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state);});if(window.RiverCaptain.pending(s)){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
+function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state)&&!CHAMP?.pending(state);});if(window.RiverCaptain.pending(s)||challengeLocked()){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
  const d=readDuel();
  if(d?.id===duelFollow)view.centre((d.u.x+d.v.x)/2,(d.u.y+d.v.y)/2);
  else duelFollow=null;
- }else if(heroFollow&&heroFocus?.u.hp>0&&!fdPick&&!pan&&!aim&&!drag&&!slide)view.centre(heroFocus.u.x,heroFocus.u.y);render();if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
+ }else if(heroFollow&&heroFocus?.u.hp>0&&!fdPick&&!pan&&!aim&&!drag&&!slide)view.centre(heroFocus.u.x,heroFocus.u.y);render();paintLive(now);paintBout(now);paintPractice(now);if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 })();
 </script>

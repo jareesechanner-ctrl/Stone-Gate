@@ -38,7 +38,8 @@ function power(q,opponent,covered){
 }
 const guard=(q,covered)=>covered&&(q.role==='cavalry'&&q.combatStyle==='mounted-guard'||q.role==='spears'&&q.combatStyle==='pike-reset')?.83:1;
 const duels=new WeakMap();
-const headline=u=>u?.isKing||u?.i===0||!!root.FieldHeroes?.read(u);
+const named=u=>Boolean(root.FieldHeroes?.read(u)||u?.isKing&&u?.name);
+const headline=u=>named(u)||u?.i===0;
 function isolated(s,a,b){
  return !s.squads.some(q=>!q.inBuilding&&q.units.some(u=>u.hp>0&&!u.fall&&u.z===a.z&&u!==a&&u!==b&&
   (Math.hypot(u.x-a.x,u.y-a.y)<13||Math.hypot(u.x-b.x,u.y-b.y)<13)));
@@ -46,11 +47,18 @@ function isolated(s,a,b){
 function note(s,q,u,opp,v,event){
  if(q.role==='cavalry'||opp.role==='cavalry'||u.z!==v.z||u.z!==0||!headline(u)&&!headline(v)||q.rout||opp.rout||!isolated(s,u,v))return;
  const player=q.team===s.playerTeam,ours=player?u:v,theirs=player?v:u;
- const id=(ours.id||ours.i)+':'+(theirs.id||theirs.i);
- const before=duels.get(s),record=before?.id===id?before:{id,q:player?q:opp,u:ours,opp:player?opp:q,v:theirs,hits:0,started:s.time,ownMax:ours.hp,rivalMax:theirs.hp};
- record.hits++;record.last=s.time;
- record.exchange=(u.name||q.name)+' · '+(event.guard?'Guarded strike':'Lands a strike');
- if(ours.hp<=0||theirs.hp<=0)record.outcome=ours.hp<=0?'Champion fallen':'Rival fallen';
+ const id=(player?q.id:opp.id)+':'+ours.i+'|'+(player?opp.id:q.id)+':'+theirs.i;
+ const onward=named(u)&&named(v),before=duels.get(s);
+ if(!onward&&before?.named&&s.time-before.last<2.2)return;
+ const record=before?.id===id?before:{id,named:onward,q:player?q:opp,u:ours,opp:player?opp:q,v:theirs,hits:0,started:s.time,ownMax:ours.hp,rivalMax:theirs.hp};
+ const counter=record.lastGuard&&record.lastDefender===u&&record.lastAttacker===v&&s.time-record.last<1.4&&!event.guard;
+ record.hits++;record.last=s.time;record.lastGuard=event.guard;record.lastAttacker=u;record.lastDefender=v;
+ const reading=event.guard?'Strike caught on guard':counter?'Counter lands':'Clean hit';
+ record.exchange=(u.name||q.name)+' · '+reading;
+ if(ours.hp<=0||theirs.hp<=0){
+  const winner=ours.hp<=0?theirs:ours;
+  record.outcome=(winner.name||(ours.hp<=0?opp.name:q.name))+' wins · '+(counter?'Finishing counter':event.guard?'Strike breaks through guard':'Finishing hit');
+ }
  duels.set(s,record);
 }
 function duel(s,visible){

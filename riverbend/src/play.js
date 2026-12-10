@@ -6,10 +6,31 @@ const exportBattleResult=window.RiverCampaignResult.sessionExporter(()=>{
  const random=new Uint8Array(16);crypto.getRandomValues(random);
  return Array.from(random,n=>n.toString(16).padStart(2,'0')).join('');
 });
+const campaignBridge=window.RiverCampaignReturn;
+const requestedCampaignRun=window.STONE_SCENARIO==='defense'?campaignBridge.runId(location.href):null;
+let campaignRun=null,campaignPrep=null;
+if(requestedCampaignRun)try{
+ const requested=campaignBridge.pendingRecord(window.localStorage,requestedCampaignRun);
+ if(requested){campaignRun=requestedCampaignRun;campaignPrep=requested.prep??null;}
+}catch{/* standalone battle is still available without browser storage */}
 let openResultSession=null;
 function syncBattleResult(){
  const done=$('#resultHandoff'),payload=exportBattleResult(session);
  done.hidden=!payload;
+ const campaignReturn=$('#campaignReturn'),campaignStatus=$('#campaignReturnStatus');
+ campaignReturn.hidden=!(campaignRun&&payload);
+ if(campaignRun&&payload&&openResultSession!==session){
+  const returnTo='./campaign/?result='+encodeURIComponent(campaignRun);
+  campaignStatus.hidden=true;
+  $('#campaignSend').onclick=()=>{
+   try{
+    const fallen=session.state.squads.filter(q=>q.team==='red'&&!q.scout).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
+    const saved=campaignBridge.save(window.localStorage,campaignRun,{...payload,garrison:{fallen}});
+    if(saved)location.assign(returnTo);
+    else{campaignStatus.textContent='The campaign journal could not be saved. Try again, or export your battle result below.';campaignStatus.hidden=false;}
+   }catch{campaignStatus.textContent='Browser storage is unavailable. Export your battle result below.';campaignStatus.hidden=false;}
+  };
+ }
  if(!payload){openResultSession=null;$('#resultDetails').open=false;return;}
  if(openResultSession===session)return;
  openResultSession=session;
@@ -216,7 +237,7 @@ function paintProjectile(ar,angle,fire=false){
  const life=ar.life;
  if(!(life>0))return;
  const t=Math.max(0,Math.min(1,(ar.time-(1-drawFraction)*O.TICK)/life));
- const at=PX.flight(ar,t,fire?9:11,fire?4:7,fire?26:undefined);
+ const at=PX.flight(ar,t,fire?9:11,fire?4:7,fire?26:undefined,fire?0:4.6);
  const ok=p=>!ar.opp||!(V.sealed(s,{team:ar.opp.team==='blue'?'red':'blue'},p)||V.canopyHidden(s,{team:ar.opp.team==='blue'?'red':'blue'},p,cover()));
  if(!ok({...at,z:at.z>.5?1:0}))return;
  const toScreen=p=>{
@@ -225,7 +246,7 @@ function paintProjectile(ar,angle,fire=false){
   return view.toScreen(...v);
  };
  const head=toScreen(at);
- const next=PX.flight(ar,t<.98?t+.014:t-.014,fire?9:11,fire?4:7,fire?26:undefined),d=toScreen(next);
+ const next=PX.flight(ar,t<.98?t+.014:t-.014,fire?9:11,fire?4:7,fire?26:undefined,fire?0:4.6),d=toScreen(next);
  const tangent=t<.98?{x:2*head.x-d.x,y:2*head.y-d.y}:d;
  ctx.save();ctx.setTransform(density,0,0,density,0,0);
  PX.drawArrow(ctx,head,tangent,view.scale,fire);ctx.restore();
@@ -248,7 +269,7 @@ function paintArrowLandings(angle){
   ctx.stroke();ctx.restore();
  }
 }
-function reset(){duelFollow=null;duelReady=null;ramSelected=false;ramPick='';ramOptionsKey='';if($('#captainScroll').open)$('#captainScroll').close();captainRendered=null;rigSteps=new WeakMap();heroFocus=null;heroFollow=false;heroesRoster=null;willMarker=null;willPicking=false;willStatus='';willRosterKey='';fdSight.clear();fdDraft=[];fdAlt=null;fdPick=null;fdEdit=-1;fdGesture=null;fdNotice='';fdKey={};session=O.create({scenario});s=session.state;order('foundation',{action:'enable'});townFeedback='';defenseDispatch='';defenseKey=null;figures=window.StoneSoldiers.create();view.overview();group=[s.squads.find(a=>a.team===playerTeam())?.id].filter(Boolean);groups={};queueFormation=false;formFeedback='';armed=null;nodeDrag=null;faded=[];seen=new Map();note=null;drag=null;paused=false;speed=baseSpeed;layerSlots=layerDefaults();layerAngle=0;layerMessage='';mountedLayer=null;$('#cards').replaceChildren();openPanel(null);sync();}
+function reset(){closeLens();if(challengeUI.open)challengeUI.close();championsRendered=null;championsAnimation=null;duelFollow=null;duelReady=null;ramSelected=false;ramPick='';ramOptionsKey='';if($('#captainScroll').open)$('#captainScroll').close();captainRendered=null;rigSteps=new WeakMap();heroFocus=null;heroFollow=false;heroesRoster=null;willMarker=null;willPicking=false;willStatus='';willRosterKey='';fdSight.clear();fdDraft=[];fdAlt=null;fdPick=null;fdEdit=-1;fdGesture=null;fdNotice='';fdKey={};session=O.create({scenario});s=session.state;order('foundation',{action:'enable',...(campaignPrep?{campaignPrep}:{})});townFeedback='';defenseDispatch='';defenseKey=null;figures=window.StoneSoldiers.create();view.overview();group=[s.squads.find(a=>a.team===playerTeam())?.id].filter(Boolean);groups={};queueFormation=false;formFeedback='';armed=null;nodeDrag=null;faded=[];seen=new Map();note=null;drag=null;paused=false;speed=baseSpeed;layerSlots=layerDefaults();layerAngle=0;layerMessage='';mountedLayer=null;$('#cards').replaceChildren();openPanel(null);sync();}
 // Fits the canvas to the window and keeps the field clear of the bars.
 function layout(){
  vw=window.innerWidth;vh=window.innerHeight;density=Math.min(1.6,window.devicePixelRatio||1,Math.max(1,Math.sqrt(3_250_000/(vw*vh))));
@@ -387,7 +408,7 @@ $('#ramCrewChoice').onchange=e=>{ramPick=e.currentTarget.value;sync();};
 $('#ramLoadout').onclick=()=>{order('engine',{id:'ram'});sync();};
 $('#ramAssign').onclick=()=>{if(ramPick)order('ramCrew',{squad:ramPick});sync();};
 function shuffle(){order('start');openPanel(null);sync();}
-function pause(){if(s.mode==='battle'&&!$('#captainScroll').open){paused=!paused;sync();}}
+function pause(){if(s.mode==='battle'&&!$('#captainScroll').open&&!challengeLocked()){paused=!paused;sync();}}
 function choose(id,add=false){
  duelFollow=null;
  if(!mine().some(a=>a.id===id&&B.count(a)))return;
@@ -514,7 +535,7 @@ function syncDefense(){
  $('#defensePhase').textContent=(report?.phaseLabel||readable(report?.phase)||(defending?'Garrison muster':'Garrison watch'))+(report?.attackPhase?' · '+report.attackPhase:'');
  const remaining=report?.clock;
  $('#defenseClock').textContent=Number.isFinite(remaining)?clock(Math.max(0,Math.ceil(remaining)))+' to relief':typeof remaining==='string'?remaining:defending?'':'No time limit';
- $('#defenseBrief').textContent=defending?'A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.':'Watch the defenders’ pressure and cohesion as you push into Stonegate.';
+ $('#defenseBrief').textContent=defending?(s.campaignPreparation==='stores'?'Campaign stores: Court Bows start with 24 extra arrows; the ballista has 2 extra bolts. ':s.campaignPreparation==='rally'?'Campaign relief pact: hold for 62 seconds instead of 70. ':'')+'A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.':'Watch the defenders’ pressure and cohesion as you push into Riverbend.';
  const selected=sites.find(site=>(site.holder?.id??site.holder)===a?.id);
  const fallback=selected?(a.name+' holds '+selected.name+' · pressure '+defensePct(selected.pressure)+'.'):(defending?'Site orders use the current holder. Reinforce uses an eligible selected reserve or finds one.':'Garrison sites are shown for this assault.');
  $('#defenseDispatch').textContent=defenseDispatch||fallback;
@@ -606,22 +627,22 @@ $('#townLeave').onclick=()=>{const q=picked().find(q=>q.inBuilding);townFeedback
 let syncedLog,syncedSession;
 function sync(){
  if(!s)return;
- syncBattleResult();syncHeroes();syncBowOrders();syncCombatDock();
- const phase=s.mode==='deploy'?(defending?'Defense preparation · choose your posts':'Deployment · pick your engines and staging positions'):s.won?(defending?'Victory · Stonegate holds':'Victory · Stonegate is yours'):s.failed?(defending?'Defeat · Stonegate fell':'Defeat · the Ridge Watch has broken'):(defending?'Defense':'Assault')+(paused?' paused · ':' in progress · ')+clock(s.time);
+ syncBattleResult();syncHeroes();syncBowOrders();syncCombatDock();syncManeuvers();
+ const phase=championshipEnding()?(s.won?'Victory · the rival withdraws':'Defeat · your army withdraws')+ ' under the truce':s.mode==='deploy'?(defending?'Defense preparation · choose your posts':'Deployment · pick your engines and staging positions'):s.won?(defending?'Victory · Riverbend holds':'Victory · Riverbend is yours'):s.failed?(defending?'Defeat · Riverbend fell':'Defeat · the Ridge Watch has broken'):(defending?'Defense':'Assault')+(paused?' paused · ':' in progress · ')+clock(s.time);
  $('#phase').textContent=phase;$('#start').hidden=s.mode!=='deploy';$('#planFirst').hidden=s.mode!=='deploy';$('#planFirst').disabled=!defending&&O.cost(s)===0;$('#start').disabled=!defending&&cost()===0;
- $('#pause').disabled=s.mode!=='battle'||$('#captainScroll').open;$('#pause').textContent=paused?'Resume':'Pause';$('#pause').setAttribute('aria-pressed',String(paused));
+ $('#pause').disabled=s.mode!=='battle'||$('#captainScroll').open||challengeLocked();$('#pause').textContent=paused?'Resume':'Pause';$('#pause').setAttribute('aria-pressed',String(paused));
  $('#speed').textContent=CFG.time.speeds[speed]+'× speed';
  if($('#speedSelect').value!==String(CFG.time.speeds[speed]))$('#speedSelect').value=String(CFG.time.speeds[speed]);
  syncLayers();
  syncTown();
  fdSync();
- captainSync();
+ captainSync();championsSync();
  const a=q(),several=picked().length,state=a?(B.count(a)?B.label(s,a):'Destroyed'):'';
  $('#selection').textContent=a?(several>1?several+' squads · ':'')+a.name+' · '+state:'Select a friendly squad';
  $('#squadmeta').textContent=a?names[a.role]+' · '+B.count(a)+'/'+a.n+' · morale '+Math.round(a.morale)+' · '+formationName(a.formation)+(a.reformUntil>s.time?' · forming':'')+(a.layerTag?' · '+(layerNames[a.layerTag]||'Reserve committed'):'')+(a.will?' · '+a.will.activity:'')+(several>1&&picked().some(v=>v.formation!==a.formation)?' (mixed formations)':'')+(several>1?' · '+(independent?'independent pace':'group pace'):''):'';
  $('#drawHeroRoute').disabled=s.mode==='ended'||picked().length!==1;
  $('#drawHeroRoute').setAttribute('aria-pressed',String(fdPick==='draw'));
- $('#mapnote').textContent=fdPick==='draw'?'Draw on the map. Release to review your waypoints, then Submit plan. Esc cancels.':willPicking?'Tap a point for the standing order.':armed==='attackmove'?'Attack-move: click where to advance. Esc cancels.':armed==='guard'?'Guard: click a friendly squad or a spot. Esc cancels.':armed==='reinforce'?'Reinforce: click a friendly squad to form up behind it. Esc cancels.':armed==='layerPlace'?'Place the battle line on open ground. Esc cancels.':armed==='layerRelease'?'Click a front squad to release the reserve. Esc cancels.':note&&note.until>performance.now()?note.text:s.mode==='deploy'?(defending?'Open Defense to review your posts; Plan first starts paused.':'Click in the west field to deploy your selected squad.'):s.won?'Victory · reload or choose Restart to try another plan.':paused?'Paused. Plan your orders; they start when you resume.':a?a.name+' · '+state:'Select a friendly squad, then click its destination.';
+ $('#mapnote').textContent=fdPick==='draw'?'Draw on the map. Release to review your waypoints, then Submit plan. Esc cancels.':willPicking?'Tap a point for the standing order.':armed==='attackmove'?'Attack-move: click where to advance. Esc cancels.':armed==='guard'?'Guard: click a friendly squad or a spot. Esc cancels.':armed==='reinforce'?'Reinforce: click a friendly squad to form up behind it. Esc cancels.':armed==='layerPlace'?'Place the battle line on open ground. Esc cancels.':armed==='layerRelease'?'Click a front squad to release the reserve. Esc cancels.':note&&note.until>performance.now()?note.text:s.mode==='deploy'?(defending?'Open Defense to review your posts; Plan first starts paused.':'Click in the west field to deploy your selected squad.'):championshipEnding()?'Truce honored · choose Restart to try another plan.':s.won?'Victory · reload or choose Restart to try another plan.':paused?'Paused. Plan your orders; they start when you resume.':a?a.name+' · '+state:'Select a friendly squad, then click its destination.';
  $('#budget').textContent=s.mode==='deploy'?(budget-cost())+' / '+budget+' points left. Click an engine to add or remove it.':'Select a squad, then click an engine to crew or cross.';
  for(const c of s.craft){const el=$('#craft-'+c.id);if(!el)continue;
   el.setAttribute('aria-pressed',String(c.enabled));el.hidden=s.mode!=='deploy'&&!c.enabled;
@@ -657,7 +678,17 @@ function sync(){
  syncDefense();
  const opening=s.gates.outer<=0||s.craft.some(c=>C.routeReady(c));
  $('#goal1').classList.toggle('hot',!opening);$('#goal2').classList.toggle('hot',opening&&s.gatehouse<1);$('#goal3').classList.toggle('hot',s.gatehouse>=1||s.gates.inner<=0);
- $('#objective').textContent=s.won?(defending?'Relief arrived. Stonegate is secure.':'You held the keep. Stonegate is yours.'):s.failed?(defending?'The attackers took the keep or broke your garrison.':'Your force broke. Try a different deployment.'):'Outer gate '+Math.round(s.gates.outer)+' HP · Inner gate '+Math.round(s.gates.inner)+' HP · Gatehouse '+Math.floor(s.gatehouse*100)+'% · Keep '+Math.floor(s.keep*100)+'%';
+ const ram=ramObject(), breach=s.gates.outer<=0;
+ const next=s.mode==='ended'?'':
+  defending?(s.gatehouse>=1?'The market has fallen. Hold the keep until relief.':'Hold until relief. Open Defense to reinforce a post or order a fallback. A breach alone does not lose the battle.'):
+  s.gatehouse>=1?'Take the keep. Send foot through Infantry Stairs or use River Road for mounted troops.':
+  opening?'Send a squad through the opening to secure Market Square. Holding it opens the inner approaches.':
+  s.mode==='deploy'?'Choose engines in Siege, then Begin assault or Plan first.':
+  ram?.enabled&&ram.hp>0&&!breach?'Open Ram, pick an eligible infantry crew, then choose Crew & Advance.':
+  'Select infantry and target a ladder or siege tower crossing to get inside.';
+ $('#siegeNext').hidden=!next;
+ if($('#siegeNext').textContent!==next)$('#siegeNext').textContent=next;
+ $('#objective').textContent=championshipEnding()?'The battle ended by agreement after the Champion’s Challenge.':s.won?(defending?'Relief arrived. Riverbend is secure.':'You held the keep. Riverbend is yours.'):s.failed?(defending?'The attackers took the keep or broke your garrison.':'Your force broke. Try a different deployment.'):'Outer gate '+Math.round(s.gates.outer)+' HP · Inner gate '+Math.round(s.gates.inner)+' HP · Gatehouse '+Math.floor(s.gatehouse*100)+'% · Keep '+Math.floor(s.keep*100)+'%';
  if(syncedLog!==s.log[0]||syncedSession!==session){syncedLog=s.log[0];syncedSession=session;
  const log=s.log.map(v=>{const li=document.createElement('li'), t=document.createElement('time');t.textContent=clock(v.time);li.append(t,document.createTextNode(v.msg));return li;});
  if(log.length)$('#log').replaceChildren(...log);else $('#log').innerHTML='<li>Awaiting deployment.</li>';
@@ -870,7 +901,7 @@ function syncHeroes(){
   $('#heroStatus').textContent=u.hp<=0?'Fallen':royal?.cooldown>0?'Royal Rally in '+Math.ceil(royal.cooldown)+'s':(royal?.candidates??0)+' nearby squads can rally.';
   return;
  }
- $('#heroProfile').textContent=h.emblem+' '+h.name+' of House '+h.family+' · '+h.trait+' · '+q.name+'. '+h.signature+': '+h.description;
+ $('#heroProfile').textContent=h.emblem+' '+h.name+' of House '+h.family+' · '+h.trait+' · '+q.name+'. '+h.signature+': '+h.description+(u.longSword?' · Two-handed longsword. More reach, no shield.':'');
  $('#heroStatus').textContent=u.hp<=0?'Fallen':u.heroEvent?u.heroEvent.text:'Signature ready · '+Math.ceil(u.hp)+' HP';
 }
 function drawHeroes(ranks){
@@ -942,8 +973,8 @@ function syncCombatDock(){
  if(duelReady){
   const {u,v,outcome,exchange}=duelReady;
   $('#duelRead').textContent=(u.name||'Champion')+' vs '+(v.name||'rival')+' · '+(outcome||exchange);
-  $('#duelView').textContent=duelFollow?'Stop watching':'Watch duel';
-  $('#duelView').setAttribute('aria-pressed',String(!!duelFollow));
+  $('#duelView').textContent=duelReady.named?(lensDuel?'Skip close-up':'Watch close-up'):duelFollow?'Stop watching':'Watch duel';
+  $('#duelView').setAttribute('aria-pressed',String(!!(duelFollow||lensDuel)));
  }
 }
 $('#combatChoices').onclick=e=>{
@@ -955,8 +986,180 @@ $('#combatChoices').onclick=e=>{
 };
 $('#duelView').onclick=()=>{
  const d=readDuel();if(!d)return;
+ if(d.named){if(lensDuel)closeLens();else showLens(d);sync();return;}
  if(duelFollow){duelFollow=null;sync();return;}
  heroFollow=false;duelFollow=d.id;view.setMode('battle');view.focus((d.u.x+d.v.x)/2,(d.u.y+d.v.y)/2);sync();
+};
+/* Optional close-up. It is only a second rendering of the confirmed field clash. */
+const CHAMP=window.RiverChampions;
+const challengeUI=document.createElement('dialog'),duelLens=document.createElement('aside'),practiceUI=document.createElement('dialog');
+challengeUI.id='championsScroll';challengeUI.setAttribute('aria-labelledby','championsHeading');
+challengeUI.innerHTML=`<div class="dispatch-kicker">RIVERBEND · PARLEY · BATTLE PAUSED</div>
+ <h2 id="championsHeading" tabindex="-1">Champion’s Challenge</h2>
+ <p id="championsLetter"></p>
+ <div id="championsTerms"><label for="championsPick">Send your champion</label><select id="championsPick"></select>
+ <div class="challenge-stake"><strong>Terms offered: withdrawal</strong><p>First to three clean touches wins. The losing army withdraws and the battle ends immediately. Positions and objectives stay as they are. No battlefield wounds are dealt in the bout.</p><button id="championsAccept" type="button">Accept · Fight for Riverbend</button></div>
+ <div class="challenge-stake"><strong>Counteroffer: honor only</strong><p>The rival agrees to fight for morale instead. The losing army drops 12 morale; the siege resumes on the same tick.</p><button id="championsCounter" type="button">Counter · Fight for morale</button></div>
+ <button id="championsDecline" type="button">Decline · Resume siege</button></div>
+ <section id="championsBout" hidden><canvas id="championsStage" width="544" height="246" aria-label="Champion bout preview"></canvas>
+ <p id="championsScore" role="status"></p><button id="championsFinish" type="button">Skip to result</button></section>
+ <p id="championsError" role="alert" hidden></p>`;
+duelLens.id='championsLens';duelLens.hidden=true;duelLens.setAttribute('aria-label','Live champion duel close-up');
+duelLens.innerHTML=`<div><strong id="championsLensTitle"></strong><button id="championsSkip" type="button">Skip close-up</button></div>
+ <canvas id="championsLiveStage" width="360" height="142" aria-hidden="true"></canvas><p id="championsLensRead"></p>`;
+practiceUI.id='championsPractice';practiceUI.setAttribute('aria-labelledby','practiceHeading');
+practiceUI.innerHTML='<div class="dispatch-kicker">GATE WARD · SPARRING YARD</div><h2 id="practiceHeading">First to three</h2><p>Edwin and Mara. A staged practice match. No effect on the campaign or battle.</p><canvas id="championsPracticeStage" width="544" height="246" aria-label="Edwin and Mara practice duel"></canvas><p id="practiceRead" role="status"></p><button type="button" id="practiceReplay">Replay</button> <button type="button" id="practiceClose">Close</button>';
+const championStyles=document.createElement('style');
+championStyles.textContent=`
+ :is(#championsScroll,#championsPractice){width:min(34rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:1.2rem;background:#291f16;color:#f9e5b5;border:1px solid #bb8951;border-radius:10px;box-shadow:0 12px 55px #080804b8}
+ :is(#championsScroll,#championsPractice)::backdrop{background:#090706a8} :is(#championsScroll,#championsPractice) h2{font:1.65rem Georgia,serif;margin:.45rem 0}
+ :is(#championsScroll,#championsPractice) p{margin:.45rem 0;line-height:1.4} #championsScroll select{display:block;width:100%;margin:.4rem 0;background:#181812;color:#f9e5b5;padding:.55rem}
+ #championsScroll button{min-height:40px;color:#ffe6b0} #championsScroll .challenge-stake{background:#422e1c;border:1px solid #81603a;border-radius:7px;padding:.6rem;margin:.7rem 0}
+ #championsStage,#championsLiveStage,#championsPracticeStage{display:block;width:100%;height:auto;border-radius:5px;background:#26271c}
+ #championsLens{position:fixed;top:clamp(4rem,13vh,9rem);right:.65rem;z-index:21;width:min(21rem,calc(100vw - 1.3rem));padding:.55rem;box-sizing:border-box;color:#f5dfae;background:#181811ef;border:1px solid #ae8a4b;border-radius:9px;box-shadow:0 6px 28px #0e110fa8;pointer-events:none}
+ #championsLens>div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin-bottom:.35rem}
+ #championsLens strong{font:600 1rem Georgia,serif} #championsLens button{pointer-events:auto;min-height:34px;color:#f5dfae} #championsLens p{margin:.3rem 0 0}
+ @media(max-width:600px){#championsLens{right:.45rem;top:5.8rem;width:min(16rem,calc(100vw - .9rem));}:is(#championsScroll,#championsPractice){padding:.8rem}}
+`;
+document.head.append(championStyles);document.body.append(challengeUI,duelLens,practiceUI);
+let championsRendered=null,championsAnimation=null,lensDuel=null,lensSince=0;
+const prefersQuiet=matchMedia('(prefers-reduced-motion: reduce)');
+let practiceStart=0,practiceDuel=null,priorPause=false;
+$('#duelPractice').onclick=()=>{
+ if(challengeLocked()||practiceUI.open)return;
+ priorPause=paused;paused=true;closeLens();
+ practiceDuel=window.ShortKingsDuel.practice();practiceStart=performance.now();
+ practiceUI.showModal();sync();
+};
+$('#practiceReplay').onclick=()=>{practiceStart=performance.now();};
+$('#practiceClose').onclick=()=>practiceUI.close();
+practiceUI.addEventListener('close',()=>{
+ practiceDuel=null;paused=priorPause;last=performance.now();sync();
+});
+function paintPractice(now){
+ if(!practiceUI.open||!practiceDuel)return;
+ const a=arena($('#championsPracticeStage'),'SPARRING · NO BATTLE STAKES');
+ const d=window.ShortKingsDuel.render(a,practiceDuel,(now-practiceStart)/1000,prefersQuiet.matches);
+ if(!d.shown&&!d.failed)practiceStart=now;
+ const text=d.failed?'Could not load the practice figures.':d.shown?d.done?d.line:d.score.join('–')+' · '+d.line:'Loading the Short Kings…';
+ if($('#practiceRead').textContent!==text)$('#practiceRead').textContent=text;
+}
+function championshipEnding(){return /^champions (won|lost)$/.test(s.outcome||'');}
+const challengeLocked=()=>CHAMP?.pending(s)===true;
+function closeLens(){lensDuel=null;duelLens.hidden=true;$('#duelView').setAttribute('aria-pressed','false');}
+$('#championsSkip').onclick=closeLens;
+function showLens(d){
+ duelFollow=null;heroFollow=false;lensDuel=d.id;lensSince=performance.now();
+ $('#championsLensTitle').textContent=d.u.name+' vs '+d.v.name;duelLens.hidden=false;
+}
+function arena(el,title){
+ const c=el.getContext('2d'),w=el.width,h=el.height,light=c.createLinearGradient(0,0,0,h);
+ light.addColorStop(0,'#1f2b28');light.addColorStop(.65,'#3b3827');light.addColorStop(1,'#27281d');
+ c.fillStyle=light;c.fillRect(0,0,w,h);
+ c.strokeStyle='#9a835340';c.beginPath();c.ellipse(w*.5,h*.72,w*.42,h*.17,0,0,2*Math.PI);c.stroke();
+ c.fillStyle='#d9be84';c.font='10px system-ui';c.fillText(title,10,15);
+ return {c,w,h};
+}
+function paintLive(now){
+ if(!lensDuel)return;
+ const d=readDuel();
+ if(!d?.named||d.id!==lensDuel||now-lensSince>8500||challengeLocked()){closeLens();return;}
+ const {c,w,h}=arena($('#championsLiveStage'),'LIVE · FIELD ORDERS CONTINUE');
+ const ready=RIG.loaded(),camera={heading:view.heading,slope:view.slope,skew:view.skew,projectVector:view.projectVector,billboard:[1,0,0,1,0,0]};
+ const mid={x:(d.u.x+d.v.x)/2,y:(d.u.y+d.v.y)/2};
+ const ranks=[{a:d.q,u:d.u},{a:d.opp,u:d.v}].map(({a,u})=>{
+  const r=rigSteps.get(u),m=PX.sample(u,r,drawFraction);
+  return {a,u,r,m,p:view.projectVector(m.x-mid.x,m.y-mid.y)};
+ }).sort((a,b)=>a.p.y-b.p.y);
+ c.save();c.translate(w/2,h*.74);c.scale(4,4);
+ ranks.forEach(({a,u,r,m,p})=>RIG.draw(c,a,u,p.x,p.y,s.time,m.speed,m.gait,camera,s,{angle:m.angle,heading:r?.heading}));
+ c.restore();
+ const score=d.outcome||d.exchange;
+ const text=ready?score+' · '+d.u.name+' '+Math.ceil(d.u.hp)+' HP · '+d.v.name+' '+Math.ceil(d.v.hp)+' HP':'Loading Short Kings…';
+ if($('#championsLensRead').textContent!==text)$('#championsLensRead').textContent=text;
+}
+function championsReply(choice){
+ const champion=$('#championsPick').value;
+ if(!order('foundation',{action:'championsReply',choice,champion})){
+  const error=$('#championsError');error.textContent='That reply is no longer available.';error.hidden=false;return;
+ }
+ if(!challengeLocked()){
+  challengeUI.close();paused=false;last=performance.now();session.owed=0;
+  if(s.champions?.terms==='morale'){
+   const a=s.champions.won?s.champions.bout.ours:s.champions.bout.rival;
+   note={text:a.name+' wins the challenge. The losing army loses 12 morale.',until:performance.now()+7000};
+  }
+ }
+ sync();
+}
+$('#championsAccept').onclick=()=>championsReply('accept');
+$('#championsCounter').onclick=()=>championsReply('counter');
+$('#championsDecline').onclick=()=>championsReply('decline');
+$('#championsFinish').onclick=()=>championsReply('finish');
+challengeUI.addEventListener('cancel',e=>e.preventDefault());
+function championsSync(){
+ const c=s.champions;
+ if(!challengeLocked()){
+  if(challengeUI.open)challengeUI.close();
+  championsRendered=null;championsAnimation=null;return;
+ }
+ paused=true;
+ if($('#captainScroll').open)return;
+ if(championsRendered===c.stage&&challengeUI.open)return;
+ championsRendered=c.stage;closeLens();duelFollow=null;
+ $('#championsError').hidden=true;
+ const bout=c.stage==='bout';
+ $('#championsTerms').hidden=bout;$('#championsBout').hidden=!bout;
+ $('#championsHeading').textContent=bout?'Trial of Champions':'Champion’s Challenge';
+ $('#championsLetter').textContent=bout?
+  c.bout.ours.name+' faces '+c.rival.name+'. '+(c.terms==='withdraw'?'The losing army withdraws.':'The losing army loses 12 morale.'):
+  'The rival commander sends '+c.rival.name+' under a flag of truce. The siege has stalled. Will you answer with a champion of your own?';
+ if(bout){
+  championsAnimation={start:performance.now()};
+  $('#championsScore').textContent='0–0 · First to three clean touches';$('#championsFinish').textContent='Skip to result';
+ }else $('#championsPick').replaceChildren(...c.candidates.map(a=>new Option(a.name+' · '+Math.ceil(a.hp)+' HP · '+(a.longSword?'Longsword':'Sword and shield'),a.id)));
+ if(!challengeUI.open)challengeUI.showModal();
+ $('#championsHeading').focus({preventScroll:true});
+}
+function paintBout(now){
+ const anim=championsAnimation,c=s.champions;
+ if(!anim||c?.stage!=='bout'||!challengeUI.open)return;
+ const pen=arena($('#championsStage'),'TRUCE BOUT · FIRST TO THREE');
+ const result=window.ShortKingsDuel.render(pen,c.bout,(now-anim.start)/1000,prefersQuiet.matches);
+ if(!result.shown&&!result.failed)anim.start=now;
+ const line=result.shown||result.failed?result.done?result.line:result.score.join('–')+' · '+result.line:'Loading the Short Kings…';
+ if($('#championsScore').textContent!==line)$('#championsScore').textContent=line;
+ if(result.done)$('#championsFinish').textContent=c.terms==='withdraw'?'Honor the terms':'Resume siege';
+}
+
+let manFlash=null;
+function syncManeuvers(){
+ if(shown()!=='maneuvers')return;
+ const Man=window.RiverManeuvers,eligible=mine().filter(q=>Man.usable(q,playerTeam())),pending=s.nativeDispatches?.findLast(o=>!o.delivered&&o.order.type==='maneuver');
+ const active=Man.current(s),running=active&&!['Ended','Complete'].includes(active.phase);
+ const fillChoices=(selector,values,fallback='')=>{
+  const el=$(selector),key=JSON.stringify(values.map(q=>q.id));
+  if(el.dataset.key!==key){
+   const prior=el.value;el.dataset.key=key;el.replaceChildren(new Option('Choose…',''),...values.map(q=>new Option(q.name,q.id)));
+   el.value=values.some(q=>q.id===prior)?prior:values.some(q=>q.id===fallback)?fallback:'';
+  }
+ };
+ fillChoices('#manFront',eligible.filter(q=>['swords','spears'].includes(q.role)),picked()[0]?.id);
+ fillChoices('#manSupport',eligible.filter(q=>q.role!=='archers'&&q.id!==$('#manFront').value),picked()[1]?.id);
+ fillChoices('#manTarget',s.squads.filter(q=>q.team!==playerTeam()&&!q.z&&B.count(q)&&fieldFigure(q)&&B.canObserve(s,playerTeam(),q.x,q.y,q)));
+ for(const b of document.querySelectorAll('[data-maneuver]'))b.disabled=s.mode!=='battle'||!!pending||
+  (b.dataset.maneuver==='cancel'?!running:running||!$('#manFront').value||!$('#manSupport').value||b.dataset.maneuver==='flank'&&!$('#manTarget').value);
+ $('#manStatus').textContent=pending?'Maneuver order in transit.':manFlash&&manFlash.until>performance.now()?manFlash.text:
+  active?Man.names[active.kind]+' · '+active.phase+' · '+active.note:
+  s.mode==='deploy'?'Begin or choose Plan first. Then give two squads a coordinated order.':'Pick a front squad and wing or reserve. Flanking also needs a visible target.';
+}
+$('#manFront').onchange=sync;
+$('#manSupport').onchange=sync;
+$('#manTarget').onchange=sync;
+for(const b of document.querySelectorAll('[data-maneuver]'))b.onclick=()=>{
+ const ok=order('maneuver',{kind:b.dataset.maneuver,front:$('#manFront').value,support:$('#manSupport').value,target:$('#manTarget').value,side:Number($('#manSide').value)});
+ manFlash=ok?null:{until:performance.now()+3800,text:'Could not start that maneuver. Check the two squads and try a different side or route.'};
+ sync();
 };
 function drawClashMarker(parties){
  const a=picked()[0],m=a&&B.clash?.(s,a),b=m&&s.squads.find(v=>v.id===m.opponent);
@@ -1040,6 +1243,9 @@ function render(){
   badge(...M.gateArt.outer.label,s.gates.outer?'OUTER GATE · '+Math.ceil(s.gates.outer):'OUTER GATE · OPEN');
   badge(...M.gateArt.inner.label,s.gates.inner?'INNER GATE · '+Math.ceil(s.gates.inner):'INNER GATE · OPEN');
  }
+ if(shown()==='maneuvers'){const task=window.RiverManeuvers.current(s);if(task?.goal&&!['Ended','Complete'].includes(task.phase)){
+   circle(task.goal.x,task.goal.y,11,'#f4d593','#f7d78b32',1.3);badge(task.goal.x,task.goal.y-13,'WING POST');
+  }}
  const routes=s.craft.filter(c=>c.enabled&&C.routeReady(c)&&c.id!=='ram');
  for(const c of routes)circle(c.siteX,c.siteY,19,'#dfc18c9c',null,1.25);
  if(!angle)for(const c of s.craft.filter(c=>c.enabled))drawCraft(c);
@@ -1106,7 +1312,7 @@ function render(){
  if(view.z>1)overviewInset();
  if(s.mode==='ended'){
   ctx.translate(vw/2-550,vh/2-330);
-  fill(315,252,470,156,'#131b19ed');ctx.strokeStyle='#dab574';ctx.strokeRect(315.5,252.5,469,155);ctx.textAlign='center';ctx.fillStyle='#eeddb5';ctx.font='46px Georgia';ctx.fillText(s.won?(defending?'Riverbend holds':'Riverbend falls'):(defending?'Riverbend falls':'The line breaks'),550,329);ctx.font='16px system-ui';ctx.fillText(s.won?(defending?'Victory · the garrison held until relief':'Victory · the Ridge Watch holds the keep'):'Defeat · reorganize and try a different approach',550,362);
+  fill(315,252,470,156,'#131b19ed');ctx.strokeStyle='#dab574';ctx.strokeRect(315.5,252.5,469,155);ctx.textAlign='center';ctx.fillStyle='#eeddb5';ctx.font='46px Georgia';ctx.fillText(championshipEnding()?(s.won?'Their line withdraws':'Your line withdraws'):s.won?(defending?'Riverbend holds':'Riverbend falls'):(defending?'Riverbend falls':'The line breaks'),550,329);ctx.font='16px system-ui';ctx.fillText(championshipEnding()?'Champion’s Challenge · the truce is honored':s.won?(defending?'Victory · the garrison held until relief':'Victory · the Ridge Watch holds the keep'):'Defeat · reorganize and try a different approach',550,362);
  }
 }
 // The squad at a map point: its standard first, then its ground.
@@ -1268,7 +1474,7 @@ $('#viewLeft').onclick=()=>rotateView(-1);
 $('#viewRight').onclick=()=>rotateView(1);
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||/^(input|textarea|select)$/i.test(e.target.tagName))return;
- if($('#captainScroll').open)return;
+ if($('#captainScroll').open||challengeUI.open)return;
  if(e.key==='['||e.key===']'){e.preventDefault();rotateView(e.key==='['?-1:1);}
 });
 $('#start').onclick=shuffle;$('#pause').onclick=pause;$('#speed').onclick=cycleSpeed;$('#reset').onclick=reset;
@@ -1354,7 +1560,7 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.target.matches?.('select,input,textarea')&&e.key!=='Escape')return;
  // Tab sets the speed, except while someone is moving between controls with the keyboard.
- if($('#captainScroll').open)return;
+ if($('#captainScroll').open||challengeUI.open)return;
  if(e.key==='Tab'){if(!e.shiftKey&&!document.activeElement?.matches(':focus-visible')){e.preventDefault();cycleSpeed();}return;}
  const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
  if(arrow&&view.z>1){e.preventDefault();view.panScreen(arrow[0]*47,arrow[1]*41);return;}
@@ -1376,7 +1582,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteOrder();}
  if(e.key==='?'){togglePanel('help');sync();}
  // Esc backs out one step: an armed order, then a panel, then the selection.
- if(e.key==='Escape'){if(duelFollow){duelFollow=null;}else if(fdPick){fdPick=null;fdGesture=null;fdNotice='Drawing stopped.';openPanel('foundation');}else if(armed){armed=null;note=null;layerMessage='';}else if(shown())openPanel(null);else group=[];sync();}
+ if(e.key==='Escape'){if(lensDuel){closeLens();}else if(duelFollow){duelFollow=null;}else if(fdPick){fdPick=null;fdGesture=null;fdNotice='Drawing stopped.';openPanel('foundation');}else if(armed){armed=null;note=null;layerMessage='';}else if(shown())openPanel(null);else group=[];sync();}
 });
 window.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='w'){wHeld=false;setCursor();}});
 window.addEventListener('blur',()=>{wHeld=false;});
@@ -1451,6 +1657,8 @@ function fdSync(){
  $('#fdAcademyStatus').textContent=ac?.takeaway||ac?.debrief?.text||ac?.debrief?.summary||ac?.prompt||'Practice a fork: predict the rival reserve’s reply and test two credible threats.';
  $('#fdReplay').hidden=d.mode!=='academy';$('#fdVariant').hidden=d.mode!=='academy';
  fdList('fdPredictions',ac?.anchor&&!ac.prediction?(ac.routes||[]):[],p=>fdButton('Predict reply at '+p.label,()=>fdAction('academyNote',{routeId:p.id})));
+ const wallStatus=$('#fdWallStatus');
+ if(wallStatus){wallStatus.hidden=!Number.isFinite(v.wall?.occupied);wallStatus.textContent=wallStatus.hidden?'':'Outer wall walk: '+v.wall.occupied+' / '+v.wall.capacity+(v.wall.partial?' known occupied':' occupied');}
  fdList('fdCrossings',(v.crossings||[]).map(c=>({...c,name:s.squads.find(q=>q.id===c.squad)?.name})),c=>fdText((c.name||c.squad)+' · '+c.crossed+' across, '+c.queued+' waiting'+(c.contested?' · landing contested':'')));
  $('#fdBallistaStatus').textContent=v.ballista?((v.ballista.label||'Ballista')+' · '+v.ballista.ammo+' bolts'+(v.ballista.reloading?' · reloading':'')):'';
  $('#fdGroundStatus').textContent=gText(v.ground);
@@ -1602,10 +1810,10 @@ window.stoneFlags=()=>flags.map(f=>({...f}));
 window.stoneSelection=()=>[...group];
 window.stoneLayers=()=>({slots:{...layerSlots},facing:layerAngle*Math.PI/4,mounted:mountedLayer&&{...mountedLayer},speed:CFG.time.speeds[speed]});
 window.stoneWaypoints=()=>waypoints().map(m=>({squad:m.squad,index:m.index,x:m.point[0],y:m.point[1],movable:m.movable}));
-function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state);});if(window.RiverCaptain.pending(s)){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
+function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state)&&!CHAMP?.pending(state);});if(window.RiverCaptain.pending(s)||challengeLocked()){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
  const d=readDuel();
  if(d?.id===duelFollow)view.centre((d.u.x+d.v.x)/2,(d.u.y+d.v.y)/2);
  else duelFollow=null;
- }else if(heroFollow&&heroFocus?.u.hp>0&&!fdPick&&!pan&&!aim&&!drag&&!slide)view.centre(heroFocus.u.x,heroFocus.u.y);render();if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
+ }else if(heroFollow&&heroFocus?.u.hp>0&&!fdPick&&!pan&&!aim&&!drag&&!slide)view.centre(heroFocus.u.x,heroFocus.u.y);render();paintLive(now);paintBout(now);paintPractice(now);if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 })();

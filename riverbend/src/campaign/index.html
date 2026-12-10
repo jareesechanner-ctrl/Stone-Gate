@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Lead your company from Gate Ward to the frontier of the Riverbend realm.">
+  <title>The Captain for Hire · Riverbend Campaign</title>
+  <link rel="stylesheet" href="campaign.css">
+  <link rel="stylesheet" href="dialogue-stage.css">
+  <script defer src="millbrook.js"></script>
+  <script defer src="camp/company.js"></script>
+  <script defer src="campaign-state.js"></script>
+  <script defer src="millbrook-ui.js"></script>
+  <script defer src="campaign.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brandmark" aria-hidden="true">♜</span><span>Houses of Riverbend <small>Campaign · Chapter I</small></span></div>
+    <nav aria-label="Campaign links"><button type="button" id="openSceneLog" class="quiet" hidden>Log</button> <button type="button" id="openRealmMap" class="quiet" hidden>Realm map</button> <a class="return" id="campLink" href="./camp/?chapter=one" hidden>Company camp</a> <a class="return" href="../">Standalone siege</a></nav>
+  </header>
+  <main class="layout">
+    <section class="intro">
+      <div><p class="eyebrow">A captain’s campaign</p><h1>The Captain for Hire</h1><p class="lead">Take contracts, lead your company, and live with what you promised.</p></div>
+      <dl class="stats">
+        <div><dt>Silver</dt><dd id="silver">12</dd></div><div><dt>Supply</dt><dd id="supply">3</dd></div><div><dt>Renown</dt><dd id="renown">0</dd></div>
+      </dl>
+    </section>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section class="interview dialogue-stage stage-chamber" id="opening" aria-labelledby="openingTitle" hidden>
+      <div class="stage-layout">
+        <header class="stage-heading"><p class="eyebrow" id="openingSetting">Gate Ward · Before the interview</p><h2 id="openingTitle">A Road Home</h2></header>
+        <div class="portrait-rail">
+          <figure class="stage-portrait"><img id="openingPortrait" src="succession/portraits/iona.webp" alt="" width="340" height="340"><figcaption><span class="portrait-identity"><small id="openingRole">House Reedmark</small><strong id="openingPortraitName">Lady Iona of Reedmark</strong></span><span id="openingBeat" class="beat-pill"></span></figcaption></figure>
+          <ol class="scene-rail" aria-label="Opening scenes"><li id="railRoad">A Road Home</li><li id="railIona">Iona’s Interview</li></ol>
+        </div>
+        <div class="stage-line"><ol id="openingTranscript" class="interview-talk" aria-label="Conversation"></ol></div>
+        <div class="stage-replies">
+          <p id="openingPrompt" class="stage-replies-label">Rowan’s reply</p>
+          <div id="openingChoices" class="interview-choices" role="group" aria-label="Choose Rowan’s reply"></div>
+          <p id="openingTerms" class="interview-terms"></p>
+
+        </div>
+        <div class="stage-extra">
+
+          <details class="interview-model" id="openingModel"><summary>Think it through</summary><p>What does Iona need to see before trusting you with the road? An advance buys supplies or time. A public promise earns trust but does not buy either.</p></details>
+        </div>
+      </div>
+    </section>
+    <div id="warTable" class="war-table" hidden>
+      <p class="chapter-purpose" id="chapterPurpose" hidden><strong>Chapter goal</strong> <span id="chapterPurposeText"></span></p>
+      <button type="button" class="quiet opening-replay" id="replayOpening">Replay opening scene</button>
+      <section class="chart-panel" aria-labelledby="mapTitle">
+        <header class="section-head"><div><p class="eyebrow">War table</p><h2 id="mapTitle">The Riverbend Realm</h2></div><p id="arc" class="chapter-count"></p></header>
+        <figure class="chart">
+          <div class="illustration">
+            <img src="assets/realm.webp" alt="Illustrated realm map with a snowy northern pass, central forest and Riverbend, Millbrook’s river, and the eastern sandstone canyon.">
+            <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="mapPins" class="pins"></div>
+          </div>
+          <figcaption class="legend"><span><i class="available"></i> Available</span><span><i class="resolved"></i> Visited</span><span><i class="locked"></i> Locked</span><span><i class="future"></i> Future chapter</span></figcaption>
+        </figure>
+        <section class="route-board" aria-labelledby="routeTitle">
+          <h3 id="routeTitle">Campaign locations</h3>
+          <div id="locationList" class="places"></div>
+        </section>
+      </section>
+      <aside aria-labelledby="briefTitle" class="brief" id="brief">
+        <button id="showCampaignMap" class="quiet" type="button" hidden>Back to realm map</button>
+        <span id="terrain" class="chip"></span>
+        <h2 id="briefTitle" tabindex="-1"></h2>
+        <p id="briefText" class="brief-copy"></p>
+        <div id="followUp"></div>
+        <section class="audience" id="audience" aria-labelledby="audienceName" hidden>
+          <div class="audience-head"><span id="audienceMark" class="audience-mark" aria-hidden="true"></span><img id="audienceFace" class="audience-face" src="succession/portraits/mara.webp" alt="" width="90" height="90" hidden><div><p id="audienceSeat" class="eyebrow"></p><h3 id="audienceName"></h3></div></div>
+          <p class="audience-context" id="audienceContext"></p>
+          <blockquote id="audienceQuote"></blockquote>
+          <div class="branch-options" id="branchOptions" role="group" aria-label="Your reply"></div>
+          <details class="model"><summary id="modelName"></summary><p id="modelLesson"></p>
+            <label for="forecast">What do you expect to matter most?</label><select id="forecast"><option value="">No forecast</option></select>
+          </details>
+        </section>
+        <details id="prepPanel" hidden><summary>Optional: company posture</summary>
+        <fieldset id="prep">
+          <legend>Before the march</legend>
+          <label><input type="radio" name="plan" value="scout"><span><b>Scout ahead</b><small>Cautious posture · free</small></span></label>
+          <label><input type="radio" name="plan" value="supply"><span><b>Issue extra rations</b><small>Aggressive posture · 1 supply</small></span></label>
+          <p id="prepHelp" class="muted"></p>
+        </fieldset>
+        </details>
+        <section id="millbrookContract" class="contract-dialogue" aria-label="Millbrook contract" hidden></section>
+        <div id="actionGroup" class="actions"></div>
+      </aside>
+    </div>
+    <section class="journal" id="campaignJournal" aria-labelledby="journalTitle" hidden>
+      <header class="section-head"><div><p class="eyebrow">Company record</p><h2 id="journalTitle">Dispatch ledger</h2></div><button id="reset" class="quiet" type="button">Restart chapter</button></header>
+      <ol id="records"></ol>
+    </section>
+    <footer class="credits">Campaign map and field references: supplied Stitch artwork. Progress saves in this browser. The standalone siege is unchanged. <a href="./reference/">View the supplied reference plates</a>.</footer>
+  </main>
+  <dialog id="sceneLog" class="story-drawer" aria-labelledby="sceneLogTitle">
+    <h2 id="sceneLogTitle">Dialogue log</h2><ol id="openingHistory" class="interview-talk"></ol>
+    <form method="dialog"><button class="quiet" autofocus>Close log</button></form>
+  </dialog>
+  <dialog id="sceneMap" class="story-drawer story-map" aria-labelledby="sceneMapTitle">
+    <h2 id="sceneMapTitle">The Riverbend Realm</h2><img src="assets/realm.webp" alt="Riverbend’s realm, from the northern passes to the eastern canyon.">
+    <p>Map preview. Your conversation and choices remain where you left them.</p>
+    <form method="dialog"><button class="quiet" autofocus>Close map</button></form>
+  </dialog>
+  <dialog id="resetConfirm" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">Restart Chapter I?</h2>
+    <p>This clears the campaign’s saved progress on this browser. Your standalone siege is unaffected.</p>
+    <form method="dialog"><button class="quiet" value="cancel" autofocus>Keep playing</button><button class="action-primary" value="restart">Restart chapter</button></form>
+  </dialog>
+  <dialog id="withdrawConfirm" aria-labelledby="withdrawTitle">
+    <h2 id="withdrawTitle">Withdraw this expedition?</h2>
+    <p>Cancel the unfinished sortie and choose a route again. The audience and posture costs are reversed, and any advance or renown you received for that expedition is returned.</p>
+    <form method="dialog"><button class="quiet" value="cancel" autofocus>Keep the expedition</button><button class="action-primary" value="withdraw">Withdraw expedition</button></form>
+  </dialog>
+  <noscript><p class="notice">Enable JavaScript to track and launch your campaign.</p></noscript>
+</body>
+</html>

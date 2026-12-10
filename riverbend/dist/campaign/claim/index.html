@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Crown at the Crossing | Short Kings</title>
+<link rel="stylesheet" href="../campaign.css">
+<link rel="stylesheet" href="./claim.css">
+<link rel="stylesheet" href="../dialogue-stage.css">
+<script defer src="../camp/company.js"></script><script defer src="./claim-state.js"></script>
+<script defer src="./claim.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="brand"><span class="brandmark">♛</span><span>Short Kings<small>The Riverbend campaign</small></span></div>
+  <nav aria-label="Campaign links"><a id="claimCamp" class="return" href="../camp/?chapter=claim">Company camp</a> <a id="returnCouncil" class="return" href="../succession/">Back to Chapter II</a></nav>
+</header>
+<main class="layout">
+  <section class="intro">
+    <div><p class="eyebrow">Chapter III · The council’s last road</p>
+      <h1>The Crown at the Crossing</h1>
+      <p id="subtitle" class="lead">You can win a road without winning a realm.</p>
+    </div>
+    <dl id="stats" class="stats" aria-label="Company resources" hidden>
+      <div><dt>Silver</dt><dd id="silver"></dd></div>
+      <div><dt>Supply</dt><dd id="supply"></dd></div>
+      <div><dt>Renown</dt><dd id="renown"></dd></div>
+    </dl>
+  </section>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <div class="claim-grid">
+    <section id="chapter" class="brief" aria-labelledby="scene-title">
+      <p id="beat" class="eyebrow"></p>
+      <div id="content" data-dialogue-stage></div>
+    </section>
+    <aside class="chart-panel map-area" aria-labelledby="map-title">
+      <header class="section-head"><div><p class="eyebrow">Realm map</p><h2 id="map-title">The crossing roads</h2></div></header>
+      <figure class="chart">
+        <div class="illustration">
+          <img src="../assets/realm.webp" alt="The Riverbend region showing woodland, river crossings and the southern canyon">
+          <div id="pins" class="pins"></div>
+        </div>
+        <figcaption class="map-caption">Your final road determines the battlefield, not the council’s verdict.</figcaption>
+      </figure>
+      <div id="map-roads" class="road-list"></div>
+    </aside>
+  </div>
+  <section id="memory" class="journal memory" hidden aria-labelledby="memory-title">
+   <header class="section-head"><div><p class="eyebrow">Promises and accounts</p><h2 id="memory-title">Company ledger</h2></div></header>
+   <div id="ledger"></div>
+  </section>
+  <footer class="claim-footer"><a href="../">Campaign map</a><button class="quiet" id="restart" hidden>Restart Chapter III</button></footer>
+</main>
+<dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Restart Chapter III?</h2><p>This clears this chapter only. Earlier chapters stay intact.</p><div class="inline-actions"><button class="quiet" id="cancel">Keep this run</button><button class="action-primary" id="reset">Restart chapter</button></div></dialog>
+</body>
+</html>
