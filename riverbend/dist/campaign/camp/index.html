@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><link rel="stylesheet" href="../road-encounter-ui.css"><script defer src="../road-encounter-ui.js"></script><link rel="stylesheet" href="../chronicle.css"><link rel="stylesheet" href="../party-map.css"><script defer src="../chronicle-state.js"></script><script defer src="../chronicle-ui.js"></script><script defer src="../party-map.js"></script><script defer src="../millbrook.js"></script><script defer src="../campaign-state.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
@@ -8,9 +8,9 @@
   <title>Company Camp · Houses of Riverbend</title>
   <link rel="stylesheet" href="camp.css">
   <link rel="stylesheet" href="../dialogue-stage.css">
-  <script defer src="conversations.js"></script><script defer src="company.js"></script>
+  <script defer src="conversations.js"></script><script defer src="../retainer.js"></script><script defer src="company.js"></script><link rel="stylesheet" href="../travel.css"><script defer src="../travel.js"></script>
   <link rel="stylesheet" href="../road.css"><script defer src="../road-ledger.js"></script><script defer src="../loyalty.js"></script><script defer src="../loyalty-ui.js"></script><script defer src="private-beats.js"></script><link rel="stylesheet" href="location-scene.css"><script defer src="../ink-wax.js"></script><script defer src="location-data.js"></script><script defer src="location-scene.js"></script>
-<link rel="stylesheet" href="daily-echo.css"><script defer src="daily-echo.js"></script><script defer src="../scenery.js"></script><script defer src="camp-ui.js"></script></head>
+<link rel="stylesheet" href="daily-echo.css"><script defer src="daily-echo.js"></script><script defer src="../scenery.js"></script><script defer src="../scene-deck.js"></script><script defer src="camp-ui.js"></script><link rel="stylesheet" href="../campaign-polish.css"><script defer src="../save-safety.js"></script><script defer src="../save-safety-ui.js"></script><link rel="stylesheet" href="../campaign-menu.css"><script defer src="../campaign-menu.js"></script><link rel="stylesheet" href="../scene-deck.css"></head>
 <body>
   <header class="mast">
     <a class="back" id="chapterBack" href="../">Back to Chapter I</a>
@@ -65,5 +65,11 @@
     </div>
     <noscript><p class="notice">Enable JavaScript to manage the company.</p></noscript>
   <section id="loyaltyPanel" class="road-panel" aria-label="Squad loyalty" hidden></section></main>
+  <dialog id="campFireDialog" class="camp-fire-dialog" aria-labelledby="campFireName">
+    <header class="camp-fire-bar"><strong id="campFireName">Talk at the fire</strong><button id="campFireClose" type="button">Close · Back to camp</button></header>
+    <nav id="campFireTopics" class="camp-fire-topics" aria-label="Conversation topics"></nav>
+    <p id="campFireAlert" class="camp-fire-alert" role="alert" hidden></p>
+    <div id="campFireDeck"></div>
+  </dialog>
 </body>
 </html>

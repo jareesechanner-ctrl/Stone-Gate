@@ -1,0 +1,34 @@
+.road-dialog{color:#e5e8e6;background:#152023;border:1px solid #a28b62;width:min(62rem,calc(100% - 1.5rem));max-width:none;max-height:calc(100% - 1.5rem);padding:0;border-radius:.55rem;box-shadow:0 18px 80px #000b;overflow:auto}
+.road-dialog:not([open]){display:none}
+.road-dialog::backdrop{background:#080e10d9}
+.road-dialog-top{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .75rem;padding:.52rem .8rem;border-bottom:1px solid #665d46;background:#111b1e;font:.82rem/1.35 system-ui,sans-serif}
+.road-dialog-top strong{color:#f1d39d;text-transform:uppercase;letter-spacing:.075em;margin-inline-end:auto}
+.road-dialog-deadline{border:1px solid #847156;border-radius:2rem;padding:.12rem .48rem;color:#ffe2ac}
+.road-dialog .road-dialog-close{margin-inline-start:0;min-width:2.75rem;min-height:2.75rem;padding:.1rem;background:#20282a;color:#f1dfb8;border:1px solid #6c624f;border-radius:.35rem;font:1.48rem system-ui,sans-serif}
+.road-dialog-body{display:grid;grid-template-columns:minmax(11rem,1fr) minmax(0,2fr);gap:1rem;padding:1rem}
+.road-dialog-context figure{margin:0;position:relative;overflow:hidden;border-radius:.32rem;border:1px solid #665d46;background:#303730}
+.road-dialog-context img{width:100%;height:auto;aspect-ratio:7/5;display:block;object-fit:cover}
+.road-dialog-context figcaption{position:absolute;inset:auto 0 0;padding:.6rem .5rem;background:#101719e3;color:#edc892;font:700 .88rem/1.25 system-ui,sans-serif}
+.road-dialog-stats{margin:.55rem 0;padding:.53rem .6rem;background:#202b2e;border:1px solid #4d5850;border-radius:.35rem;font:.86rem/1.4 system-ui,sans-serif}
+.road-dialog-stats div{display:flex;justify-content:space-between;gap:.45rem}
+.road-dialog-stats div+div{margin-top:.25rem}
+.road-dialog-stats dt{color:#c8c9be}.road-dialog-stats dd{margin:0;color:#f7e9cb;text-align:right}
+.road-dialog-details h2{margin:0 0 .45rem;font:700 clamp(1.6rem,3vw,2.4rem)/1.11 Georgia,serif;color:#ffe8bc;overflow-wrap:anywhere}
+.road-dialog-quote{font:1.02rem/1.5 Georgia,serif;margin:.4rem 0 .7rem;border-left:2px solid #ad8a54;padding:.34rem .55rem;background:#222b2b}
+.road-dialog-aside{font:.9rem/1.45 system-ui,sans-serif;color:#dfd5bd;margin:.3rem 0}
+.road-dialog-actions{display:grid;gap:.35rem;margin:.6rem 0}
+.road-dialog .road-dialog-option{display:block;min-height:3.1rem;text-align:left;width:100%;padding:.55rem .65rem;border:1px solid #67716a;background:#232d2f;color:#f2e8d4;border-radius:.38rem;font:.87rem/1.35 system-ui,sans-serif}
+.road-dialog-option-head{display:flex;justify-content:space-between;gap:.25rem .5rem;flex-wrap:wrap;margin:0 0 .18rem}
+.road-dialog-option-head span{color:#efd4a2}
+.road-dialog-option small{display:block;color:#ced2c8;font-size:.83rem}
+.road-dialog-option small.road-dialog-error{color:#ffd2b5}
+.road-dialog .road-dialog-option[aria-pressed=true],.road-dialog .road-dialog-option:not(:disabled):hover{border-color:#efcf8f;background:#39362b}
+.road-dialog .road-dialog-option:disabled,.road-dialog-confirm:disabled{opacity:.61;cursor:default}
+.road-dialog-strategy{font:.87rem/1.4 system-ui,sans-serif;color:#dbc9a4;margin:.55rem 0;border:1px solid #665d46;border-radius:.35rem;padding:.48rem .6rem}
+.road-dialog-strategy>summary{cursor:pointer;color:#efd2a0;font-weight:700}.road-dialog-strategy p{margin:.35rem 0 0}
+.road-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:.6rem 0 0}
+.road-dialog-selection{margin:0;font:.83rem/1.3 system-ui,sans-serif;color:#d9d2bd}
+.road-dialog .road-dialog-confirm,.road-dialog-trigger{min-height:2.75rem;border-radius:.3rem;font:750 .89rem system-ui,sans-serif;padding:.4rem .65rem}
+.road-dialog .road-dialog-confirm{background:#e9c98f;color:#201e17;border:1px solid #fae2af}
+.road-dialog button:focus-visible,.road-dialog h2:focus-visible{outline:2px solid #ffe1a1;outline-offset:2px}
+@media(max-width:650px){.road-dialog-body{display:block;padding:.68rem}.road-dialog-top{padding:.45rem .6rem}.road-dialog-top strong{flex:1 0 70%}.road-dialog-top .road-dialog-close{order:-1;margin-inline-start:auto;min-height:2.25rem;min-width:2.25rem}.road-dialog-context img{max-height:7rem}.road-dialog-stats{display:flex;gap:.65rem;justify-content:space-between;margin:.4rem 0 .6rem;padding:.36rem .5rem}.road-dialog-stats div{gap:.27rem;flex-wrap:wrap}.road-dialog-stats div+div{margin:0}.road-dialog-details h2{font-size:1.65rem}}

@@ -22,11 +22,12 @@ def content(f):
   assert src.count(before)==1
   src=src.replace(before,after).replace('const Town=GEO&&','const Town=global.CampaignTerrain?null:GEO&&')
   hooks={
-   ' if(q.morale<CFG.morale.breaks&&!q.rout){':' if(q.swornGuard&&count(q))q.morale=Math.max(CFG.morale.breaks,q.morale);\n if(q.morale<CFG.morale.breaks&&!q.rout){',
+   ' if(q.morale<CFG.morale.breaks&&!q.rout){':' if((q.swornGuard||global.CampaignDiscipline?.holdRout(s,q))&&count(q))q.morale=Math.max(CFG.morale.breaks,q.morale);\n if(q.morale<CFG.morale.breaks&&!q.rout){',
    'if(local?.target&&e.u!==local.target)continue;':'if(local?.target&&e.u!==local.target)continue;\n if(bow&&global.CampaignFieldBow?.allows(s,q,u,e)===false)continue;',
    'const chosen=initiative?.chooseMove?.(s,q,u,opp,v,{bow,distance:best});':'const chosen=(bow?global.CampaignFieldBow?.prepare(s,q,u,opp,v):null)??initiative?.chooseMove?.(s,q,u,opp,v,{bow,distance:best});',
    'if(initiative&&bow)initiative.fire(s,q,u,target);':'if(bow)global.CampaignFieldBow?.fire(s,q,u,target);\n if(initiative&&bow)initiative.fire(s,q,u,target);',
    'const recovery=chosen?.recovery??1;':'const recovery=(chosen?.recovery??1)*(global.SuccessionField?.benefits.recovery(q,s,bow)??1);',
+   'const shield=factor=>v.longSword?':'const shield=factor=>opp.lightPatrol?1:v.longSword?',
    'const dealt=damage*':'const dealt=damage*(global.SuccessionField?.benefits.guard(opp,s,front)??1)*',
    '(u.i===0?CFG.morale.officerLost:CFG.morale.soldierLost)':'(u.i===0?CFG.morale.officerLost:CFG.morale.soldierLost)*(global.SuccessionField?.benefits.casualty(q)??1)*(global.CampaignDiscipline?.casualty(q)??1)'
   }

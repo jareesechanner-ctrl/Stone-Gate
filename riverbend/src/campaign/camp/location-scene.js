@@ -114,7 +114,7 @@ const local={
   tabs:[['Riverbend’s grain',x=>x.road.contract==='declined'?'Sable’s commission was separate; Rowan’s company cannot claim its grain.':x.delivery==='delivered'?'Iona’s receipt confirms delivery. That is why the reserve stores can be released without your company’s supplies.':'No full delivery is on Rowan’s receipt. Don’t plan on a free release of the stores.'],
    ['The later consignment',x=>x.road.laterDelivery==='diverted'?'The later flour was diverted and filed undelivered; this does not change the first receipt.':'No diversion is filed for the later consignment.']],next:'ledger',nextLabel:'Inspect the ledger'},
  pass:{title:'Read the pass warden’s board',lead:'There are two columns: reports from the ridge and forecasts from the wayhouse.',
-  tabs:[['Last filed report',x=>{const p=x.one?.records?.find(r=>r.map==='frostcrag');return p?p.outcome==='won'?'The last company report says the pass was secured.':'The last company report does not say the pass was secured.':'No report from Rowan’s company is filed.';}],
+  tabs:[['Last filed report',x=>{const p=x.one?.records?.find(r=>r.map==='frostcrag');return p?(p.outcome==='won'?'The company held the Gate approach.':'The Gate approach remains contested.'):'No report from Rowan’s company is filed.';}],
    ['Before committing',()=> 'The forecast is not a filed result. Check the actual campaign briefing before planning around the ridge.']],next:'frostcrag',nextLabel:'Read the Frostcrag briefing'},
  dispatch:{title:'Compare the dispatch docket',lead:'The inn keeps one space for what was found and one for what came back.',
   tabs:[['Last handwriting',x=>{const d=[...(x.two?.records??[]),...(x.three?.records??[])].findLast(r=>r.map==='ashenford');return d?.dispatchExtracted===true?'The final dispatch was extracted.':d?.dispatchExtracted===false?'The final dispatch was not extracted.':d?.dossier?.copy??'No transport outcome is filed at this desk.';}],
@@ -128,7 +128,7 @@ const local={
 };
 function LocationScene({host,storage,mode,bridge}){
  const $=id=>document.getElementById(id), params=new URLSearchParams(location.search);
- let localTab=0;const topicChoice=new Map();
+ let localTab=0,journalOnOpen=params.get('view')==='journal';
  let place=params.get('place')??'camp', isMap=params.get('view')==='map', picked=null, x, view, opener=null, dialogView=null, reply=null;
  host.classList.add('location-shell');document.body.classList.add('location-enabled');
  const canvas=node('section',null,'location-canvas'), picture=node('img',null,'location-image'), vignette=node('div',null,'location-vignette'), mapLayer=node('div',null,'location-maplayer');
@@ -173,7 +173,7 @@ function LocationScene({host,storage,mode,bridge}){
   actions.append(button('Dismiss',()=>{bridge.echo(place,'dismiss');drawEcho();(picked&&[...pins.children,...mobile.children].find(b=>b.dataset.spot===picked.id&&b.getClientRects().length)||mapBtn).focus();}));
   echo.append(copy,actions);
  }
- const footer=node('div',null,'location-footer');
+ const footer=node('div',null,'location-footer'),partyBoard=node('section',null,'party-board');partyBoard.hidden=true;
  const nearby=node('nav',null,'location-nearby');nearby.setAttribute('aria-label','Nearby scenes');
  const dialog=node('dialog',null,'location-modal');const dialogTop=node('header'),dialogTitle=node('h2'),dialogBody=node('div',null,'location-modal-body'),slot=node('div',null,'location-slot');
  dialogTitle.id='location-modal-title';dialog.setAttribute('aria-labelledby',dialogTitle.id);
@@ -188,7 +188,7 @@ function LocationScene({host,storage,mode,bridge}){
  mapLayer.hidden=true;
  const report=$('notice');if(report)report.classList.add('location-status');
  label.append(subtitle,title,details);
- canvas.append(picture,residents,vignette,embers,mapLayer,pins,label,side);host.append(canvas,mobile,nearby,footer);
+ canvas.append(picture,residents,vignette,embers,mapLayer,pins,label,side);host.append(canvas,partyBoard,mobile,nearby,footer);
  const sections={
  roster:()=>[$('roster')?.closest('section.panel'),$('memorial')],
  journal:()=>[$('journal')?.closest('section.panel')],
@@ -214,45 +214,26 @@ function LocationScene({host,storage,mode,bridge}){
    gate:one,roadFerry:add(chapter,'roadCard','ferry','#roadPanel'),roadWitness:add(chapter,'roadCard',x.ch===1?'clerk':'dirty','#roadPanel'),riverbend:briefing('riverbend'),frostcrag:briefing('frostcrag'),ashenford:briefing('ashenford'),claim:three};
  }
  function open(kind,from,person=null){
+  if(kind==='talk'&&person&&!person.visitor&&bridge.talk?.(x.people.find(p=>p.id===person.id),from,W.places[place].backdropAsset(x)))return;
   opener=from;dialogView={kind,person};reply=null;localTab=0;drawDialog();if(!dialog.open)dialog.showModal();
  }
  function show(kind,from){open(kind,from);}
- function conversation(person,{face,voice,choices,profile=null}){
+ function localCard(id){
+  if(id==='dispatch'&&x.ch===1)return {
+   title:'Read the crossing board',lead:'The canyon road runs through the far bridge landing and the ruined courtyard.',
+   tabs:[['Last filed report',ctx=>{const r=ctx.one?.records?.find(r=>r.map==='ashenford');return r?window.RiverbendCampaign?.frontierAftermath(r.map,r.outcome==='won',r.objectives)??r.description:'No Chapter I crossing report is filed.';}],
+    ['Before committing',()=> 'Read the canyon orders for the two positions the company needs to hold.']],
+   next:'ashenford',nextLabel:'Read the Ashenford briefing'
+  };
+  return local[id];
+ }
+ function conversation(person,{voice,choices,extras=[],lines}){
   dialog.classList.add('river-conversation');
-  dialog.style.setProperty('--conversation-art','url("'+new URL('../assets/locations/'+W.places[place].backdropAsset(x)+'.webp',location.href).href+'")');
-  const frame=node('div',null,'conversation-stage'),side=node('div',null,'conversation-portrait'),right=node('div',null,'conversation-right');
-  const words=node('blockquote',voice||'They wait for Rowan to speak.');
-  side.append(face??node('span',person.name.slice(0,1),'conversation-sigil'));
-  const tag=node('div',null,'conversation-name');tag.append(node('strong',person.name),node('small',person.role+(Number.isFinite(person.trust)?' · Trust '+person.trust:'')));
-  side.append(tag);
-  if(choices){
-   const topics=[...choices.querySelectorAll('details.talk-scene')];
-   const hasTopics=topics.length>0;
-   if(hasTopics){
-    const tabs=node('div',null,'conversation-topics');tabs.setAttribute('aria-label','Conversation topics');
-    const defaultTopic=topics.findIndex(d=>d.open);
-    let index=topicChoice.get(person.id)??Math.max(0,defaultTopic);
-    if(index>=topics.length)index=0;
-    function showTopic(i){
-     index=i;topicChoice.set(person.id,i);
-     topics.forEach((d,n)=>{d.hidden=n!==i;d.open=n===i;});
-     [...tabs.children].forEach((tab,n)=>tab.setAttribute('aria-pressed',String(n===i)));
-     words.textContent=topics[i].dataset.spoken?'“'+topics[i].dataset.spoken+'”':voice||'They wait for Rowan to speak.';
-    }
-    topics.forEach((d,i)=>{const summary=d.querySelector('summary');const tab=button(summary.textContent,()=>showTopic(i));summary.hidden=true;tabs.append(tab);});
-    right.append(node('p','CONVERSATION','conversation-kicker'),tabs);showTopic(index);
-   }
-   right.append(choices);
-  }
-  if(profile&&profile.children.length)right.append(profile);
-  frame.append(side,right);dialogBody.append(frame);
-  const voicePanel=node('div',null,'conversation-voice');voicePanel.setAttribute('aria-live','polite');
-  const listen=node('div',null,'conversation-listener'),rowan=node('img');rowan.alt='';rowan.src='../succession/portraits/rowan.webp';
-  const who=node('div');who.append(node('small','LISTENING'),node('strong','Rowan'));listen.append(rowan,who);
-  voicePanel.append(words,listen);
-  const ribbon=node('div',null,'location-dialogue-ribbon'),stamp=node('div',null,'location-dialogue-stamp');
-    if(face){const thumb=face.cloneNode();thumb.classList.add('dialogue-speaker-thumb');stamp.append(thumb);}
-  stamp.append(node('strong',person.name),node('small',person.role));ribbon.append(stamp,voicePanel);dialogBody.append(ribbon);
+  const art=W.places[place].backdropAsset(x);
+  g.RiverSceneDeck.mount(dialogBody,{title:dialogTitle.textContent,art,compact:true,
+   lines:lines??[[person.name,voice||'They wait for Rowan to speak.',person.role,portraitFor(person)?.src]],
+   start:lines?lines.length-1:0,
+   choices,extras});
  }
  function drawDialog(){
   if(!dialogView)return;
@@ -268,43 +249,40 @@ function LocationScene({host,storage,mode,bridge}){
    if(!beat){dialogBody.append(node('p','Iona isn’t waiting by the well today.'));return;}
    const person={name:'Iona',role:'Off duty',visitor:true,portrait:'iona'};
    dialogTitle.textContent=beat.querySelector('summary')?.textContent||'Iona at the well';
-   const opts=node('div',null,'talk-replies');
+   const notes=[];
    const setupText=beat.querySelector(':scope > .muted')?.textContent;
-   if(setupText)opts.append(node('p',setupText,'talk-setup'));
-   const lines=[...beat.querySelectorAll('.private-line')],last=lines.at(-1);
-   for(const l of lines.slice(0,-1))opts.append(node('p',l.textContent,'talk-transcript'));
-   for(const [i,original] of [...beat.querySelectorAll('.talk-replies button')].entries()){
-    const b=button('',()=>original.click(),'choice talk-reply');b.disabled=original.disabled;
-    b.append(...[...original.children].map(c=>c.cloneNode(true)));if(!b.textContent)b.textContent=original.textContent;
-    opts.append(b);
-   }
-   conversation(person,{face:portraitFor(person),choices:opts,voice:last?.querySelector('span')?.textContent});return;
+   if(setupText)notes.push(node('p',setupText,'muted'));
+   const lines=[...beat.querySelectorAll('.private-line')].map(line=>{
+    const speaker=line.querySelector('b')?.textContent.trim().replace(/:$/,'');
+    return [speaker,line.querySelector('span')?.textContent,speaker===person.name?person.role:undefined];
+   });
+   const choices=[...beat.querySelectorAll('.talk-replies button')].map(original=>{
+    const [label,reply,cost]=original.children;
+    return {label:label.textContent,quote:reply?'“'+reply.textContent+'”':undefined,
+     effect:cost?.textContent,disabled:original.disabled,run:()=>original.click()};
+   });
+   conversation(person,{choices,extras:notes,lines});return;
   }
   if((kind==='talk'||kind==='treat-person')&&person){
    if(!person.visitor){
     const latest=x.people.find(p=>p.id===person.id);
     if(!latest){dialogBody.append(node('p','They are no longer in camp.'));return;}
-    const profile=bridge.profile(latest,view,kind==='talk');
-    if(kind==='treat-person'){dialogBody.append(profile);return;}
-    const face=profile.querySelector('img.portrait'),head=profile.querySelector('.profile-head'),choices=profile.querySelector('.camp-talk');
-    face?.remove();head?.remove();choices?.remove();profile.querySelector(':scope > blockquote')?.remove();profile.querySelector(':scope > .choices:empty')?.remove();
-    conversation(latest,{face,choices,profile,voice:latest.line?'“'+latest.line+'”':''});
-    return;
+    if(kind==='treat-person'){dialogBody.append(bridge.profile(latest,view,false));return;}
+    dialogBody.append(node('p','No company conversation is available here right now.'));    return;
    }
    const present=picked&&W.occupants(x,picked).some(p=>p.id===person.id);
    if(!present){dialogBody.append(node('p','They are no longer here.'));return;}
    const speech=dialogue[person.id];
    if(!speech){dialogBody.append(node('p','Nothing more to say here.'));return;}
-   const face=portraitFor(person);
-   const choices=node('div',null,'talk-replies');
-   choices.append(node('p','CONVERSATION','conversation-kicker'));
-   let voice=speech[0];
-   if(reply!=null){const [say,answer]=speech[1][reply];choices.append(node('p','Rowan: “'+say+'”','talk-transcript'));voice='“'+answer+'”';}
-   else speech[1].forEach(([say],i)=>{const b=button('',()=>{reply=i;drawDialog();dialog.querySelector('header button')?.focus();},'choice talk-reply');b.dataset.tone=tone[i].toLowerCase();b.append(node('small',tone[i],'talk-tone'),node('b','“'+say+'”'),node('small','0 Energy · No standing change','talk-effects'));choices.append(b);});
-   conversation(person,{face,choices,voice});return;
+   let voice=speech[0],choices=[],extras=[];
+   if(reply!=null){
+    const [say,answer]=speech[1][reply];extras=[node('p','Rowan: “'+say+'”')];voice='“'+answer+'”';
+   }else choices=speech[1].map(([say],i)=>({label:'Reply',tone:tone[i],quote:'“'+say+'”',high:tone[i]==='Sharp',
+    effect:'0 Energy · No standing change',run:()=>{reply=i;drawDialog();dialog.querySelector('header button')?.focus();}}));
+   conversation(person,{choices,voice,extras});return;
   }
   if(kind.startsWith('local:')){
-   const d=local[kind.slice(6)];if(!d)return;
+   const d=localCard(kind.slice(6));if(!d)return;
    dialogTitle.textContent=d.title;
    const tabs=node('div',null,'loc-field-tabs');
    const result=node('p',d.tabs[localTab][1](x),'loc-field-note');result.setAttribute('role','status');
@@ -349,7 +327,9 @@ function LocationScene({host,storage,mode,bridge}){
   side.replaceChildren();side.hidden=!picked||isMap;if(side.hidden)return;
   const top=node('header');heading.textContent=picked.id==='fire'?'By the Main Fire':picked.label;
   top.append(heading,button('Close',()=>{const again=picked.id;picked=null;drawer();for(const n of pins.children)n.setAttribute('aria-expanded','false');[...pins.children,...mobile.children].find(v=>v.dataset.spot===again&&v.getClientRects().length)?.focus();}));
-  const description=picked.id==='fire'&&x.empty?'Only cold ashes and an empty stool remain. The company is not silently refilled.':
+  const escort=x.ch===1&&place==='millbrook'&&picked.id==='wagon'?g.RiverbendCampaign?.ledgerBrief(x.one):null;
+  const result=escort&&x.one?.records?.find(r=>r.map==='millbrook')?.elaraLedger;
+  const description=escort?(result?.copy??escort.goal):picked.id==='fire'&&x.empty?'Only cold ashes and an empty stool remain. The company is not silently refilled.':
    picked.id==='granary'?x.delivery==='delivered'?'The Millbrook receipt records a full delivery.':x.road.contract==='declined'?'Sable took the commission after Rowan walked away.':'No full delivery is on Rowan’s record.':picked.desc;
   side.append(top,node('p',description,'muted'));
   if(x.terminal){side.append(node('p','This campaign has ended. The journal and filed ledger remain available.'));const b=button('Inspect Ledger',()=>open('ledger',b));side.append(b);return;}
@@ -369,7 +349,7 @@ function LocationScene({host,storage,mode,bridge}){
     const next=a.slice(6),jump=button('Open '+W.places[next].name,()=>pickPlace(next));jump.disabled=x.access[next]==='closed';actions.append(jump);continue;
    }
    if(x.access[place]!=='open'&&!['map','ledger'].includes(a))continue;
-   if(a.startsWith('local:')){const d=local[a.slice(6)];if(d){const b=button(d.title,()=>show(a,b));actions.append(b);}continue;}
+   if(a.startsWith('local:')){const d=localCard(a.slice(6));if(d){const b=button(d.title,()=>show(a,b));actions.append(b);}continue;}
    if(a==='notice'&&$('encounter')?.hidden||a==='loyalty'&&$('loyaltyPanel')?.hidden||a==='listen'&&x.empty)continue;
    const target=links()[a];
    if(target){actions.append(link(actionLabels[a],target));continue;}
@@ -404,6 +384,13 @@ function LocationScene({host,storage,mode,bridge}){
    mapLayer.append(b);
    const list=button(b.textContent,()=>pickPlace(id),'loc-button '+access);list.disabled=b.disabled;if(current)list.setAttribute('aria-current','location');mobile.append(list);
   }
+  const P=window.RiverParties,J=window.RiverTravel;
+  if(P&&J){
+   const c=J.read(storage),key='riverbend.campaign.'+(x.ch===1?'chapter-one':x.ch===2?'succession':'claim')+(x.crisis?'.crisis':'')+'.v1';
+   const trip=P.latest(c,key,x.campaign?.stage);
+   const points=Object.fromEntries(Object.entries(W.places).filter(([,x])=>x.xy).map(([id,x])=>[id,x.xy]));
+   P.paint(mapLayer,partyBoard,P.groups(c,{trip,coords:points,terminal:x.terminal,current:x.current}));
+  }
  }
  function paint(){
   x=W.projection(storage,mode,view,place);place=x.place;
@@ -424,7 +411,7 @@ function LocationScene({host,storage,mode,bridge}){
   }
   if(!residents.hidden)placeCrowd();
   embers.hidden=isMap||place!=='camp'||x.empty;
-  canvas.classList.toggle('show-map',isMap);mapLayer.hidden=!isMap;pins.hidden=isMap;
+  canvas.classList.toggle('show-map',isMap);mapLayer.hidden=!isMap;pins.hidden=isMap;if(!isMap)partyBoard.hidden=true;
   subtitle.textContent=isMap?'THE RIVERBEND REALM':d.region.toUpperCase();
   title.textContent=isMap?'Roads & crossings':d.name;title.tabIndex=-1;
   details.textContent=isMap?'Amber: open · Wax red: closed · Dashed: ahead. View a location without committing to travel.':place==='camp'&&x.empty?'Cold ashes · No company is mustered.':place===x.current?'Current location':x.access[place]==='ahead'?'Look only · No campaign actions available here yet.':place==='camp'?'Company camp':'Location view · Travel and battle orders stay on the war table.';
@@ -449,7 +436,7 @@ function LocationScene({host,storage,mode,bridge}){
   }
   drawer();drawEcho();
  }
- return {update(next){view=next;paint();if(dialog.open){drawDialog();
+ return {update(next){view=next;paint();if(journalOnOpen){journalOnOpen=false;show('journal',journalBtn);}if(dialog.open){drawDialog();
    if(report&&!report.hidden&&['talk','treat-person','orders','loyalty','notice','listen'].includes(dialogView?.kind)){
     const msg=node('p',report.textContent,'loc-result');msg.setAttribute('role','status');dialogBody.prepend(msg);
    }

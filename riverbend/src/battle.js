@@ -1186,9 +1186,85 @@ function contactMap(s){
   if(m?.engaged)q.contactRead={front:m.front,flank:m.flank,rear:m.rear,engaged:true,pin:m.pin,enemyId:m.enemy?.id,dx:m.dx,dy:m.dy,force:m.force,retreatThrough:m.retreatThrough};
  }
 }
+// Campaign reinforcements are real native squads. Keep the rear column out of
+// the battle proper (and out of casualty/selection queries) until it can enter.
+const campaignUnitRole={line:'swords',pikes:'spears',bows:'archers',horse:'cavalry'};
+function companySquads(units,total,pace,column){
+ const roster=Array.isArray(units)?units.filter(u=>u&&typeof u.name==='string'&&/^(line|pikes|bows|horse):\d{1,2}$/.test(u.slot)).slice(0,96):
+  Array.from({length:Number.isFinite(total)?clamp(Math.trunc(total),0,96):0},(_,i)=>({name:'',role:column==='vanguard'&&pace==='light'&&i<3?'cavalry':'swords'}));
+ const groups={};
+ for(const u of roster)(groups[campaignUnitRole[u.slot?.split(':')[0]]||u.role||'swords']??=[]).push(u);
+ const out=[];
+ const names={swords:'Foot',spears:'Pikes',archers:'Bows',cavalry:'Horse'};
+ for(const [role,people] of Object.entries(groups)){
+  for(let start=0;start<people.length;start+=8){
+   const chunk=people.slice(start,start+8),n=chunk.length,face=Math.PI;
+   const name=(column==='vanguard'?'Vanguard':'Company')+' '+names[role]+(start?' '+(start/8+1):'');
+   out.push({id:'company-'+column+'-'+role+'-'+start,name,team:'red',role,campaignCompany:true,
+    x:0,y:0,z:0,node:'quay',n,formation:'line',morale:CFG.morale.start,ammo:role==='archers'?CFG.ranged.ammo:0,
+    orders:[],engaging:null,coveredUntil:0,path:[],travel:null,contactAt:-9,looseAt:-9,pinnedAt:-9,touched:null,moving:false,
+    face,wanted:null,ai:'',actionUntil:0,acted:false,
+    units:chunk.map((u,i)=>{
+     const max=i===0?CFG.health.officer:CFG.health.soldier;
+     return {i,x:0,y:0,z:0,hp:u.injury==='light'?max*.7:max,companyMaxHp:max,companySlot:u.slot,name:u.name||name+' '+(i+1),cd:i*.04,angle:face,disorder:0};
+    })});
+  }
+ }
+ return out;
+}
+function stageCompany(s,squads,nodes,spread,entry=false){
+ const planned=[];
+ for(const q of squads){
+  let spot=null;
+  for(const key of nodes){
+   const base=p(key);
+   for(const [dx,dy] of spread){
+    const test={x:base.x+dx,y:base.y+dy,z:0};
+    if(GEO?.obstructed(s,q,test.x,test.y))continue;
+    if(planned.some(a=>dist(a.pos,test)<28))continue;
+    if(s.squads.some(a=>count(a)&&a.z===0&&(dist(a,test)<(a.team==='blue'&&entry?65:24)||
+     a.team==='blue'&&entry&&a.units.some(u=>u.hp>0&&dist(u,test)<38))))continue;
+    spot={pos:test,key,q};break;
+   }
+   if(spot)break;
+  }
+  if(!spot)return false; // no partial deployment or safe-point teleport through a contested room
+  planned.push(spot);
+ }
+ for(const {pos,key,q} of planned){
+  Object.assign(q,pos,{node:key});
+  s.squads.push(q);F.set(s,q,q.role==='archers'?'loose':'line');
+  global.SiegeShortKings?.registerScout(s,q);
+  place(s,q);
+ }
+ return true;
+}
+const companySpread=[[0,0],[20,22],[-20,22],[20,-22],[-20,-22],[40,0],[-40,0],[0,38],[0,-38]];
+const reliefNodes=['dock','bridge','mill','quay','bend'];
+function initCampaignColumn(s,c){
+ if(!c||!['light','split','full'].includes(c.pace))return;
+ const vanguard=companySquads(c.vanguardUnits,c.vanguard,c.pace,'vanguard'),main=companySquads(c.mainUnits,c.main,c.pace,'main');
+ const delay=Number.isFinite(c.delaySeconds)&&c.pace!=='full'?clamp(c.delaySeconds,0,54):0;
+ if(!vanguard.length&&!main.length)return;
+ const gate=s.squads.find(q=>q.id==='redgate');
+ if(gate){gate.units=gate.units.slice(0,6);gate.n=gate.units.length;place(s,gate);}
+ const staged=stageCompany(s,delay>0?vanguard:[...vanguard,...main],['courtS','yard','courtN','quay','bend','ig','sideWard','ramp','mill','dock'],companySpread);
+ if(!staged){say(s,'The company had no safe room to deploy. The Riverbend garrison holds its posts.');return;}
+ if(delay>0&&main.length)s.campaignColumn={due:delay,main,rook:c.rook===true&&(Array.isArray(c.mainUnits)?c.mainUnits.some(u=>/\brook\b/i.test(u?.name||'')):true),arrived:false,notice:false};
+}
+function tickCampaignColumn(s){
+ const col=s.campaignColumn;
+ if(!col||col.arrived||s.time+1e-8<col.due)return;
+ // The eastern river approach remains an actual entry lane. If contested,
+ // reinforcements wait outside instead of spawning inside occupied ground.
+ if(!stageCompany(s,col.main,reliefNodes,companySpread,true))return;
+ col.arrived=true;col.at=s.time;col.notice=true;
+ say(s,col.rook?'Rook and the main column have reached the river approach.':'The company’s rear column has reached the river approach.');
+}
 function step(s,dt){
  if(s.mode!=='battle')return;
  dt=Math.min(.06,Math.max(0,dt));s.time+=dt;
+ tickCampaignColumn(s);
  contactMap(s);
  Morale?.tick(s,dt,{count,say,sees:(st,q,w)=>q.inBuilding?false:canReach(st,q,w,true)});
  if(s.scenario==='defense'){loseCastellan(s);AttackAI.update(s,attackAPI);}
@@ -1595,12 +1671,22 @@ function foundationAction(s,o){
     say(s,'Campaign stores: 24 extra arrows for Court Bows and two ballista bolts.');
    }
   }
+  if(s.scenario==='defense'&&o.campaignTravel){
+   s.campaignTravel=o.campaignTravel;
+   if(s.campaignTravel.arrival==='late')s.defenseDeadline+=8;
+   const bows=s.squads.find(v=>v.id==='redbow'&&v.team==='red');
+   const rear=Array.isArray(s.campaignTravel.rear)?new Set(s.campaignTravel.rear.filter(k=>/^bows:[1-7]$/.test(k)).slice(0,2)).size:0;
+   if(!s.campaignTravel.siegeColumn&&bows&&rear&&bows.units.length>rear+1){bows.units=bows.units.slice(0,-rear);bows.n=bows.units.length;place(s,bows);}
+  }
   const base=s.squads.find(v=>v.team===who&&v.role==='swords'),node=who==='blue'?'field':'yard',spot=p(node);
   const scout={...base,king:undefined,pursuit:undefined,regroup:undefined,type:'scout',id:'scout',name:'Scout Detachment',scout:true,x:spot.x-29,y:spot.y-21,z:0,node,n:5,orders:[],path:[],formation:'loose',units:Array.from({length:5},(_,i)=>({i,x:spot.x,y:spot.y,z:0,angle:base.face,hp:13,cd:i*.09,disorder:0}))};
   s.squads.push(scout);global.SiegeShortKings?.registerScout(s,scout);place(s,scout);
+  if(s.campaignTravel?.scouted===true){const gate=p(M.orderNodes.outer);const dir=Number.isFinite(gate?.x)?Math.sign(gate.x-scout.x):1;scout.x+=dir*15;place(s,scout);}
+  if(s.scenario==='defense')initCampaignColumn(s,s.campaignTravel?.siegeColumn);
   Dispatch?.init(s,M.commandPost,{mode:o.mode||'direct',team:who});s.drillVariant=o.variant===1?1:0;return true;
  }
  if(!s.foundation)return false;
+ if(action==='acknowledgeReserve'){if(!s.campaignColumn?.notice)return false;s.campaignColumn.notice=false;return true;}
  if(action==='weather')return s.mode==='deploy'&&['dry','rain'].includes(o.mode)&&Boolean(Weather.setMode(s,o.mode));
  if(action==='mode'){if(s.mode!=='deploy'||!['direct','command','academy'].includes(o.mode))return false;Dispatch?.init(s,M.commandPost,{mode:o.mode,team:who});s.drillVariant=o.variant===1?1:0;return true;}
  if(action==='plan'){

@@ -1,0 +1,3 @@
+# Chapter I Road Patrol
+Uses the existing Short Kings skeletal rig, assets and clips. Its hood and soft layers are adapted from the existing archer wardrobe. Both variations omit steel armor, helmets and shields; the staff uses the original pike pose and a wooden tip. The unmodified atlas serves everyone else.
+Rebake with `node bake.cjs <original Squad Clash kit root> <polygons.jsonl> <meta.json>` and `python3 pack.py <polygons.jsonl> <meta.json> ../../src/campaign-field/patrol`. This kit root is an existing source input with `source/game.bundle.js` and `assets/fbx`, not a new runtime dependency. The outputs are checked in.

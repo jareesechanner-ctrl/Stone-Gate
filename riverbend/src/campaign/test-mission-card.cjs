@@ -1,0 +1,12 @@
+const a=require('node:assert/strict'),M=require('./mission-card'),C=require('./camp/company'),G=require('./retainer'),T=require('./travel');
+const c=T.offer(C.fresh(1),'trip','ashenford','Ashenford','/');
+const d=G.sign(c,'trip','Rook'),q=T.get(d,'trip');
+const groups=M.members(d,q,{away:G.away});a.equal(groups.flatMap(r=>r[1]).length,17);a.ok(!groups.flatMap(r=>r[1]).includes('Rook'));
+a.equal(M.eta(12,{remaining:2},1),15);
+a.ok(M.actual({outcome:'lost',contract:{pct:70},objectives:{dispatchExtracted:false}}).includes('No dispatch extracted.'));
+a.ok(!M.actual({outcome:'lost',contract:{pct:70}}).includes('Delivery recorded.'));
+a.deepEqual(M.actual({objectives:{mode:'linked',linkedHoldSeconds:12.5}}),['Linked zones held for 12 seconds.']);
+a.deepEqual(M.actual({objectives:{mode:'escort',wagonPercent:74}}),['Wagon reached 74% of the route.']);
+a.deepEqual(M.actual({objectives:{mode:'dispatch',dispatchExtracted:false,dispatchRecovered:true}}),['Dispatch recovered on the field but left behind.']);
+a.deepEqual(M.actual(null),[]);
+console.log('PASS mission card roster, absence, detour ETA and evidence-only results');

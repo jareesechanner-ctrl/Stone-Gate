@@ -4,23 +4,37 @@
 <link rel="stylesheet" href="./field.css">
 <script defer src="../short-kings-atlas.js?art=2"></script>
 <script defer src="./maps.js"></script>
+<script defer src="./patrol/road-patrol-atlas.js"></script>
 <script defer src="./engine.js"></script>
 <script defer src="./succession.js"></script>
 <script defer src="./game.js"></script>
-<script defer src="../campaign/camp/company.js"></script>
+<script defer src="../campaign/retainer.js"></script><script defer src="../campaign/camp/company.js"></script>
 <script defer src="../campaign/millbrook.js"></script>
-<script defer src="./debrief.js"></script>
-<script defer src="../campaign/camp/daily-echo.js"></script><script defer src="./receipt.js"></script>
+<script defer src="../campaign/briar-story.js"></script>
+<script defer src="../campaign/campaign-state.js"></script>
+<script defer src="../campaign/succession/crisis.js"></script>
+<script defer src="../campaign/dispatch-ledger.js?rev=ending-replay"></script>
+<script defer src="../campaign/succession/succession-state.js?rev=ending-replay"></script>
+<script defer src="../campaign/claim/claim-state.js?rev=ending-replay"></script>
+<script defer src="./debrief.js?rev=ending-replay"></script>
+<script defer src="../campaign/camp/daily-echo.js"></script><script defer src="./receipt.js?rev=ending-replay"></script>
 <script defer src="./field-guide.js"></script>
-<script defer src="./fallback-report.js"></script><script defer src="./field.js"></script>
+<script defer src="./fallback-report.js"></script><script defer src="./field-heroes-ui.js"></script><script defer src="./field.js?rev=report-resume"></script>
 <link rel="stylesheet" href="../campaign/battle-dialogue.css">
 </head>
 <body>
 <header><a href="../campaign/" id="leave">Campaign map</a><div class="name"><div class="kicker" id="theatre">THE SHORT KINGS · CAMPAIGN</div><h1 id="title">Campaign battlefield</h1></div><div class="tools"><button type="button" id="start">Begin</button><button type="button" id="planFirst">Plan first</button><button type="button" id="pause" disabled>Pause</button><label>Speed <select id="speed" aria-label="Battle speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div></header>
 <main>
+<section id="muster" class="muster" aria-labelledby="musterTitle" hidden>
+ <div class="muster-head"><div><p class="kicker">FIELD OFFICE · COMPANY ORDERS</p><h2 id="musterTitle">Muster &amp; Troop Selection</h2><p id="musterObjective"></p></div><span id="musterMode" class="record-stamp"></span></div>
+ <div class="muster-layout"><section aria-labelledby="musterSquadsTitle"><h3 id="musterSquadsTitle">Deployed squads</h3><p class="tactical-muted">Select a squad, then assign its soldiers to Deploy, Reserve, or Stay in camp.</p><div id="musterSquads" class="muster-squads"></div><section id="musterAssignments" class="tactical-box muster-assignments" aria-label="Soldier assignments"></section><p id="musterFeedback" class="tactical-muted" role="status"></p></section>
+ <section class="tactical-box muster-ledger" aria-labelledby="musterCompanyTitle"><p class="kicker">DEPLOYMENT LEDGER</p><h3 id="musterCompanyTitle">Active Company</h3><dl id="musterTotals" class="tactical-stats"></dl><p id="musterReserve" class="tactical-muted"></p><button type="button" id="musterDeploy">Deploy to Tactical Battle</button><button type="button" id="musterPlan">Prepare orders · paused</button></section></div>
+</section>
 <section class="board" aria-label="Battlefield">
+ <div class="field-brief">
  <div class="objective"><div class="objectiveCopy"><strong id="objName"></strong><span id="clock"></span></div><progress id="meter" value="0" max="1" aria-label="Objective held"></progress><small id="control">Awaiting orders</small><small id="objectivePlan" hidden></small></div>
  <div id="escortInfo" class="escortInfo"><button id="findObjective" type="button">Find objective</button><span id="nextOrder"></span><span id="installment" hidden></span></div>
+ </div>
  <div class="fit"><canvas id="field" width="1376" height="768" tabindex="0" aria-label="Select a friendly squad with the cards, then tap the map to issue an order. Drag to pan when zoomed in, or pinch to zoom"></canvas></div>
  <div id="battleEvents" class="battleEvents" role="group" aria-label="Battle alerts" hidden></div>
  <div class="mapTools" aria-label="Map controls"><div class="mapButtons" role="group" aria-label="Zoom and view">
@@ -37,6 +51,18 @@
  <div class="actions supportOrders" role="group" aria-label="Squad support orders"><button data-order="Hold">Hold</button><button data-order="Retreat">Fall back</button><button data-order="Rally">Rally</button><button data-order="Escort caravan" hidden>Escort wagon</button><button id="markReserve" hidden>Mark as reserve</button></div>
  <div id="fieldReserves" class="actions" aria-label="Company reserves" hidden></div>
  <label class="formation">Formation <select aria-label="Formation" id="formation"></select></label>
+ <details class="briefing field-plans" id="fieldPlans">
+  <summary>Group, regroup &amp; waypoints</summary>
+  <div class="actions" aria-label="Field planning">
+   <button type="button" id="groupMode" aria-pressed="false">Move as a group</button>
+   <button type="button" id="regroupMode" aria-pressed="false">Regroup here</button>
+   <button type="button" id="waypointMode" aria-pressed="false">Queue waypoints</button>
+  </div>
+  <fieldset id="groupPicks" hidden><legend>Choose 2 or 3 squads</legend><div id="groupChecks"></div></fieldset>
+  <div class="actions" id="waypointTools" hidden><button id="undoWaypoint" type="button">Undo last point</button><button id="confirmWaypoints" type="button">Give route order</button></div>
+  <p class="tactical-muted" id="planningHint" aria-live="polite"></p>
+ </details>
+ <section id="coverPanel" class="cover-panel" hidden aria-label="Archer cover order"><label for="coverSquad">Cover a squad</label><select id="coverSquad"></select><small id="coverStatus"></small></section>
  <div class="skillTitle"><strong>Squad skills</strong><small id="skillStatus"></small></div><div class="actions" id="skills" aria-label="Squad skills"></div>
  <div class="dispatch" id="message" role="status"></div>
  <details class="briefing field-manual"><summary>Planning, routes &amp; controls</summary>
@@ -44,21 +70,28 @@
  <p><b>Issue an order:</b> Select one of your squad cards. Choose Move, Attack or Advance, then click or tap the ground for Move or Advance, or a visible rival for Attack. Advance engages rivals along the way.</p>
  <p><b>Hold or recover:</b> Hold keeps the squad in place. Fall back pulls it away from the fight. Use Rally to recover morale. Formation changes and squad skills apply to your selected squad.</p>
  <p><b>Take your time:</b> Plan first opens the battle paused. Give orders, then press Resume. You can pause again at any time. Use the Find button to locate the current task. Fit returns to the whole map.</p>
- <p><b>Routes:</b> Show paths reveals the map’s marked paths when charted. It does not issue orders. Draw route and conditional waypoints are available in Hold and Assault Riverbend, not on this battlefield.</p>
+ <p><b>Routes:</b> Show paths reveals the map’s marked paths when charted. It does not issue orders. To set a route for one squad, pause and use Queue waypoints. Freehand routes and conditional orders are only in siege.</p>
  </details>
 </aside>
 </main>
 <dialog id="result" aria-labelledby="resultTitle" aria-describedby="resultReason">
- <div class="result-hero"><div class="kicker" id="resultField"></div><h2 id="resultTitle"></h2><p id="resultReason"></p></div>
- <dl id="resultMetrics" class="result-metrics"></dl>
- <section class="result-section" aria-labelledby="squadReturnTitle"><h3 id="squadReturnTitle">Company return</h3><ul id="resultSquads"></ul></section>
- <section class="result-section" aria-labelledby="carryTitle"><h3 id="carryTitle">What carries forward</h3><p id="resultCarry"></p></section>
- <p id="resultError" role="alert" hidden></p>
- <footer class="result-actions"><button id="save">Return to campaign</button><button id="retry">Replay this battle</button></footer>
+ <div class="result-banner"><span>♜ &nbsp; After-action debrief</span><span id="resultStatus" class="record-stamp"></span></div>
+ <div class="result-layout">
+  <div class="result-left">
+   <section class="result-hero tactical-box"><div class="kicker" id="resultField"></div><h2 id="resultTitle"></h2><p id="resultReason"></p><dl id="resultMetrics" class="result-metrics"></dl></section>
+   <section class="result-section tactical-box" aria-labelledby="squadReturnTitle"><h3 id="squadReturnTitle">Company Casualties</h3><dl id="resultInjuries" class="tactical-stats"></dl><ul id="resultSquads"></ul></section>
+  </div>
+  <div class="result-right">
+   <section class="result-section tactical-box" aria-labelledby="spoilsTitle"><h3 id="spoilsTitle">Spoils &amp; Renown</h3><dl id="resultSpoils" class="tactical-stats"></dl><p id="resultSpoilsNote" class="tactical-muted"></p></section>
+   <section class="result-section tactical-box" aria-labelledby="carryTitle"><h3 id="carryTitle">What carries forward</h3><p id="resultCarry"></p></section>
+   <p id="resultError" role="alert" hidden></p>
+   <footer class="result-actions"><button id="save">Return to Realm Map</button><button id="retry">Replay this battle</button></footer>
+  </div>
+ </div>
 </dialog>
 <dialog id="withdraw" aria-labelledby="withdrawTitle"><div class="kicker">FIELD DISPATCH</div><h2 id="withdrawTitle">Withdraw the company?</h2><p id="withdrawCopy">Abandoning the objective counts as a defeat. You can carry your survivors forward into the campaign or stay and fight.</p><button id="withdrawNow">Withdraw</button><button id="fightOn">Stay and fight</button></dialog>
 <noscript>This battlefield requires JavaScript.</noscript>
-<dialog id="fallbackScroll" class="battle-dialogue" aria-labelledby="fallbackHeading"><header class="bd-header"><div><div class="bd-kicker">Riverbend · Field Dispatch</div><h2 id="fallbackHeading" tabindex="-1">Late at the fallback point</h2></div><span class="bd-kicker bd-paused">Paused · Battle</span></header><div class="bd-stage"><figure class="bd-art" style="--bd-setting:url('../campaign/assets/locations/rain-road.webp')" aria-hidden="true"><img class="bd-cutout" src="../campaign/assets/locations/dispatch-captain.webp" alt=""><img id="fallbackPortrait" src="../campaign/camp/portraits/rook.webp" alt="" hidden></figure><section class="bd-controls" aria-label="Your orders"><div class="bd-kicker">Your orders · Select a reply</div><div id="fallbackChoices" class="bd-cards"></div><p id="fallbackStatus" role="status"></p><details id="fallbackStrategy"><summary>Strategy note · Opportunity cost</summary><p>Sending your reserve to cover the gap means it can’t reinforce somewhere else. Like putting your only spare cashier on a busy register: the line moves, but no one is left to handle the delivery.</p></details></section></div><div class="bd-ribbon"><div class="bd-speaker"><b id="fallbackSpeaker"></b><small>Field report</small></div><div class="bd-paper"><div><blockquote id="fallbackWords" class="bd-words"></blockquote></div><div class="bd-rowan"><img alt="" src="../campaign/succession/portraits/rowan.webp"><span><small>Commanding</small>Rowan</span></div></div></div></dialog>
+<dialog id="fallbackScroll" class="battle-dialogue" aria-labelledby="fallbackHeading"><header class="bd-header"><div><div class="bd-kicker">Riverbend · Field Dispatch</div><h2 id="fallbackHeading" tabindex="-1">Late at the fallback point</h2></div><span class="bd-kicker bd-paused">Paused · Battle</span></header><div class="bd-stage"><figure class="bd-art" aria-hidden="true"><img class="bd-cutout" src="../campaign/assets/locations/dispatch-captain.webp" alt=""><img id="fallbackPortrait" src="../campaign/camp/portraits/rook.webp" alt="" hidden></figure><section class="bd-controls" aria-label="Your orders"><div class="bd-kicker">Your orders · Select a reply</div><div id="fallbackChoices" class="bd-cards"></div><p id="fallbackStatus" role="status"></p><details id="fallbackStrategy"><summary>Strategy note · Opportunity cost</summary><p>Sending your reserve to cover the gap means it can’t reinforce somewhere else. Like putting your only spare cashier on a busy register: the line moves, but no one is left to handle the delivery.</p></details></section></div><div class="bd-ribbon"><div class="bd-speaker"><b id="fallbackSpeaker"></b><small>Field report</small></div><div class="bd-paper"><div><blockquote id="fallbackWords" class="bd-words"></blockquote></div><div class="bd-rowan"><img alt="" src="../campaign/succession/portraits/rowan.webp"><span><small>Commanding</small>Rowan</span></div></div></div></dialog>
 <dialog id="roadParley" data-report-id="RPT_CH1_PARLEY" class="battle-dialogue" aria-labelledby="roadParleyHeading">
  <header class="bd-header"><div><div class="bd-kicker" id="roadParleyKicker">White cloth</div><h2 id="roadParleyHeading" tabindex="-1">The rival asks for terms</h2></div><span class="bd-kicker bd-paused">Paused · Battle</span></header>
  <div class="bd-stage"><figure class="bd-art" aria-hidden="true"><img class="bd-cutout" loading="lazy" src="../campaign/assets/locations/residents/watch.webp" alt=""></figure>
@@ -66,8 +99,8 @@
  <div class="bd-cards">
  <button type="button" data-tone="principled" id="roadParley-spared"><span class="bd-tag">1 · Principled</span><strong class="bd-line" id="roadParleySpare"></strong><small id="roadParleyTerms"></small></button>
  <button type="button" data-tone="pragmatic" id="roadParley-disarmed"><span class="bd-tag">2 · Pragmatic</span><strong class="bd-line" id="roadParleyLoot"></strong><small>+1 supply on filing. Fighting stops; no extra battle injuries.</small></button>
- <button type="button" data-tone="guarded" id="roadParley-guarded"><span class="bd-tag">3 · Guarded</span><strong class="bd-line">“Move fast. My spears stay up until you’re past the hedgerow.”</strong><small>Hold position until the patrol is clear. No extra battle injuries.</small></button>
- <button type="button" data-tone="sharp" id="roadParley-pressed"><span class="bd-tag">4 · Sharp</span><strong class="bd-line">“You don’t get to rob a road and ask for terms when you lose. Finish them.”</strong><small id="roadParleyPress"></small></button>
+ <button type="button" data-tone="guarded" id="roadParley-guarded"><span class="bd-tag">3 · Guarded</span><strong class="bd-line" id="roadParleyGuard">“Move fast. My spears stay up until you’re past the hedgerow.”</strong><small id="roadParleyGuardCost">Hold position until the patrol is clear. No extra battle injuries.</small></button>
+ <button type="button" data-tone="sharp" id="roadParley-pressed"><span class="bd-tag">4 · Sharp</span><strong class="bd-line" id="roadParleySharp">“You don’t get to rob a road and ask for terms when you lose. Finish them.”</strong><small id="roadParleyPress"></small></button>
  </div></section></div>
  <div class="bd-ribbon"><div class="bd-speaker"><b id="roadParleySpeaker"></b><small>Under a white cloth</small></div><div class="bd-paper"><div><p class="bd-words" id="roadParleyLine"></p></div><div class="bd-rowan"><img alt="" src="../campaign/succession/portraits/rowan.webp"><span><small>Commanding</small>Rowan</span></div></div></div>
 </dialog>

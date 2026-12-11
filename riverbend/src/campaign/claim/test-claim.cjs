@@ -25,6 +25,15 @@ for(const map of Object.keys(C.sites)){
  assert(!C.accept(next,{runId:id,map:'different',outcome:'won',elapsedSeconds:32}));
  storage.setItem(C.SAVE,JSON.stringify(next));assert.deepEqual(C.read(storage),next,'refresh preserves expedition');
 }
+const linked=C.accept(C.launch(C.setMap(s,'oakenshield'),id),{
+ runId:id,map:'oakenshield',outcome:'won',elapsedSeconds:16.9,
+ objectives:{mode:'linked',linkedHoldSeconds:12,peakLinkedZones:2}
+});
+const D=require('../dispatch-ledger');
+assert.equal(D.read(linked.records[0]).mode,'Linked Zone Control');
+assert.equal(D.read(linked.records[0]).duration,'0:16');
+assert.match(linked.final.audit,/0:16/);
+assert.equal(linked.records[0].objectives.linkedHoldSeconds,12);
 const pending=C.launch(s,id),result={runId:id,map:'ashenford',outcome:'lost',elapsedSeconds:41,objectives:{stages:1}};
 const lost=C.accept(pending,result);
 assert.equal(lost.final.title,'Rowan takes the oath','political backing can outlast defeat');

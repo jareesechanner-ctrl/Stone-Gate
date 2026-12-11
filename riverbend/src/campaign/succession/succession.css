@@ -13,3 +13,9 @@ main{max-width:74rem;margin:auto;padding:1rem 1rem 4rem}.intro{display:flex;alig
 #regional ul{padding-left:1.1rem;margin:.35rem 0 .65rem}
 #regional li{display:list-item;padding:.2rem 0;border:0;font-size:.9rem;line-height:1.4}
 .choices small{display:block;color:var(--gold);margin-top:.33rem;font-size:.83rem}
+#granaryWatch{display:grid;gap:.62rem;scroll-margin-top:1rem}
+#granaryWatch :is(h3,p,blockquote){margin:0}
+#granaryWatch details[open]{display:grid;gap:.6rem}
+#granaryWatch details button{margin:.2rem .3rem .2rem 0}
+#granaryWatch blockquote{border-inline-start:2px solid #ad8955;padding:.5rem .85rem}
+#granaryWatch button{min-height:44px;white-space:normal;text-align:left}

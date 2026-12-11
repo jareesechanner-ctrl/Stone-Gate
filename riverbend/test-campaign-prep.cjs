@@ -32,3 +32,12 @@ for(const g of [base,rally]){
 assert.equal(rally.state.outcome,'relief arrives');assert.equal(rally.state.mode,'ended');
 assert.equal(base.state.mode,'battle');
 console.log('PASS real campaign supplies, post changes, relief timing, native victory, unchanged default siege');
+{
+ const bench=O.create({scenario:'defense'});
+ assert(O.issue(bench,{type:'foundation',action:'enable',campaignPrep:'stores',campaignTravel:{arrival:'late',rear:['bows:4','bows:5'],scouted:false}}));
+ assert.equal(bench.state.defenseDeadline,78);assert.equal(bench.state.squads.find(q=>q.id==='redbow').n,base.state.squads.find(q=>q.id==='redbow').n-2);
+ const scout=O.create({scenario:'defense'});
+ assert(O.issue(scout,{type:'foundation',action:'enable',campaignTravel:{arrival:'early',rear:[],scouted:true}}));
+ assert.equal(Math.abs(scout.state.squads.find(q=>q.id==='scout').x-base.state.squads.find(q=>q.id==='scout').x),15);
+ console.log('PASS arrival timing and real siege deployment modifiers');
+}

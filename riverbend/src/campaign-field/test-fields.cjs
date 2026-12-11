@@ -159,6 +159,76 @@ console.log('PASS Succession and Claim only: native linked control, escorted wag
 }
 console.log('PASS Aimed Fire draws and fires, Volley waits and fires, and Skirmish gives ground');
 {
+ const {CampaignField:A,CampaignFieldBow:Y,CampaignTerrain:T}=load('oakenshield');
+ const m=A.make(),get=id=>m.s.squads.find(q=>q.id===id);
+ const bow=get('blue-bows'), ally=get('blue-line'), near=get('red-line'), other=get('red-pikes');
+ m.mode='running';m.nextAI=Infinity;
+ const park=(q,x,y)=>{
+  put(q,T.p([x,y]));q.face=q.wanted=0;q.orders[0].params.facing=0;
+  for(const [i,u] of q.units.entries()){u.y+=(i-(q.n-1)/2)*5;u.angle=0;u.cd=0;}
+ };
+ park(bow,513,438);park(ally,565,468);park(near,620,438);park(other,351,438);
+ for(const q of m.s.squads.filter(q=>![bow,ally,near,other].includes(q)))park(q,q.team==='blue'?307:1110,q.team==='blue'?572:279);
+ assert(!A.issue(m,bow.id,'Cover squad',{target:near.id}),'cannot cover an enemy');
+ assert(A.issue(m,bow.id,'Cover squad',{target:ally.id}));
+ assert.equal(A.coverTarget(m,bow),ally);
+ assert(Y.allows(m.s,bow,bow.units[0],{q:near,u:near.units[0]}));
+ assert(!Y.allows(m.s,bow,bow.units[0],{q:other,u:other.units[0]}));
+ const ammo=bow.ammo;
+ toNext(A,m,1.25);
+ assert(bow.ammo<ammo,'cover fire spends real arrows');
+ const x=bow.x;
+ park(ally,690,468);
+ toNext(A,m,2.3);
+ assert(bow.x>x+5,'bow squad follows its assigned friend');
+ assert(A.issue(m,bow.id,'Hold'));assert.equal(bow.fieldCover,null);
+ assert(A.issue(m,bow.id,'Cover squad',{target:ally.id}));
+ for(const u of ally.units)u.hp=0;
+ A.next(m,1/45);
+ assert.equal(bow.fieldCover,null,'invalid cover ends without chasing');
+ console.log('PASS cover squad: valid targets, restricted live fire, following and cancellation');
+}
+{
+ const {CampaignField:A,CampaignTerrain:T,StoneBattle:B}=load('oakenshield');
+ const m=A.make(), q=m.s.squads.find(a=>a.id==='blue-line'),p=m.s.squads.find(a=>a.id==='blue-pikes'),bow=m.s.squads.find(a=>a.id==='blue-bows');
+ m.mode='running';m.nextAI=Infinity;
+ for(const e of m.s.squads.filter(a=>a.team==='red'))put(e,T.p([1120,275]));
+ put(q,T.p([458,398]));put(p,T.p([458,455]));put(bow,T.p([402,439]));
+ assert(A.issue(m,bow.id,'Cover squad',{target:q.id}));
+ assert(A.groupMove(m,[q.id,p.id],T.p([660,426])));
+ const order=q.fieldGroup;
+ assert.equal(order,p.fieldGroup);assert(!order.serial);
+ assert.equal(q.orders[0].params.pace,Math.min(B.pace(p),B.pace(q)));
+ assert(q.follow.goal.y!==p.follow.goal.y,'parallel squad destinations never stack');
+ const x=q.x;
+ toNext(A,m,1.25);assert(q.x>x+4);assert.equal(A.coverTarget(m,bow),q);
+ assert(A.issue(m,p.id,'Regroup here',T.p([404,477])));
+ assert.equal(p.fieldGroup,null);assert.equal(q.fieldGroup,order,'pulling one squad out leaves the others moving');
+ assert.equal(p.orders[0].type,'RETREAT');toNext(A,m,8);
+ assert(!p.fieldRegroup&&p.orders[0].type==='HOLD','retreat ends with reform at the chosen point');
+ const route=[T.p([411,520]),T.p([480,533]),T.p([545,509])];
+ assert(A.issue(m,p.id,'Waypoints',{points:route}));
+ for(const pt of route)assert(p.follow.path.some(x=>x.x===pt.x&&x.y===pt.y));
+ assert(!A.issue(m,p.id,'Waypoints',{points:[T.p([-500,520])]}));
+ assert.equal(p.follow.goal,route.at(-1),'an invalid draft leaves the committed route intact');
+}
+{
+ const {CampaignField:A,CampaignTerrain:T}=load('millbrook');
+ const m=A.make(), q=m.s.squads.find(a=>a.id==='blue-line'),p=m.s.squads.find(a=>a.id==='blue-pikes');
+ m.mode='running';m.nextAI=Infinity;
+ for(const e of m.s.squads.filter(a=>a.team==='red'))put(e,T.p([1180,220]));
+ put(q,T.p([408,546]));put(p,T.p([382,570]));
+ assert(A.groupMove(m,[q.id,p.id],T.p([942,515])));
+ const group=q.fieldGroup;assert(group.serial,'narrow route uses a queue');
+ const [first,second]=group.rows;
+ assert(first.started&&!second.started);assert.equal(second.q.orders[0].type,'HOLD');
+ toNext(A,m,55,()=>second.started);
+ assert(first.done&&second.started,'second squad is released once the crossing is clear');
+}
+console.log('PASS group pace and spacing, queued crossing, independent regroup, and three-point route validation');
+
+
+{
  const {CampaignField:A,CampaignDiscipline:D,StoneConfig:C,StoneForm:F}=load('millbrook');
  const roster=[{slot:'line:0',name:'Alis',state:'wounded'},{slot:'line:1',name:'Ivo',state:'dead'},
   {slot:'line:2',name:'Rowan',state:'ready'},{slot:'pikes:6',name:'Contract Tamsin',state:'dead'},
@@ -234,6 +304,27 @@ console.log('PASS actual native hits create wound/death receipts; muster, drill/
  console.log('PASS real escort keeps reserves off field, commits once at muster, and files only actual deployments');
 }
 
+{
+ const Camp=require('../campaign/camp/company.js');
+ const rows=Camp.view(Camp.fresh(12)).people.map(p=>p.slot==='line:7'?{...p,state:'wounded'}:p);
+ const {CampaignField:A}=load('briar');
+ const m=A.make('cautious','',{side:true,company:{roster:rows}});
+ const q=m.s.squads.find(q=>q.id==='blue-line');
+ assert(!A.muster(m,q.id).some(p=>p.id==='line:7'),'wounded soldiers stay unavailable');
+ assert.equal(A.assignMuster(m,q.id,'line:0','camp'),null);
+ assert.equal(q.fieldDeputy.name,'Sera');
+ assert.equal(A.assignMuster(m,q.id,'line:1','reserve'),null);
+ assert.match(A.assignMuster(m,q.id,'line:2','reserve'),/Only one reserve/);
+ for(const i of [2,3,4])assert.equal(A.assignMuster(m,q.id,'line:'+i,'camp'),null);
+ assert.match(A.assignMuster(m,q.id,'line:5','camp'),/at least 2/);
+ assert.equal(q.units.length,2);
+ m.mode='running';assert.match(A.assignMuster(m,q.id,'line:0','field'),/locked/);
+ assert(A.commit(m,'line:1')); A.withdraw(m);
+ assert(m.done.personnel.some(p=>p.slot==='line:1'));
+ assert(!m.done.personnel.some(p=>['line:0','line:7'].includes(p.slot)));
+ console.log('PASS editable opening muster: live deployment, availability, limits and filed roster');
+}
+
 for(const mode of ['desert','turn']){
  const {CampaignField:A}=load('ashenford');
  const company={roster:[
@@ -268,16 +359,54 @@ for(const answer of ['spared','disarmed','guarded','pressed']){
  m.mode='running';A.next(m,1/45);assert.equal(m.roadParley.status,'ready');
  levy.units[0].hp*=.65;
  stepUntil(A,m,()=>m.roadParley.status==='offered');
- assert.equal(m.roadParley.status,'offered');assert.equal(m.roadParley.leaderAlive,true);
+ assert.equal(m.roadParley.status,'ready','a wounded leader does not end the fight');
+ const rival=m.s.squads.find(q=>q.id==='red-pikes');
+ assert.equal(rival.n,4,'the patrol uses staffmen instead of mounted knights');
+ levy.units[1].hp=0;levy.morale=5;
+ stepUntil(A,m,()=>m.roadParley.status==='offered');
+ assert.equal(m.roadParley.status,'ready','one loss alone is not parley');
+ assert(!levy.rout,'the base morale system must not send a single file running');
+ levy.units[2].hp=0;
+ stepUntil(A,m,()=>m.roadParley.status==='offered');
+ assert.equal(m.roadParley.status,'ready','two of eight is only 25 percent');
+ rival.units[1].hp=0;
+ stepUntil(A,m,()=>m.roadParley.status==='offered');
+ assert.equal(m.roadParley.status,'offered');assert.equal(m.roadParley.leaderAlive,true);assert.equal(m.roadParley.cause,'patrol-loss');
  const pause=m.s.time,progress=m.progress;
  for(let i=0;i<60;i++)A.next(m,1/45);
  assert.equal(m.s.time,pause,'parley does not advance time');
  assert(A.answerRoadParley(m,answer));assert(!A.answerRoadParley(m,answer));
  assert.equal(m.progress,progress,'cleared road is not a delivered wagon');
- assert.equal(B.count(levy),answer==='pressed'?4:0);
+ assert.equal(B.count(levy),answer==='pressed'?2:0);
  A.next(m,1/45);assert(m.s.time>pause);
- A.withdraw(m);assert.equal(m.done.casualties.rival,0,'surviving troops were not marked fallen');
+ A.withdraw(m);assert.equal(m.done.casualties.rival,3,'surviving troops were not marked fallen');
  assert.equal(m.done.objectives.roadParley.reply,answer);
+}
+{
+ const {CampaignField:A}=load('millbrook');
+ const m=A.make('cautious','',{chapterOne:true,contract:{escort:true}});
+ m.mode='running';m.s.squads.find(q=>q.id==='red-line').units[0].hp=0;
+ stepUntil(A,m,()=>m.roadParley.status==='offered');
+ assert.equal(m.roadParley.status,'offered');assert.equal(m.roadParley.cause,'leader-down');assert(!m.roadParley.leaderAlive);
+}
+{
+ const {CampaignField:A,StoneBattle:B}=load('millbrook');
+ const m=A.make('cautious','',{chapterOne:true,contract:{escort:true}});
+ m.mode='running';m.nextAI=Infinity;
+ const rival=m.s.squads.find(q=>q.id==='red-line');
+ const staff=m.s.squads.find(q=>q.id==='red-pikes');
+ const blue=m.s.squads.filter(q=>q.team==='blue').flatMap(q=>q.units);
+ for(const [i,u] of rival.units.entries()){u.x=rival.x-5;u.y=rival.y+i-2;}
+ for(const u of staff.units){u.x=staff.x;u.y=staff.y;}
+ for(const u of blue){u.x=rival.x-14;u.y=rival.y;}
+ const step=B.step;
+ B.step=(state,dt)=>{state.time+=dt;}; // Isolate sustained pressure from actual HP changes.
+ try{
+  for(let i=0;i<80;i++)A.next(m,1/45);
+  assert.equal(m.roadParley.status,'ready','a short overlap is not sustained pressure');
+  for(let i=0;i<160&&m.roadParley.status==='ready';i++)A.next(m,1/45);
+  assert.equal(m.roadParley.status,'offered');assert.equal(m.roadParley.cause,'overwhelmed');
+ }finally{B.step=step;}
 }
 {
  const {CampaignField:A}=load('oakenshield');
@@ -292,3 +421,45 @@ for(const answer of ['spared','disarmed','guarded','pressed']){
  assert(!m.done.personnel.some(u=>u.name.startsWith('Loan levy')),'temporary levy is not filed into the company');
 }
 console.log('PASS native road parley and player break: verified pressure, actual pause, all replies and honest withdrawals');
+
+{
+ const {CampaignField:A}=load('ashenford');
+ const roster=Array.from({length:6},(_,i)=>({slot:'bows:'+i,state:'ready',name:'Bow '+i}));
+ const full=A.make('cautious','',{chapter:'claim',company:{roster}});
+ const late=A.make('cautious','',{chapter:'claim',company:{roster},travel:{arrival:'late',rear:['bows:4','bows:5']}});
+ assert.equal(late.limit,full.limit-8);
+ const bow=late.s.squads.find(q=>q.id==='blue-bows');
+ assert.equal(bow.n,4);
+ assert(!bow.units.some(u=>['bows:4','bows:5'].includes(u.companySlot)));
+ assert(roster.every(u=>u.state==='ready'),'detached bowmen stay in the campaign roster');
+}
+
+{
+ const {CampaignField:A,StoneBattle:B}=load('briar');
+ const m=A.make('cautious','',{side:true,chapterOne:true});
+ assert.equal(m.roadParley.startCount,10);
+ assert.equal(m.roadParley.policy,'briar');
+ m.mode='running';
+ const leader=m.s.squads.find(q=>q.id==='red-line').units[0];
+ leader.hp*=.62;
+ stepUntil(A,m,()=>m.roadParley.status==='offered');
+ assert.equal(m.roadParley.cause,'leader-wounded');
+ assert(A.answerRoadParley(m,'spared'));assert.equal(m.done.outcome,'won');
+ assert.equal(m.done.objectives.roadParley.opponent,'briar');
+ assert.equal(m.done.casualties.rival,0);
+ const remnant=load('briar-remnant').CampaignField.make('cautious','',{side:true,chapter:'succession'});
+ assert.equal(remnant.roadParley,undefined);
+ assert.equal(remnant.special,null);
+}
+{
+ const {CampaignField:A,SuccessionField:X}=load('millbrook');
+ const m=A.make('cautious','',{chapterOne:true,contract:{escort:true,ledger:true}});
+ const w=m.special.wagon;assert(m.special.ledger);
+ const r={role:'swords',units:[{x:w.x,y:w.y,hp:1}]};
+ X.update(m,1,[],[r],()=>{});
+ assert(X.evidence(m).sealBroken);assert(!X.evidence(m).halDown);
+ X.update(m,2,[],[r],()=>{});
+ assert(X.evidence(m).halDown);
+ assert(X.evidence(m).ledgerEscort);
+}
+console.log('PASS actual quarry parley, remnant without parley and contested ledger seal');

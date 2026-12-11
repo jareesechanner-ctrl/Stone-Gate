@@ -27,14 +27,14 @@ const maps={
  [[440,569],[530,556],[584,590],[589,647],[541,682],[491,649]]],
  hard:[[305,322,387,357],[470,155,544,184],[805,541,868,585],[0,149,98,308],[1250,282,1376,526]],
  lanes:[[[380,527],[517,436],[703,428],[859,432],[1012,529]],[[444,238],[586,261],[766,296],[923,265]]],look:[704,416]},
- frostcrag:{name:'Frostcrag Pass',tag:'Snowbound approach',note:'Secure the gate approach, not the fortress interior. The snow shelves slow a march, and the ice and cliff faces are impassable. Foot soldiers can use the tighter shoulders.',
+ frostcrag:{name:'Frostcrag Pass',tag:'Snowbound approach',note:'Snow shelves slow the march. Ice and cliff faces are impassable, and foot soldiers can use the tighter shoulders.',
  goal:'Gate approach',target:[857,312,65],hold:11,limit:132,
  blue:[[409,515],[318,568],[330,505],[220,644]],red:[[828,312],[886,255],[956,353],[814,389]],
  playable:[[[37,713],[121,643],[208,597],[302,487],[441,425],[522,411],[603,341],[692,305],[761,233],[830,236],[869,207],[909,219],[932,299],[988,323],[1054,341],[1044,397],[960,428],[894,445],[821,469],[735,480],[676,472],[600,487],[525,548],[432,591],[367,668],[309,699],[260,760],[40,760]]],
  road:[[168,689],[254,615],[350,552],[437,492],[530,458],[636,410],[734,377],[814,327],[881,275]],
  hard:[[1011,161,1165,301],[718,131,784,216]],
  lanes:[[[220,644],[350,552],[530,458],[734,377],[857,312]]],look:[821,328]},
- ashenford:{name:'Ashenford Canyon',tag:'Bridge and breach',note:'Cross the canyon on the stone span, secure its far landing, then consolidate inside the ruined courtyard. The rubble throat is foot-only; cavalry can screen the bridge.',
+ ashenford:{name:'Ashenford Canyon',tag:'Bridge and breach',note:'Cavalry can screen the bridge. The rubble throat is foot-only.',
  goals:[{name:'Bridge landing',at:[810,355,66],hold:6},{name:'Ruined courtyard',at:[1043,151,95],hold:9}],
  goal:'Bridge landing',target:[810,355,66],hold:6,limit:155,
  blue:[[423,543],[395,616],[322,583],[278,646]],red:[[841,355],[994,200],[1041,129],[1115,386]],
@@ -43,5 +43,14 @@ const maps={
  hard:[[816,129,896,238],[946,248,1003,347]],
  lanes:[[[425,543],[535,498],[636,443],[744,382],[815,353],[888,324],[908,274],[931,225],[1043,151]]],look:[825,354]}
 };
+maps.briar={...maps.oakenshield,art:'oakenshield',name:'Briar-Ridge Camp',tag:'Wooded quarry',
+ note:'Clear the quarry before dark. The old stone cut gives the deserters cover, but this is a camp, not a fortress.',
+ goal:'Quarry campsite',target:[745,356,104],hold:8,limit:95,
+ blue:[[387,426],[394,528],[284,406],[286,581]],red:[[850,396],[889,280],[1010,340],[1063,535]],look:[745,356]};
+maps['briar-remnant']={...maps.briar,name:'North-road Remnant',tag:'Oakenshield north road',goal:'Clear the north road',target:[680,300,90],hold:8,limit:95};
+// Chapter I and practice use these objectives. The later dispatch mission overrides them.
+maps.frostcrag.orders='Hold the '+maps.frostcrag.goal+' circle for '+maps.frostcrag.hold+' seconds. Keep at least two soldiers in the circle and outnumber the rivals there. The road can open while the fortress stays closed.';
+const [landing,courtyard]=maps.ashenford.goals;
+maps.ashenford.orders='Hold the '+landing.name+' for '+landing.hold+' seconds, then the '+courtyard.name+' for '+courtyard.hold+' seconds. Send foot soldiers through the rubble.';
 g.CampaignBattleMaps=maps;if(typeof module!=='undefined')module.exports=maps;
 })(typeof window==='undefined'?globalThis:window);

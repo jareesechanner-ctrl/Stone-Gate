@@ -7,7 +7,7 @@ function active(storage,id,map){
  for(const [chapter,key] of Object.entries(chapters))try{
   const s=JSON.parse(storage.getItem(key));
   if(s?.version!==1||!Array.isArray(s.records)||s.records.some(r=>r.runId===id))continue;
-  const p=s.pending;
+  const p=s.sidePending?.runId===id?s.sidePending:s.pending;
   if(p?.runId===id&&p.map===map){
    const company=root.RiverCompany?.profile(storage);
    const extra=chapter.endsWith('-crisis')?{chapter:chapter.split('-')[0],crisis:true}:chapter==='one'?{}:{chapter};
@@ -35,6 +35,7 @@ function save(storage,id,map,done){
   return root.RiverCompany&&!root.RiverCompany.file(storage,payload)?'error':'saved';
  }catch{return 'error';}
 }
-const api={active,save};
+const saveKey=({chapter='one',crisis}={})=>chapters[chapter+(crisis?'-crisis':'')];
+const api={active,save,saveKey};
 root.CampaignFieldReceipt=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -1,5 +1,5 @@
 /* Measured company life. Shared across campaign chapters, not standalone skirmishes. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./conversations.js'));else root.RiverCompany=factory(root.RiverCampLines);})(globalThis,Lines=>{
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./conversations.js'),require('../retainer.js'));else root.RiverCompany=factory(root.RiverCampLines,root.RiverRetainer);})(globalThis,(Lines,G)=>{
 'use strict';
 const SAVE='riverbend.campaign.company.v1', MAX_ENERGY=3;
 const chapters=['chapter-one','succession','claim','succession.crisis','claim.crisis'].map(k=>'riverbend.campaign.'+k+'.v1');
@@ -39,10 +39,10 @@ function read(raw){
 }
 function locked(storage){
  if(!storage)return true;
- return chapters.some(key=>{try{return Boolean(JSON.parse(storage.getItem(key)||'null')?.pending?.runId);}catch{return false;}});
+ return chapters.some(key=>{try{const c=JSON.parse(storage.getItem(key)||'null');return Boolean(c?.pending?.runId||c?.sidePending?.runId);}catch{return false;}});
 }
 const clamp=(n,max=9)=>Math.max(0,Math.min(max,n));
-const active=s=>s.roster.filter(r=>r.state==='ready'||r.state==='wounded');
+const active=s=>s.roster.filter(r=>(r.state==='ready'||r.state==='wounded')&&!G?.away(s,r));
 const originOf=p=>p.id===p.slot+':0'?'core':'hire';
 const regroupKey=p=>p.slot.split(':')[0]+':'+originOf(p);
 const attached=p=>['ready','wounded','regrouping'].includes(p.state);
@@ -84,20 +84,26 @@ const INJURY_LIMIT=3;
 const streak=p=>Number.isSafeInteger(p.injuryStreak)?clamp(p.injuryStreak,INJURY_LIMIT):p.state==='wounded'||p.regroupReturn==='wounded'?1:0;
 function medicalRoll(s,report){
  const mapped=new Map(), notices=[];
- let deaths=0,wounded=0;
+ let deaths=0,wounded=0,light=0;
  const personnel=Array.isArray(report?.personnel)?report.personnel:[];
- for(const v of personnel)if(v?.origin!=='loan'&&slotOK(v?.slot)&&['ready','wounded','dead'].includes(v.state)&&!mapped.has(v.slot))mapped.set(v.slot,v);
+ for(const v of personnel)if(v?.origin!=='loan'&&slotOK(v?.slot)&&['ready','light','wounded','dead'].includes(v.state)&&!mapped.has(v.slot))mapped.set(v.slot,v);
  const update=(p,evidence)=>{
-  if(evidence.state==='ready')return streak(p)?{...p,injuryStreak:0}:p;
+  if(evidence.state==='ready')return streak(p)||p.injury?{...p,injury:null,restLeft:0,injuryStreak:0}:p;
+  if(evidence.state==='light'){
+   light++;
+   const line='Light injury at '+where(report.map)+'. Fit to march; recovers after one day.';
+   notices.push(p.name+': '+line);
+   return {...p,injury:'light',restLeft:1,injuryStreak:0,history:[...p.history,line]};
+  }
   const injuryStreak=Math.min(INJURY_LIMIT,streak(p)+1), fallen=injuryStreak===INJURY_LIMIT;
   if(fallen)deaths++;else wounded++;
   const line=fallen?'Fell at '+where(report.map)+' after three consecutive severe injuries.':
-   'Severely injured at '+where(report.map)+' ('+injuryStreak+'/'+INJURY_LIMIT+' consecutive); sits out until treated.';
+   'Severely injured at '+where(report.map)+' ('+injuryStreak+'/'+INJURY_LIMIT+' consecutive); sits out until treated or rested.';
   notices.push(p.name+': '+line);
-  return {...p,state:fallen?'dead':'wounded',injuryStreak,history:[...p.history,line]};
+  return {...p,state:fallen?'dead':'wounded',injury:fallen?null:'severe',restLeft:fallen?0:3,injuryStreak,history:[...p.history,line]};
  };
  const roster=s.roster.map(p=>{
-  if(p.state!=='ready')return p;
+  if(p.state!=='ready'||G?.away(s,p))return p;
   const e=mapped.get(p.slot);
   if(!e||(typeof e.name==='string'&&e.name!==p.name))return p;
   mapped.delete(p.slot);
@@ -110,13 +116,13 @@ function medicalRoll(s,report){
   const base={id,slot,name,role:roleFor(slot),state:'ready',trust:0,history:['Stayed with the company after the contract.'],dialogue:[]};
   roster.push(update(base,p));
  }
- return {roster,notices,deaths,wounded};
+ return {roster,notices,deaths,wounded,light};
 }
 function aftermath(storage,report){
  if(!storage||!Array.isArray(report?.personnel))return null;
  try{
   const a=medicalRoll(read(storage.getItem(SAVE)),report);
-  return {wounded:a.wounded,fallen:a.deaths};
+  return {wounded:a.wounded,fallen:a.deaths,...(a.light?{light:a.light}:{})};
  }catch{return null;}
 }
 function applySquadBreaks(roster,report,notices){
@@ -160,20 +166,59 @@ function filed(s,report){
   ...(callback?{fieldTalk:{callback:true,runId:report.runId}}:{}),records:[...s.records,report.runId],log:[where(report.map)+' dispatch filed. Camp received '+pay+' coin; 3 energy restored.',...notices,...s.log].slice(0,24)};
  // An otherwise completely unplayable company may borrow two real recruits;
  // never revive a casualty or refill a worn company automatically.
- if(!(n.departedRoles?.length||n.roster.some(p=>p.state==='departed'||p.state==='regrouping'))&&n.roster.filter(p=>p.state==='ready').length<2){
+ if((!n.guildWatch||n.guildWatch.phase==='closed')&&!(n.departedRoles?.length||n.roster.some(p=>p.state==='departed'||p.state==='regrouping'))&&n.roster.filter(p=>p.state==='ready').length<2){
   for(const v of vacancy(n).slice(0,2-n.roster.filter(p=>p.state==='ready').length))n=join(n,v.slot,true);
   const short=2-n.roster.filter(p=>p.state==='ready').length;
   if(short>0){
    const helped=n.roster.filter(p=>p.state==='wounded').slice(0,short),ids=new Set(helped.map(p=>p.id));
-   if(helped.length)n=log({...n,roster:n.roster.map(p=>ids.has(p.id)?{...p,state:'ready',injuryStreak:streak(p),history:[...p.history,'Treated by the town watch under the emergency muster rule.']}:p)},'The town watch treated '+helped.map(p=>p.name).join(' and ')+'. The company can march, but the rest of the wounded stay behind.');
+   if(helped.length)n=log({...n,roster:n.roster.map(p=>ids.has(p.id)?{...p,state:'ready',injury:null,restLeft:0,injuryStreak:streak(p),history:[...p.history,'Treated by the town watch under the emergency muster rule.']}:p)},'The town watch treated '+helped.map(p=>p.name).join(' and ')+'. The company can march, but the rest of the wounded stay behind.');
   }
  }
- return n;
+ if(s.guildWatch&&s.guildWatch.phase!=='closed'){
+  const income=G?.stipend(s,day)??0,fee=Math.ceil(s.roster.filter(attached).length/16),paid=Math.min(n.coin+income,fee),short=fee-paid;
+  n={...n,coin:n.coin+income-paid,arrears:(n.arrears??0)+short,trust:clamp(n.trust-Number(short>0))};
+  n=log(n,'Day '+day+' · '+paid+' coin paid in wages'+(income?' · Guild stipend +'+income+' coin':'')+'.');
+ }
+ const final=G?.tick(n)??n;
+ const diary=globalThis.RiverChronicleState||(typeof module==='object'&&module.exports?require('../chronicle-state'):null);
+ return diary?.put(final,{id:'battle:'+report.runId,title:where(report.map)+' dispatch',
+  tag:'Battle filed',copy:(report.outcome==='won'?'Objective won. ':'Objective not completed. ')+(report.reason??'') ,
+  art:({briar:'camp','briar-remnant':'rain-road',frostcrag:'frostcrag-town',ashenford:'ashenford-town'})[report.map]??report.map,effects:['+'+pay+' camp coin',...(notices?.filter(v=>v.includes('injur')||v.includes('Fell')).slice(0,4)??[])]})??final;
 }
-const where=key=>({millbrook:'Millbrook Ford',oakenshield:'Oakenshield Glade',riverbend:'Riverbend',ashenford:'Ashenford Canyon',frostcrag:'Frostcrag Pass'})[key]||'the field';
+const where=key=>({millbrook:'Millbrook Ford',oakenshield:'Oakenshield Glade',riverbend:'Riverbend',briar:'Briar-Ridge','briar-remnant':'The north road',ashenford:'Ashenford Canyon',frostcrag:'Frostcrag Pass'})[key]||'the field';
 function file(storage,report){
  if(!storage||!report||!valid(report.runId))return false;
  try{const s=read(storage.getItem(SAVE)),next=filed(s,report);if(next!==s)storage.setItem(SAVE,JSON.stringify(next));return true;}catch{return false;}
+}
+function nextDay(s,{rest=true,dry=false}={}){
+ const day=s.day+1,healed=[];
+ const roster=s.roster.map(p=>{
+  if(p.state==='dead'||p.state==='departed'||p.state==='regrouping'||p.state!=='wounded'&&p.injury!=='light')return p;
+  if(p.state==='wounded'&&(!rest||s.guildWatch?.phase==='returning'&&G?.away(s,p)))return p;
+  const left=Math.max(0,(p.restLeft|| (p.state==='wounded'?3:1))-(p.state==='wounded'&&dry?2:1));
+  if(left)return {...p,restLeft:left};
+  healed.push(p.name);
+  return {...p,state:'ready',injury:null,restLeft:0,injuryStreak:streak(p),history:[...p.history,'Recovered by resting.']};
+ });
+ return {...s,day,energy:MAX_ENERGY,topics:{},encounter:roll(s.salt,day),roster,
+   log:healed.length?['Recovered: '+healed.join(', ')+'.',...s.log].slice(0,24):s.log};
+}
+function ridgeHires(s){
+ const occupied=new Set(s.roster.filter(attached).map(p=>p.slot)), slots=[];
+ for(const role of ['pikes','bows','line','horse'])for(let i=0;i<8;i++){
+   const k=role+':'+i;
+   if(!occupied.has(k)&&!s.departedRoles?.includes(role))slots.push(k);
+ }
+ if(slots.length<4)return s;
+ return slots.slice(0,4).reduce((c,k)=>join(c,k),s);
+}
+function moveToDay(storage,day){
+ if(!storage||!Number.isSafeInteger(day)||day<1||locked(storage))return false;
+ try{
+  const s=read(storage.getItem(SAVE));
+  if(day>s.day)storage.setItem(SAVE,JSON.stringify(log({...s,day,energy:MAX_ENERGY,topics:{},encounter:roll(s.salt,day)},'Day '+day+' on the Riverbend road. No battle pay or automatic treatment.')));
+  return true;
+ }catch{return false;}
 }
 function profile(storage){
  if(!storage)return null;
@@ -182,7 +227,7 @@ function profile(storage){
   if(!raw){const s=fresh();raw=JSON.stringify(s);storage.setItem(SAVE,raw);}
   const s=read(raw);
   const living=s.roster.filter(attached);
-  return {roster:living.concat(s.roster.filter(p=>['dead','departed'].includes(p.state)&&!living.some(a=>a.slot===p.slot))).map(p=>({slot:p.slot,name:p.name,state:p.state,origin:originOf(p),injuryStreak:streak(p)})),trust:s.trust,bond:s.trust,drill:s.drill,departedRoles:s.departedRoles??[],rookSpeakUp:!s.fieldTalk?.callback&&active(s).some(p=>p.name==='Rook'&&p.dialogue?.some(d=>d.topic==='ask'&&d.option==='principled'))};
+  return {roster:living.concat(s.roster.filter(p=>['dead','departed'].includes(p.state)&&!living.some(a=>a.slot===p.slot))).map(p=>({slot:p.slot,name:p.name,state:G?.away(s,p)&&attached(p)?'regrouping':p.state,...(G?.away(s,p)&&attached(p)?{duty:'granary'}:{}),origin:originOf(p),injury:p.injury??null,injuryStreak:streak(p)})),trust:s.trust,bond:s.trust,drill:s.drill,departedRoles:s.departedRoles??[],rookSpeakUp:!s.fieldTalk?.callback&&active(s).some(p=>p.name==='Rook'&&p.dialogue?.some(d=>d.topic==='ask'&&d.option==='principled'))};
  }catch{return null;}
 }
 function actions(p){
@@ -253,10 +298,10 @@ function act(s,a){
   return success({...s,energy:s.energy-1,trust:clamp(s.trust+1),topics:{...s.topics,[key]:true},roster:s.roster.map(v=>v===p?{...p,trust:clamp(p.trust+1,2),dialogue:[...(p.dialogue||[]),{topic,copy}]}:v)},p.name+': '+copy);
  }
  if(a.type==='treat'){
-  const p=s.roster.find(v=>v.id===a.id&&v.state==='wounded');
+  const p=s.roster.find(v=>v.id===a.id&&v.state==='wounded'&&!G?.away(s,v));
   if(!p)return fail('That company member is not wounded.');
   if(!feasible(s,1,1))return fail('Treatment requires 1 energy and 1 camp coin.');
-  return success({...s,energy:s.energy-1,coin:s.coin-1,roster:s.roster.map(v=>v===p?{...p,state:'ready',injuryStreak:streak(p),history:[...p.history,'Tended at camp and returned to duty.']}:v)},p.name+' was tended and can march again.');
+  return success({...s,energy:s.energy-1,coin:s.coin-1,roster:s.roster.map(v=>v===p?{...p,state:'ready',injury:null,restLeft:0,injuryStreak:streak(p),history:[...p.history,'Tended at camp and returned to duty.']}:v)},p.name+' was tended and can march again.');
  }
  if(a.type==='recruit'){
   if(!vacancy(s).some(v=>v.slot===a.id))return fail('Choose a vacant place in the roster.');
@@ -267,23 +312,23 @@ function act(s,a){
  if(a.type==='encounter'){
   const e=events.find(x=>x.id===s.encounter), o=e?.options.find(x=>x.id===a.id);
   if(!o)return fail('That encounter has already been resolved.');
-  const cost=o.coin||0;const wounded=s.roster.filter(p=>p.state==='wounded');
+  const cost=o.coin||0;const wounded=s.roster.filter(p=>p.state==='wounded'&&!G?.away(s,p));
   if(o.heal&&!wounded.length)return fail('Nobody needs the healer today.');
   if(!feasible(s,o.cost,cost))return fail('The company cannot afford that choice today.');
   const healed=new Set(wounded.slice(0,o.heal||0).map(p=>p.id));
   return success({...s,encounter:null,energy:s.energy-o.cost,coin:s.coin-cost+(o.pay||0),trust:clamp(s.trust+(o.trust||0)),
-   roster:s.roster.map(p=>healed.has(p.id)?{...p,state:'ready',injuryStreak:streak(p),history:[...p.history,'Treated by the traveling healer.']}:p)},e.title+': '+o.label+(healed.size?' · '+wounded.slice(0,healed.size).map(p=>p.name).join(', ')+' returned to duty.':'.'));
+   roster:s.roster.map(p=>healed.has(p.id)?{...p,state:'ready',injury:null,restLeft:0,injuryStreak:streak(p),history:[...p.history,'Treated by the traveling healer.']}:p)},e.title+': '+o.label+(healed.size?' · '+wounded.slice(0,healed.size).map(p=>p.name).join(', ')+' returned to duty.':'.'));
  }
  return fail('Not an available camp action.');
 }
 function view(s){
  const e=events.find(e=>e.id===s.encounter);
- return {day:s.day,energy:s.energy,coin:s.coin,trust:s.trust,drill:s.drill,brief:'Three energy per camp day. Returning from a battle refreshes your energy and adds camp coin. Camp coin is separate from contract silver.',
-  people:s.roster.map(p=>{const a=actions(p),c=spotlight[p.name];
+ return {day:s.day,energy:s.energy,coin:s.coin,trust:s.trust,drill:s.drill,watch:s.guildWatch?.phase&&s.guildWatch.phase!=='closed'?s.guildWatch:null,brief:(s.guildWatch&&s.guildWatch.phase!=='closed'?'Named troops on the Granary Watch are away from camp. ':'')+'Light injuries clear overnight. Severe injuries need treatment or three rest days.'+(s.dryCamp?' Briar-Ridge makes camp recovery faster during Chapters I and II.':''),
+  people:s.roster.filter(p=>!G?.away(s,p)).map(p=>{const a=actions(p),c=spotlight[p.name];
    return {...p,injuryStreak:streak(p),role:c?.h||p.role,portrait:c?.portrait||null,line:a.line,reply:p.dialogue?.at(-1)?.copy||null,
     conversations:previews(s,p)};
-  }),encounter:e?{...e,options:e.options.map(o=>({...o,ready:feasible(s,o.cost,o.coin||0)&&(!o.heal||s.roster.some(p=>p.state==='wounded'))}))}:null,
+  }),encounter:e?{...e,options:e.options.map(o=>({...o,ready:feasible(s,o.cost,o.coin||0)&&(!o.heal||s.roster.some(p=>p.state==='wounded'&&!G?.away(s,p)))}))}:null,
   vacancies:vacancy(s),regrouping:regroupSquads(s),log:s.log};
 }
-return {SAVE,MAX_ENERGY,INJURY_LIMIT,depart,applyDeparture,read,fresh,view,act,profile,file,filed,aftermath,locked};
+return {SAVE,MAX_ENERGY,INJURY_LIMIT,depart,applyDeparture,read,fresh,view,act,profile,file,filed,aftermath,locked,moveToDay,nextDay,ridgeHires};
 });

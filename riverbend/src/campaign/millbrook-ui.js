@@ -1,11 +1,26 @@
 (function(root){
 'use strict';
 const M=root.MillbrookContract;
+const repliesById={
+ ask:'What did your clerk actually see? A badge tells me less than a signed order.',
+ scout:'Send someone to look at the bridge. I want to know what’s across it before we take a wagon there.',
+ read:'Show me the roads. I’ll decide what we can learn on the way.',
+ main:'We’ll take the main road. I want to be there while the bid is still open.',
+ ferry:'Take me to your sister, Nessa. I’d rather hear where the flour went than guess.',
+ help:'Show us which end to lift. We’ll give you a hand before we go.',
+ 'ask-ferry':'Before we go, tell me what you saw on the first wagon.',
+ 'leave-ferry':'We can’t stop today. Keep the flour dry if you can.',
+ full:'I’ll take the full fee when you have the wagon.',
+ stores:'Keep part of the silver. Give us provisions and time to see the work through.',
+ staged:'Put part of the fee on the tally at the crossing. Pay the rest when the wagon is across.',
+ decline:'We’re not signing for this wagon.',
+};
 const portraits={Iona:'succession/portraits/iona.webp',Rowan:'succession/portraits/rowan.webp',Rook:'camp/portraits/rook.webp',Nessa:'camp/portraits/nessa.webp',Sable:'succession/portraits/sable.webp',Ferrymaster:'assets/locations/residents/ferrymaster.webp','Wagon driver':'assets/locations/residents/driver.webp'};
 function scene(s,company){
  const m=M.read(s.millbrook), absent=company?.absent??[];
  const rival='Sable has the main bid.';
- const bid=m.bid==='recovery'?'Sable took the main bid. The reeve will pay you to get a stranded wagon across under a separate recovery contract.':m.bid==='counter'?'Sable took the main bid. I’m giving you a separate chance with the second wagon.': 'Sable promises he can do it faster. I’m offering you the crossing because I want the grain delivered, not another bill for a fight.';
+ const late=M.bidDay(s,m)>2;
+ const bid=m.bid==='recovery'?'Sable took the main bid. The reeve will pay you to get a stranded wagon across under a separate recovery contract.':m.bid==='counter'?'Sable took the main bid. I’m giving you a separate chance with the second wagon.': 'Sable promises she can do it faster. I’m offering you the crossing because I want the grain delivered, not another bill for a fight.';
  const opt=(id,label,cost)=>({id,label,cost});
  switch(m.step){
   case 'letter':return {name:'Iona',title:'The road is closed',text:m.scouted?'“Your scout saw two carts across the bridge and guards on the far bank. No one could read their badges from that distance.”':m.asked?'“The collector’s name is Harl. My clerk saw him take the flour. Nobody I trust saw a warrant.”':
@@ -14,21 +29,21 @@ function scene(s,company){
   case 'road':return {name:absent.includes('Nessa')?'Rowan':'Nessa',title:'Two roads to Millbrook',text:absent.includes('Nessa')?'“Nessa used to say her sister at the ferry knew everything before the reeve did. I could go ask her myself.”':'“The main road’s quicker. The ferry road goes past my sister’s. If the flour really went downriver, she’ll know. If it didn’t, she’ll feed us and pretend she’s angry about it.”',
    options:[opt('main','Take the main road','1 day · no supply cost'),{...opt('ferry','Take the ferry road','2 days · 1 supply'),disabled:s.supply<1}]};
   case 'ferry':return {name:'Ferrymaster',title:'An axle in the mud',text:'“First wagon out of the mill. Axle’s gone. You can ask about the others, but if you’re staying, grab that end. Nessa’s friends never did learn to pack light.”',
-   options:[{...opt('help','Help unload the wagon','+1 day · 1 supply'),disabled:s.supply<1},opt('ask-ferry','Ask what was on the wagon'),opt('leave-ferry','Keep moving')]};
-  case 'arrival':return {name:m.day>2?'Sable':'Iona',title:m.day>2?'The bid has closed':'The hiring table',text:m.day>2?'“You’re late, Rowan. The reeve gave me the main convoy. There’s another wagon over there if you came all this way to get your boots wet.”':'“You made it before the bids closed. Sable’s put a price on his speed. Tell me why I should put the wagon in your hands.”',
-   options:[opt('bid',m.day>2?'Ask what work is left':'Put in your bid'),opt('decline','Walk away')]};
+   options:[{...opt('help','Help unload the wagon','+1 day · 1 supply'),disabled:s.supply<1},opt('ask-ferry','Ask what was on the wagon','Hear the ferrymaster’s account'),opt('leave-ferry','Keep moving','No added delay or supply cost')]};
+  case 'arrival':return {name:late?'Sable':'Iona',title:late?'The bid has closed':'The hiring table',text:late?'“You’re late, Rowan. The reeve gave me the main convoy. There’s another wagon over there if you came all this way to get your boots wet.”':'“You made it before the bids closed. Sable’s put a price on her speed. Tell me why I should put the wagon in your hands.”',
+   options:[opt('bid',late?'Ask what work is left':'Put in your bid'),opt('decline','Walk away')]};
   case 'terms':return {name:'Iona',title:'Name your terms',text:bid,options:[
    ...(m.bid==='recovery'?[]:[opt('full','Full fee on delivery','12 silver'),opt('stores','Take provisions instead of full pay','9 silver · 2 supply on delivery · +9 seconds in the field')]),
    opt('staged','Ask for a crossing installment',m.bid==='recovery'?'4 silver at 55% of the route, 8 total on delivery':'4 silver at 55% of the route, 10 total on delivery'),opt('decline','Walk away')]};
   case 'ready':return {name:absent.includes('Rook')?'Wagon driver':'Rook',title:'Before you cross',text:absent.includes('Rook')?'“Two foot soldiers with me, or this wagon stays here. Clear the crossing first. I’ve got three children and none of them are old enough to drive.”':'“Two foot soldiers with the wagon or it won’t budge. If the bridge is contested, the driver stops. I tried telling him that was pessimism. He told me he’s got three children.”',
    options:[opt('muster','Review company muster'),opt('decline','Walk away')]};
-  case 'muster':return {name:'Rowan',title:'Choose who marches',text:'Reserves only enter when called. Anyone left in camp sits out.',options:[opt('launch','March to Millbrook'),opt('brief-back','Back to the briefing')]};
-  case 'declined':return {name:'Rowan',title:'Leave Millbrook',text:(m.day>2?rival+' ':'')+'“We’re not taking this one. Put Oakenshield on the table. We can still help get a road open.”',options:[opt('oakenshield','Look at Oakenshield')]};
+  case 'muster':return {name:'Rowan',title:'Choose who marches',text:'The terms are settled. Bring the company up to meet the wagon at the ford. Reserves enter when called, and people left in camp sit out.',options:[opt('launch','Begin Millbrook escort after arrival'),opt('brief-back','Back to the briefing')]};
+  case 'declined':return {name:'Rowan',title:'Leave Millbrook',text:(late?rival+' ':'')+'“We’re not taking this one. Put Oakenshield on the table. We can still help get a road open.”',options:[opt('oakenshield','Look at Oakenshield')]};
   default:{
    const r=m.after,p=s.records.find(x=>x.contract)?.contract;
    return {name:absent.includes('Rook')?'Rowan':'Rook',title:'After the crossing',text:absent.includes('Rook')?'“Rook always read the names himself. Someone hand me the muster sheet.”':r?.pct===100?'“You can tell Iona it’s across. I’m telling the cook. Let’s see which one of them smiles first.”':
     r?.partial?'“We got it as far as you bargained for. That’ll buy supper. It won’t buy back the time.”':'“Leave the wagon off the muster sheet. Read me the names. Did everyone get back?”',
-    options:[opt('debrief-next','Continue to Riverbend')],after:r,deal:p};
+    options:[opt('debrief-next','Close out the Millbrook job')],after:r,deal:p};
   }
  }
 }
@@ -42,7 +57,8 @@ function modelNote(el,title,definition,here,life){
 }
 function draw(box,{state,company,enabled,choose,assign,el,button}){
  const m=M.read(state.millbrook), a=scene(state,company);
- const badge=el('span','Millbrook · Day '+m.day,'dialogue-kicker');
+ const date=m.step==='debrief'?'Filed dispatch':'Bid calendar · Day '+M.bidDay(state,m);
+ const badge=el('span','Millbrook · '+date,'dialogue-kicker');
  const head=el('div',undefined,'speaker-line'), portrait=portraits[a.name];
  if(portrait){const img=el('img');img.src=portrait;img.alt='';img.width=52;img.height=52;head.append(img);}
  const title=el('div');title.append(el('b',a.name),el('h3',a.title));head.append(title);
@@ -51,9 +67,13 @@ function draw(box,{state,company,enabled,choose,assign,el,button}){
  for(const o of a.options){
   const b=button('',()=>choose(o.id),'dialogue-reply'+(['decline','leave-ferry'].includes(o.id)?' understated':''));
   b.disabled=!!o.disabled||(!enabled&&!['oakenshield','debrief-next'].includes(o.id));
-  b.append(el('span',o.label));if(o.cost)b.append(el('small',o.cost));list.append(b);
+  b.append(el('span',o.label));if(repliesById[o.id]&&m.step!=='muster')b.append(el('span','“'+repliesById[o.id]+'”'));if(o.cost)b.append(el('small',o.cost));
+  const days={main:1,ferry:2,help:1}[o.id];
+  if(days)b.append(el('small','Bid arrival Day '+(M.bidDay(state,m)+days)+' / main bid due Day 2'));
+  list.append(b);
  }
  box.replaceChildren(badge,head,voice);
+ if(m.step==='debrief')root.RiverMission?.result(box,state.records.findLast(x=>x.map==='millbrook'));
  if(m.step==='letter'){
   box.append(el('p','Deliver one grain wagon across Millbrook Bridge. Main bid closes Day 2.','dialogue-facts mission-goal'));
   const lesson=el('section',undefined,'mission-lesson');
@@ -65,7 +85,7 @@ function draw(box,{state,company,enabled,choose,assign,el,button}){
    'Before booking an outdoor event, ask what forecast would make you move indoors. If no forecast would change your plan, don’t spend another hour checking weather apps.'));
   box.append(lesson);
  }
- if(m.step==='road')box.append(el('p','Main road arrives Day '+(m.day+1)+' · Ferry arrives Day '+(m.day+2)+' · Bid closes Day 2','dialogue-facts'));
+ if(m.step==='road')box.append(el('p','Main road reaches the bid Day '+(M.bidDay(state,m)+1)+' · Ferry reaches the bid Day '+(M.bidDay(state,m)+2)+' · Bid closes Day 2','dialogue-facts'));
  if(m.step==='muster')box.append(el('p',(m.bid==='recovery'?'Recovery job':'Escort contract')+' · '+M.maxPay(m)+' silver on delivery'+(m.terms==='staged'?' · 4 silver installment at 55%':'')+'.','dialogue-facts'));
  if(a.after){
   box.append(el('p',a.after.result+' '+a.after.silver+' silver · '+a.after.supply+' supply · '+a.after.renown+' renown.','dialogue-facts'));
@@ -83,7 +103,7 @@ function draw(box,{state,company,enabled,choose,assign,el,button}){
   'Ask: “What happens immediately if I do this?” Write down the direct cost or result before thinking about what happens next.',
   'Send a scout and you spend one day to learn about the bridge. That’s first order. Giving Sable time to win the main job is a later consequence.',
   'Pay for rush printing and you get the flyers a day sooner but spend more. Whether that gives your team time to distribute them is the next question.'));
- if(m.step==='ready'&&state.interview?.answers?.includes('safe-passage'))box.append(el('p','Rook remembers your promise at Gate Ward: “We bring the wounded back first.”','dialogue-facts'));
+ if(m.step==='ready'&&state.interview?.signed&&state.interview.answers.includes('safe-passage')&&!company?.absent?.includes('Rook'))box.append(el('p','Rook remembers your promise at Gate Ward: “We bring the wounded back first.”','dialogue-facts'));
  if(m.step==='muster'){
   const review=el('div',undefined,'muster-list'),feedback=el('p',undefined,'dialogue-facts');
   feedback.setAttribute('role','status');
@@ -148,6 +168,18 @@ function draw(box,{state,company,enabled,choose,assign,el,button}){
  box.dataset.scene=m.step;
  root.RiverScenery?.backdrop(box,({letter:'hiring-hall',road:'rain-road',ferry:'ferry',arrival:'millbrook-town',terms:'millbrook-town',ready:'millbrook-town',muster:'training',declined:'millbrook-town',debrief:'millbrook'})[m.step]??'millbrook');
  box.replaceChildren(layout);
+ const D=root.RiverSceneDeck;
+ if(D){
+  const context=[...replies.children].filter(n=>n.matches('.dialogue-facts'));
+  const notes=[...extra.children,...context];
+  layout.classList.add('scene-deck-source');
+  const orders=D.actions(list);
+  D.mount(box,{title:a.title,eyebrow:'Millbrook · '+date,chapter:'Chapter I · '+(m.step==='muster'?'Company muster':'The Captain for Hire'),
+   art:box.dataset.backdrop,lines:[[a.name,a.text]],choices:m.step==='muster'?[]:orders,
+   context:m.step==='letter'?'This job carries Iona’s grain, not Elara’s ledger. The main bid closes Day 2.':m.step==='terms'?'Choose how Iona pays for this wagon. Pay on delivery is not an advance.':undefined,
+   tag:['letter','road','ferry'].includes(m.step)?'Information':'Contract',extras:m.step==='muster'?[...notes,list]:notes});
+ }
+
 }
 root.MillbrookUI={draw};
 })(window);

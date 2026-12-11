@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const C=window.RiverCompany;
+  const C=window.RiverCompany,J=window.RiverTravel;
   const $=id=>document.getElementById(id);
   const el=(tag,content,css)=>{
     const node=document.createElement(tag);
@@ -41,23 +41,29 @@
   function budget(energy,coin=0){
     return [energy?energy+' energy':'',coin?coin+' coin':''].filter(Boolean).join(' · ')||'No cost';
   }
+  function travelBlocked(){
+    const company=read(),q=J?.active(company);
+    return q?.phase==='road'||q?.phase==='arrival'&&company.day>=q.due;
+  }
   function isBlocked(view,cost,coin=0){
-    return !storage||C.locked(storage)||view.energy<cost||view.coin<coin;
+    return !storage||C.locked(storage)||travelBlocked()||view.energy<cost||view.coin<coin;
   }
   function run(type,id,focus){
-    if(!storage||C.locked(storage)){tell('Finish or withdraw the active expedition before making camp decisions.',true);render();return;}
+    if(travelBlocked()){const message='The company is on the road or due to report in. Use your journey panel.';tell(message,true);return {ok:false,message};}
+    if(!storage||C.locked(storage)){const message='Finish or withdraw the active expedition before making camp decisions.';tell(message,true);render();return {ok:false,message};}
     // Read current storage again so another camp tab cannot leave stale costs on screen.
     try{
       const next=C.act(read(),{type,id});
-      if(!next.ok){tell(next.message||'That action is no longer available.',true);render(focus);return;}
-      storage.setItem(C.SAVE,JSON.stringify(next.state));
+      if(!next.ok){tell(next.message||'That action is no longer available.',true);render(focus);return next;}
+      const dated=window.RiverChronicleState?.put(next.state,{title:({treat:'The healer’s lamp',talk:'A talk by the fire',conversation:'A talk by the fire',recruit:'Someone joins the company',train:'Drill yard',encounter:'A camp decision'})[type]??'Camp decision',copy:next.message??'The company recorded the decision.',tag:'Company',art:type==='treat'?'healer-tent':'camp'});
+      storage.setItem(C.SAVE,JSON.stringify(dated??next.state));
       if(type==='recruit'){
         const previous=new Set((lastView?.people||[]).map(p=>p.id));
         const person=C.view(next.state).people?.find(p=>!previous.has(p.id)&&p.slot===id);
         if(person)selected=person.id;
       }
-      tell(next.message||'Decision recorded.');render(focus);
-    }catch{tell('Camp progress could not be saved. Your choice was not recorded.',true);render(focus);}
+      tell(next.message||'Decision recorded.');render(focus);return next;
+    }catch{const message='Camp progress could not be saved. Your choice was not recorded.';tell(message,true);render(focus);return {ok:false,message};}
   }
   function choice({label,details,cost,disabled,act,key}){
     const b=el('button',undefined,'choice');
@@ -82,47 +88,92 @@
   }
   const changed=(n,label)=>n?(n>0?'+':'−')+Math.abs(n)+' '+label:label+' unchanged';
   const effects=r=>[budget(r.energy,r.coin),changed(r.trust,'personal trust'),changed(r.company,'company trust')].join(' · ');
-  let recent=null;
-  function drawTalk(person,view){
-    const holder=el('section',undefined,'camp-talk');
-    holder.append(el('p','Talk at the fire','scene-reply-label'),
-      el('p','Read Rowan’s exact words and their stakes before speaking. Closing the conversation costs nothing.','muted'));
-    const topics=person.conversations||[],first=topics.find(t=>!t.answered);
-    for(const t of topics){
-      const d=el('details',undefined,'talk-scene');
-      const justSpoke=recent?.person===person.id&&recent.topic===t.id;
-      d.open=!!justSpoke||(!recent||recent.person!==person.id)&&t===first;
-      if(t.memory?.copy)d.dataset.spoken=t.memory.copy;
-      const summary=el('summary',t.title+(t.answered?' · Recorded':''));
-      d.append(summary);
-      if(t.memory){
-        const m=t.memory, tone=m.tone?' · '+m.tone:'';
-        if(m.line)d.append(el('p','Rowan'+tone+': “'+m.line+'”','talk-transcript'));
-        else d.append(el('p','From your earlier campaign save. No cost to reread.','muted'));
-        d.append(el('blockquote','“'+m.copy+'”'));
-        if(m.line)d.append(el('p',effects(m),'talk-effects'));
-      }else{
-        d.append(el('p',t.setup,'talk-setup'));
-        const choices=el('div',undefined,'talk-replies');
-        for(const r of t.replies){
-          const id=person.id+':'+t.id+':'+r.id;
-          const card=el('button',undefined,'choice talk-reply');
-          card.type='button';card.dataset.tone=r.tone.toLowerCase();card.disabled=isBlocked(view,r.energy,r.coin);card.dataset.campAction='reply-'+id;
-          card.onclick=()=>{recent={person:person.id,topic:t.id};run('reply',id,'notice');};
-          const cap=(r.atLimit?' · Personal trust at its limit':'')+(r.companyAtLimit?' · Company trust at its limit':'');
-          card.append(el('small',r.tone,'talk-tone'),el('b','“'+r.line+'”'),el('small',effects({...r,...r.applied})+cap,'talk-effects'));
-          choices.append(card);
-        }
-        d.append(choices);
-      }
-      if(t.model){
-        const info=el('details',undefined,'talk-strategy');
-        info.append(el('summary','Strategy note · '+t.model[0]),el('p',t.model[1]),el('p','In real life: '+t.model[2],'muted'));
-        d.append(info);
-      }
-      holder.append(d);
+  const talkDialog=$('campFireDialog');
+  let talkState=null;
+  const spoken=copy=>'“'+copy+'”';
+  function setupBeats(person,topic){
+    const intro=String(topic.setup??'').trim(), anchor=person.name+' · Camp';
+    const authored=(topic.opening||[]).map(line=>[person.name,spoken(line),person.role]);
+    if(authored.length)return [...(intro?[[anchor,intro,'Scene']]:[]),...authored];
+    const quotes=[...intro.matchAll(/“([^”]+)”/g)];
+    if(!quotes.length)return intro?[[anchor,intro,'Scene']]:[];
+    const first=quotes[0].index, more=quotes.map(m=>m[1]).join(' ');
+    return [...(first>0?[[anchor,intro.slice(0,first).trim(),'Scene']]:[]),[person.name,spoken(more),person.role]];
+  }
+  function fireAlert(message=''){
+    const alert=$('campFireAlert');alert.textContent=message;alert.hidden=!message;
+  }
+  function campArt(){
+    const w=window.RiverLocations?.projection(storage,chapter??'one',lastView,'camp');
+    return w?window.RiverLocations.places.camp.backdropAsset(w):'camp';
+  }
+  function openTalk(person,opener,art){
+    if(!person?.conversations?.length||!talkDialog||!window.RiverSceneDeck||!window.RiverScenery)return false;
+    talkState={person:person.id,topic:(person.conversations.find(t=>!t.answered)??person.conversations[0]).id,opener,
+      art:art||campArt(),afterReply:false};
+    fireAlert();
+    const scene=drawFire(lastView);
+    if(!talkDialog.open)talkDialog.showModal();
+    scene?.heading.focus({preventScroll:true});return true;
+  }
+  function commitTalk(person,topic,report,shown){
+    if(!talkState||talkState.person!==person.id||talkState.topic!==topic.id)return;
+    const current=C.view(read()), live=current.people?.find(p=>p.id===person.id)?.conversations?.find(t=>t.id===topic.id);
+    const now=live?.replies?.find(r=>r.id===report.id);
+    if(!now||live.answered||isBlocked(current,now.energy,now.coin)||effects({...now,...now.applied})!==shown){
+      drawFire(current);fireAlert('This conversation or its terms changed. Check the current choices before speaking.');return;
     }
-    return holder;
+    talkState.afterReply=true;
+    const result=run('reply',person.id+':'+topic.id+':'+report.id);
+    if(!result?.ok){talkState.afterReply=false;fireAlert(result?.message||'Your reply was not recorded.');}
+  }
+  function drawFire(view){
+    if(!talkState||!view)return null;
+    const {person:id,topic:topicId,art,afterReply}=talkState;
+    const person=view.people?.find(p=>p.id===id), topics=person?.conversations??[];
+    const topic=topics.find(t=>t.id===topicId);
+    const topicBar=$('campFireTopics'),host=$('campFireDeck');
+    $('campFireName').textContent=person?'Talk at the fire · '+person.name:'Talk at the fire';
+    topicBar.replaceChildren();
+    if(!topic){
+      host.replaceChildren(el('p','This conversation is no longer available. No action was taken.','camp-fire-empty'));
+      return null;
+    }
+    for(const t of topics){
+      const b=el('button',t.title+(t.answered?' · Recorded':''));b.type='button';
+      b.setAttribute('aria-pressed',String(t.id===topic.id));
+      b.onclick=()=>{talkState.topic=t.id;talkState.afterReply=false;fireAlert();drawFire(C.view(read()))?.heading.focus({preventScroll:true});};
+      topicBar.append(b);
+    }
+    const memory=topic.memory;
+    const opening=setupBeats(person,topic);
+    const choices=memory?[]:topic.replies.map(r=>{
+      const impacts=effects({...r,...r.applied}), cap=(r.atLimit?' · Personal trust at its limit':'')+(r.companyAtLimit?' · Company trust at its limit':'');
+      const reedbank=person.name==='Rook'&&topic.id==='listen'?
+        {Principled:'Ask who Rook went back for',Pragmatic:'Ask what the captain missed',Guarded:'Let Rook set the limit',Sharp:'Challenge the company’s silence'}[r.tone]:null;
+      return {label:reedbank||r.tone,labelShort:reedbank||'Reply',tone:r.tone,quote:spoken(r.line),effect:impacts+cap,high:r.tone==='Sharp',
+        disabled:r.affordable===false||isBlocked(view,r.energy,r.coin),run:()=>commitTalk(person,topic,r,impacts)};
+    });
+    const lines=memory?[...opening,...(memory.line?[['Rowan',spoken(memory.line),memory.tone||'Your reply']]:[]),[person.name,spoken(memory.copy),person.role]]:opening;
+    const extras=[];
+    if(topic.model){
+      const info=el('details',undefined,'talk-strategy');
+      info.append(el('summary','Strategy note · '+topic.model[0]),el('p',topic.model[1]),el('p','In real life: '+topic.model[2],'muted'));extras.push(info);
+    }
+    const note=memory?(memory.line?'Recorded reply · '+effects(memory):'From your earlier campaign save. No cost to reread.'):
+      'Choose what Rowan says, then confirm. Closing costs nothing.';
+    const built=window.RiverSceneDeck.mount(host,{title:topic.title,eyebrow:person.name+' · By Rowan’s Fire',chapter:'Company camp',
+      immersive:true,art,fallback:'camp',lines,choices,note,extras,start:afterReply?lines.length-1:topic.opening?.length&&opening[0]?.[0].endsWith(' · Camp')?1:0});
+    if(afterReply&&memory){talkState.afterReply=false;built?.focusLine?.focus({preventScroll:true});}
+    return built;
+  }
+  if(talkDialog){
+    $('campFireClose').onclick=()=>talkDialog.close();
+    talkDialog.addEventListener('close',()=>{
+      const {person,opener}=talkState??{};talkState=null;fireAlert();$('campFireDeck').replaceChildren();$('campFireTopics').replaceChildren();
+      const replacement=[...document.querySelectorAll('[data-camp-action]')].find(b=>b.dataset.campAction==='talk-'+person);
+      (opener?.isConnected?opener:replacement||$('activeMember'))?.focus({preventScroll:true});
+    });
   }
   function reformActions(squad,view,key){
     return [[1,0,'regroup-energy','Spend energy'],[0,1,'regroup-coin','Pay camp coin']].map(([energy,coin,type,label])=>choice({
@@ -141,8 +192,9 @@
       return;
     }
     if(person.injuryStreak>0)box.append(el('p',person.injuryStreak+'/'+C.INJURY_LIMIT+' consecutive severe injuries. '+(person.injuryStreak===2?'Another severe injury on their next deployment would be fatal.':'Returning without a severe injury resets the count.'),'spoken'));
+    if(person.injury==='light')box.append(el('p','Light injury: can march at reduced starting health. Clears after the next day.','spoken'));
     if(person.line)box.append(el('blockquote',person.line));
-    if(state==='wounded')box.append(el('p','Not fit to march. Treatment returns them to duty; waiting here does not.','spoken'));
+    if(state==='wounded')box.append(el('p','Not fit to march. Treat them now or give them '+(person.restLeft||3)+' more rest day(s).','spoken'));
     if(person.history?.length&&state==='wounded')box.append(el('p',person.history.at(-1),'muted'));
     const actions=el('div',undefined,'choices');
     if(state==='regrouping'){
@@ -151,7 +203,10 @@
       const squad=view.regrouping?.find(g=>g.id===person.slot.split(':')[0]+':'+origin);
       if(squad)actions.append(...reformActions(squad,view,'profile'));
     }
-    if(includeTalk&&person.conversations?.length)box.append(drawTalk(person,view));
+    if(includeTalk&&person.conversations?.length){
+      const b=choice({label:'Talk at the fire',details:'Open '+person.name+'’s conversations. No cost to listen or reread.',key:'talk-'+person.id,act:()=>openTalk(person,b)});
+      actions.append(b);
+    }
     if(state==='wounded'){
       actions.append(choice({label:'Tend wound',details:'Return them to duty. Treatment does not reset their injury streak.',cost:budget(1,1),
         disabled:isBlocked(view,1,1),act:()=>run('treat',person.id,'profile'),key:'treat-'+person.id}));
@@ -160,6 +215,8 @@
   }
   function drawRoster(view){
     const people=view.people||[], holder=$('roster');holder.replaceChildren();
+    if(view.watch)holder.append(el('p','Granary Watch · '+view.watch.name+' and squad are away'+(view.watch.arrives?' until Day '+view.watch.arrives:'')+'.','muted'));
+
     const departed=people.filter(p=>statusOf(p)==='departed');
     const living=people.filter(p=>!['fallen','departed'].includes(statusOf(p)));
     const fallen=people.filter(p=>statusOf(p)==='fallen');
@@ -192,7 +249,7 @@
       b.setAttribute('aria-pressed',String(p.id===selected));
       b.append(el('b',p.name),el('small',[p.role,states[state]].filter(Boolean).join(' · '),state));
       b.onclick=()=>{
-        selected=p.id;recent=null;drawRoster(lastView);const active=$('activeMember');active?.focus({preventScroll:true});
+        selected=p.id;drawRoster(lastView);const active=$('activeMember');active?.focus({preventScroll:true});
         if(window.matchMedia('(max-width:720px)').matches)active?.scrollIntoView({block:'nearest'});
       };
       return b;
@@ -215,7 +272,7 @@
         disabled:isBlocked(view,1,3),act:()=>run('recruit',v.slot,'profile'),key:'recruit-'+v.slot}));
     }
     if(!view.vacancies?.length)holder.append(el('p','No open places in the company.','muted'));
-    $('dayHelp').textContent='Energy renews after a battle. Win to earn 3 camp coin, or return from a loss with 1. Camp coin is separate from campaign silver.';
+    $('dayHelp').textContent='End the day to restore 3 energy and pay upkeep. A completed battle pays 3 camp coin on a win or 1 on a loss. Camp coin is separate from campaign silver.';
   }
   function drawEncounter(view){
     const e=view.encounter;$('encounter').hidden=!e;if(!e)return;
@@ -298,14 +355,35 @@
       }
       const data=E.reports[result.view?.id];
       return result.view?{...result.view,data,coin:result.company.coin,known:data&&E.knows(result.company,data[3],x.campaign,x.ch,x.mode)}:null;
-    },profile:(p,v,talk=true)=>{
+    },talk:openTalk,profile:(p,v,talk=true)=>{
       const panel=el('div',undefined,'profile');drawProfile(p,v,panel,talk);return panel;
     }}
   }):null;
+  function drawClock(){
+    if(!J)return;
+    const nav=$('locationHud');
+    let clock=$('campaignClock');
+    if(!clock){clock=el('span');clock.id='campaignClock';nav.append(clock);}
+    const company=read(),trip=J.active(company);
+    clock.replaceChildren();
+    if(trip){
+      const resume=el('a','Resume '+trip.label+' · Due Day '+trip.due);resume.href=trip.href;clock.append(resume);
+    }else{
+      const offers=Object.values(company.journeys??{}).filter(q=>q.phase==='offer');
+      const due=offers.at(-1);
+      if(due){const a=el('a',due.label+' · Due Day '+due.due);a.href=due.href;clock.append(a);}
+    }
+    if(trip?.phase==='road')return;
+    const dry=company.dryCamp===true&&!['claim','claim-crisis'].includes(chapter);
+    const label=trip?.phase==='arrival'&&company.day>=trip.due?'Prep window closed':'End the Day · '+Math.max(0,J.upkeep(company)-Number(dry))+' coin upkeep'+(dry?' · Dry Camp':'');
+    const b=el('button',label);b.type='button';b.disabled=!storage||C.locked(storage)||label==='Prep window closed';
+    b.onclick=()=>{if(C.locked(storage))return;if(J.update(storage,c=>J.end(c,J.active(c)?.key))){render();tell('A new day begins. Energy restored to 3. Check the journal for wages and recoveries.');}};
+    clock.append(b);
+  }
   function render(focus){
     try{
       drawLoyalty();
-      const view=C.view(read());lastView=view;
+      const view=C.view(read());lastView=view;drawClock();
       $('camp').hidden=false;$('lock').hidden=!storage||!C.locked(storage);
       $('day').textContent='Camp · Day '+view.day;
       $('brief').textContent=view.brief||'The company makes camp between expeditions.';
@@ -313,8 +391,16 @@
       drawEncounter(view);drawActions(view);drawRoster(view);drawPrivate();
       const log=Array.isArray(view.log)?view.log:[];
       $('journal').replaceChildren(...(log.length?log.slice(0,12).map(line=>el('li',line)):[el('li','The company has not yet made a camp decision.','muted')]));
+      const box=$('journal'), panel=box.parentElement;
+      if(window.RiverChronicle){let chron=panel.querySelector('.camp-chronicle');
+       if(!chron){chron=el('div',undefined,'camp-chronicle');box.after(chron);}
+       box.hidden=true;
+       const world=window.RiverLocations?.projection(storage,chapter,view,'camp');
+       window.RiverChronicle.show(chron,{company:read(),road:world?.road,memory:world?.campaign&&window.RiverRoad?.summary(world.campaign)});
+      }
       scene?.update(view);
-      if(!scene||!document.querySelector('dialog.location-modal[open]'))focusNext(focus);
+      if(talkDialog?.open)drawFire(view);
+      if(!talkDialog?.open&&(!scene||!document.querySelector('dialog.location-modal[open]')))focusNext(focus);
     }catch{tell('The company ledger could not be read. Your saved progress was not changed.',true);}
   }
   window.addEventListener('pageshow',()=>render());

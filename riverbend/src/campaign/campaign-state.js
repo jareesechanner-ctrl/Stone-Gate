@@ -18,8 +18,8 @@
     millbrook:{name:'Millbrook Ford', x:54.6, y:81.8, index:1, terrain:'River crossing', blurb:'Control the crossing before the road to Riverbend is cut. Open banks let you see the enemy coming, but give the company little cover.'},
     oakenshield:{name:'Oakenshield Glade', x:8.5, y:53.5, index:1, terrain:'Woodland clearing', blurb:'Use the fringes of the glade to approach without showing your whole company. Secure the clearing so travelers can reach Riverbend.'},
     riverbend:{name:'Hold Riverbend', x:56.0, y:48.6, index:2, terrain:'Fortified town', blurb:'The garrison looks to you. Hold the wall if you can; the inner keep is what matters. A lost town does not end your captain’s story.'},
-    frostcrag:{name:'Frostcrag Pass', x:49.8, y:18.4, index:3, terrain:'Snowy ridge', blurb:'Climb the narrow approach and secure the high ground. The snowbound ridge is the last way to guarantee an overland route.'},
-    ashenford:{name:'Ashenford Canyon', x:74.3, y:79.3, index:3, terrain:'Sandstone canyon', blurb:'The bridge puts the most obvious approach under pressure. Take the crossing or use the longer road to contest the canyon from another angle.'},
+    frostcrag:{name:'Frostcrag Pass', x:49.8, y:18.4, index:3, terrain:'Snowy ridge', blurb:'A narrow snow road leads to the outer gate of Frostcrag.'},
+    ashenford:{name:'Ashenford Canyon', x:74.3, y:79.3, index:3, terrain:'Sandstone canyon', blurb:'The stone span is the road into the canyon. Its far landing leads to a ruined courtyard.'},
     ironpeak:{name:'Ironpeak Citadel', x:36.4, y:16.5, index:4, terrain:'Future chapter', blurb:'Ironpeak watches the northern passes. The citadel is charted here but not playable in Chapter I.'},
     halcyon:{name:'Port Halcyon', x:84.2, y:20.6, index:4, terrain:'Future chapter', blurb:'The port is a future staging ground for the Houses. It is not playable in Chapter I.'},
     sunscar:{name:'Sunscar Bastion', x:92.6, y:60.0, index:4, terrain:'Future chapter', blurb:'The canyon road leads here. The bastion will open in a later chapter.'}
@@ -32,9 +32,13 @@
     scout:{label:'Scout ahead', stance:'cautious', cost:0, text:'Launch frontier battles with cautious standing orders. Keep your supplies for the next road.'},
     supply:{label:'Issue extra rations', stance:'aggressive', cost:1, text:'Spend 1 supply to launch frontier battles in aggressive posture. The company won’t wait as long to press.'}
   });
+  function frontierOrders(map){
+    const fields=globalThis.CampaignBattleMaps??(typeof module==='object'&&module.exports?require('../campaign-field/maps.js'):null);
+    return fields?.[map]?.orders??'';
+  }
   const audiences = {
     1:{id:'the-approach',speaker:'Mara of Greenwatch',mark:'✚',seat:'Gate Ward · First audience',
-      quote:'The ferrymen know where the patrols disappear into the banks. Lord Vane offers another pike and a longer contract instead. We cannot travel with both.',
+      quote:'My name is Mara. The ferrymen would guide us if we ask today. Or Lord Vane can lend a pike file under his charter. Tell me which one to bring; there’s room to pay for one.',
       model:'Value of information',lesson:'Spend for information when the missing fact could change your move. If the problem is already known, an extra person and more time may be worth more than another report.',
       forecasts:[['information','Knowing where to commit'],['time','Having enough time to hold']],
       options:[
@@ -48,27 +52,63 @@
         {id:'stores',label:'Release the reserve stores',effect:'Court Bows get 24 more arrows and the red ballista gets 2 more bolts. Normal relief at 70 seconds.',line:'The castellan breaks the storehouse seals for the garrison.',delta:{silver:0,supply:-1,renown:0}},
         {id:'rally',label:'Call the nearby banners',effect:'Relief arrives at 62 seconds instead of 70. The garrison keeps its normal ammunition.',line:'Roderic sends word to the neighboring banners; the company’s promise earns one renown.',delta:{silver:0,supply:0,renown:1}}]},
     3:{id:'the-frontier',speaker:'Captain Oswin of Reedmark',mark:'◆',seat:'Riverbend · Last light',
-      quote:'They will pay for a banner on either road. Guides can show where it is safe to commit. A contract can give us the strength to stay once we are there.',
+      quote:'I can pay guides to show us the ground or hire a pike file to help hold it. Tell me what the company needs before we move.',
       model:'Value of information',lesson:'On an unfamiliar road, information can change what you send and where. On a road you already understand, spend on troops or time instead of buying the same answer twice.',
       forecasts:[['information','The route and visibility will do more'],['time','A larger line and more time will do more']],
       options:[
         {id:'guides',label:'Pay the frontier guides',effect:'Open with the approach chart and extend scouts’ sight into cover. Preserve campaign supplies.',line:'Oswin hires local pathfinders; the houses recognize the captain’s trust in locals.',delta:{silver:-3,supply:0,renown:1}},
         {id:'charter',label:'Provision the hired pike',effect:'Start with one extra pikeman and 18 more seconds before rival relief. Take an advance on the fee.',line:'The charter advances your silver, but the hired file takes provisions for the march.',delta:{silver:4,supply:-1,renown:0}}]}
   };
+  function siegeAftermath(record){
+    if(record.outcome==='won')return record.objectives?.marketCaptured
+      ?'The keep held. The market fell during the siege, and its stalls need rebuilding.'
+      :record.objectives?.marketCaptured===false?'The keep and market held.':'The keep held.';
+    if(record.objectives?.keepCaptured)return 'The keep fell. The survivors withdrew with what provisions they could carry.';
+    if(record.objectives?.marketCaptured)return 'The market fell and the defense ended before relief. The keep was still standing when the defense ended.';
+    return 'The defense ended before relief. The keep was still standing.';
+  }
+  function frontierAftermath(map,won,objectives={}){
+    if(map==='frostcrag')return won
+      ?'The company secured the Gate approach. The snow road is open for passage.'
+      :'The Gate approach was never secured. The snow road remains contested.';
+    if(map==='ashenford')return won
+      ?'The company held the Bridge landing and the Ruined courtyard. The canyon road is open for passage.'
+      :objectives.stages>=1?'The company secured the Bridge landing, but the Ruined courtyard never held. The canyon road remains contested.'
+      :'The company never secured the Bridge landing. The canyon road remains contested.';
+    return '';
+  }
+  function ledgerBrief(s){
+    if(!s)return null;
+    const receipt=s.records?.find(r=>r.map==='millbrook');
+    const ledger=s.pending?.map==='millbrook'?s.pending.contract?.ledger:receipt?!!receipt.elaraLedger:s.elaraBid?.status==='won';
+    return ledger?{name:'Elara’s ledger escort',goal:'Keep two infantry with Hal. Get him and the sealed tax ledger across to the far bank.'}:null;
+  }
   function audience(s){
     const a=audiences[s.stage];if(!a)return null;
     let context='', quote=a.quote, options=a.options;
     const prev=s.records.at(-1);
     if(s.stage===2&&prev){
-      if(prev.map==='millbrook'&&prev.contract){
+      if(prev.elaraLedger){
+        context=siegeLetter(prev)[0];
+      }else if(prev.map==='millbrook'&&prev.contract){
         const delivered=prev.outcome==='won'&&prev.contract.pct===100;
         quote=delivered?'Iona sent the grain on. I don’t have to use your company’s supplies to open the reserve stores. Or I can call for relief now.':
           prev.contract.partial?'Iona says you earned the installment. I won’t argue with her. But the grain didn’t reach us. If we open the reserve stores, we’ll need a share of your supplies.':
           'The grain didn’t reach us. We can still hold, but opening the reserve stores means using your company’s supplies.';
         if(delivered)options=options.map(o=>o.id==='stores'?{...o,line:'The Millbrook grain covered the cost of releasing the reserve stores.',delta:{...o.delta,supply:0}}:o);
-      }else context=prev.outcome==='won'?'The approach is secure and supplies reach the town.':'The approach failed. You can still hold Riverbend, but no supplies came from the road.';
+      }else context=prev.outcome==='won'?'The approach is secure. No grain delivery was recorded on this road.':'The approach failed. You can still hold Riverbend, but no supplies came from the road.';
     }
-    if(s.stage===3&&prev)context=prev.outcome==='won'?'The town held. You can open a more secure route to the frontier.':'Riverbend fell or yielded. The surviving company must open a road for the retreat.';
+    if(s.stage===2&&prev){
+      const letter=siegeLetter(prev);
+      context=context||letter[0];
+      if(prev.contract){quote='The ram is on the road. Hold the inner keep until relief. '+quote;}
+      else quote='The ram is on the road, and there are families in the market. Hold the inner keep until relief. We can open the reserve stores for the gunners or ask the neighboring banners to come sooner.';
+    }
+    if(s.stage===3&&prev){
+      context=siegeAftermath(prev)+' '+(prev.outcome==='won'
+        ?'I need one road open to bring the next supply carts to Riverbend.'
+        :'I need one road open to get the company and the families on the road clear of the siege.');
+    }
     return {...a,context,quote,options};
   }
   function choiceFor(s,id=s.decision){return audience(s)?.options.find(o=>o.id===id)??null;}
@@ -84,9 +124,9 @@
     return !s.pending&&(id===''||audiences[s.stage]?.forecasts.some(([key])=>key===id))?{...s,forecast:id||null}:s;
   }
   const prologue = Object.freeze([
-    {speaker:'Rook', portrait:'camp/portraits/rook.webp', line:'I told the cook you’d be back with a contract. He asked if he should put your bowl away.', action:'Hear Rowan’s plan'},
-    {speaker:'Captain Rowan', portrait:'succession/portraits/rowan.webp', line:'Tell him to keep it warm. I’m going to ask Iona for the Riverbend contract. We open the grain road, help the town hold, and leave a road open for the people behind us. Do it well and we might have enough work to pay our own company next winter. No asking my family for a purse.', action:'Hear what’s at stake'},
-    {speaker:'Rook', portrait:'camp/portraits/rook.webp', line:'And if the town falls? The millers can’t eat a contract, and neither can we. Keep a road home, Captain. I’d rather explain the missing pay than the missing men.', action:'Meet Lady Iona'}
+    {speaker:'Rook', portrait:'camp/portraits/rook.webp', line:'The factor’s waiting up at the castle. Want me to bring the company into town?', action:'Hear Rowan’s plan'},
+    {speaker:'Captain Rowan', portrait:'succession/portraits/rowan.webp', line:'Leave them by the fire. I’m going up to ask for work, not move us in. If she signs, we open the grain road and earn enough to see our own company through winter. No asking my family for a purse.', action:'Hear what’s at stake'},
+    {speaker:'Rook', portrait:'camp/portraits/rook.webp', line:'Good. I’ve just got the cook to stop calling this a ditch. Come back here when you’ve heard her terms. We’ll see who’s fit to march.', action:'Meet Lady Iona'}
   ]);
   function prologueView(s){
     if(s.stage!==0||s.interview?.signed||s.interview?.answers?.length)return null;
@@ -97,25 +137,25 @@
     return prologueView(s)?.at===at&&Number.isInteger(at)?{...s,prologueAt:at+1}:s;
   }
   const promiseTypes = {'safe-passage':'people_first',delivery:'cargo_first'};
-  const walkAway = {id:'walk-away',label:'Walk away from the contract',tag:'Contract Declined · Opens Sable Route',
-    reply:'If your road’s already a war between two banners, find someone cheaper to bleed on it. We’re walking.'};
+  const walkAway = {id:'walk-away',label:'Refuse Iona’s commission',tag:'Decline the commission',effect:'No signing resources or promise. Opens Sable’s overflow route into Chapter II.',
+    reply:'I won’t put our names on your manifest. Find another company for the grain road.'};
   const interview = Object.freeze({
     patron:'Lady Iona of Reedmark', captain:'Captain Rowan',
     setting:'Gate Ward · The hiring room',
-    greeting:'Put the sword by the door, Captain. Reedmark is hiring a company to keep Riverbend’s lifeline open, not another claimant. Let me hear what I’m buying.',
+    greeting:'Put the sword by the door, Captain. I keep Riverbend’s grain accounts. The millers have shut Millbrook since the toll collector took their flour. He says the Crown sent him. I’ve seen no warrant.',
     questions:[
-      {id:'company',label:'Your company',prompt:'What kind of company follows you? If I open the purse, who comes through the gate?',
+      {id:'company',label:'Your company',setup:'Elara can pay you to move her ledger. I’m hiring you to get a road open for the grain. I have stores and a chest of silver. I’m not opening both.',prompt:'Do you need provisions for your local hands, or a silver advance to pay your veterans?',
         options:[
-          {id:'neighbors',label:'Local hands',reply:'Ferrymen, woodcutters and a few old shield-bearers. They know these roads. Pay their families up front and they’ll know we mean to come back.',
+          {id:'neighbors',label:'Back the local hands',reply:'The ferrymen and woodcutters know this road. I’ll pay their households out of my purse. Can you put provisions on the wagon?',
             answer:'Set aside a silver from your purse for those households. I’ll open the river granary for a supply wagon. Put their names in the book yourself.',delta:{silver:-1,supply:1,renown:0}},
-          {id:'veterans',label:'Paid veterans',reply:'A small line of veterans. They know each other’s pace and they wait for an order. They work for coin, and I keep their contract.',
+          {id:'veterans',label:'Take an advance for the veterans',reply:'My veterans know their work. I can feed them from our stores. What I need from you is enough silver to keep their wages current.',
             answer:'Three silver in advance, then. Feed them from your own train. I’ve seen paid blades leave when the pay stopped.',delta:{silver:3,supply:-1,renown:0}}
         ]},
-      {id:'principles',label:'Your word',prompt:'One more thing. The road is going bad and the contract is going worse. What will you refuse to sacrifice to finish it?',
+      {id:'principles',label:'Your word',prompt:'Now suppose the wagon stops and your people start coming back hurt. The reeve will ask why the grain isn’t here. Your company will ask a different question. Which promise do you want me to put on the manifest?',
         options:[
-          {id:'safe-passage',label:'Bring my people home',tag:'Promise: People First',reply:'I won’t spend my people to save a cargo that’s already lost. We bring the wounded back first, then tell you why the line moved.',
-            answer:'Then I’ll tell the wards what you’ve said. If the road closes again, they’ll want to hear it from you.',delta:{silver:0,supply:0,renown:0}},
-          {id:'delivery',label:'Deliver what you paid for',tag:'Promise: Cargo First',reply:'If I put my name on your manifest, the grain reaches your yard—even if my company takes the hit to get it there.',
+          {id:'safe-passage',label:'Bring my people home',tag:'People First',effect:'Records your promise to put your people first. No silver or renown for making it.',reply:'I won’t spend my people to save a cargo that’s already lost. We bring the wounded back first, then tell you why the line moved.',
+            answer:'Your wounded come first. I can write that down. What I can’t write is that the grain arrived when it didn’t.',delta:{silver:0,supply:0,renown:0}},
+          {id:'delivery',label:'Deliver what you paid for',tag:'Cargo First',effect:'Records your promise to put delivery first. No silver or renown for making it.',reply:'If I put my name on your manifest, the grain reaches your yard, even if my company takes the hit to get it there.',
             answer:'The grain goes on my tally when it reaches my yard. Your word goes on the manifest now.',delta:{silver:0,supply:0,renown:0}}
         ]}
     ]
@@ -126,7 +166,7 @@
     const replies=answers.map((id,i)=>interview.questions[i]?.options.find(o=>o.id===id)).filter(Boolean);
     const complete=replies.length===interview.questions.length;
     const delta=replies.reduce((a,r)=>({silver:a.silver+r.delta.silver,supply:a.supply+r.delta.supply,renown:a.renown+r.delta.renown}),{silver:0,supply:0,renown:0});
-    const close=(replies[0]?.id==='neighbors'?'Your supply wagon leaves with the tide.':'Your advance waits under seal at the gate.')+
+    const close=(replies[0]?.id==='neighbors'?'I’ll release the stores when you sign.':'Your advance waits under seal at the gate.')+
       (replies[1]?.id==='safe-passage'?' I’ll see that the wards hear the terms.':' The reeve will expect your first report from the road.');
     const question=interview.questions[replies.length]??null;
     return {...interview,replies,delta,complete,question:question?.id==='principles'?{...question,options:[...question.options,walkAway]}:question,close,walkAway};
@@ -243,10 +283,20 @@
     return {id:audience.id,model:audience.model,choice:reply.id,label:reply.label,line:reply.line,
       delta:s.pending.delta??reply.delta,forecast,evidence,reflection};
   }
+const shotEngine=()=>globalThis.RiverShot||(typeof module==='object'&&module.exports?require('./call-your-shot'):null);
   function accept(s,r) {
     if(!r||!s.pending||!validId(r.runId)||r.runId!==s.pending.runId||r.map!==s.pending.map||
       !['won','lost'].includes(r.outcome)||!Number.isFinite(r.elapsedSeconds)||r.elapsedSeconds<0||
       s.records.some(v=>v.runId===r.runId))return null;
+    const shot=shotEngine()?.compare(s.pending.travel,r);
+    if(s.pending.contract?.ledger){
+      const ledger=globalThis.RiverBriar?.ledgerResult(s,r);if(!ledger)return null;
+      const road=(globalThis.RiverRoad?.afterBattle(s,r)??s.road);
+      const parley=r.objectives.roadParley;
+      const lawful={...road,...(parley?.opponent==='venn'&&parley.reply==='spared'&&parley.leaderAlive?{vennSpared:true}:{})};
+      const record={runId:r.runId,map:r.map,outcome:r.outcome,elapsedSeconds:r.elapsedSeconds,reason:r.reason,objectives:{roadParley:parley},elaraLedger:ledger,lesson:null,shot,silver:ledger.pay,renown:0,supply:0,description:ledger.copy};
+      return {...s,stage:2,pending:null,decision:null,forecast:null,plan:'scout',elaraLedger:ledger,silver:s.silver+ledger.pay,road:lawful,records:[...s.records,record]};
+    }
     const won=r.outcome==='won',isSiege=r.map==='riverbend';
     const outer=hasTrue(r.objectives,'outerGateBreached'),market=hasTrue(r.objectives,'marketCaptured'),keep=hasTrue(r.objectives,'keepCaptured');
     const deal=r.map==='millbrook'&&s.pending.contract?M.settle(s.pending.contract,r):null;
@@ -265,23 +315,53 @@
       ...(roadParley.reply==='pressed'&&roadParley.opponent==='venn'?{vennPressed:true}:{}),
       ...(roadParley.reply==='pressed'?{heat:Math.min(10,(s.road?.heat??2)+2)}:{})
     }:battleRoad;
-    const description=deal?deal.result+departure:isSiege?
-      (won?(market?'The keep held, but the market needs a season to recover.':'Riverbend held and the stores stayed open.'):
-      (keep?'The keep fell. Survivors retreat with what provisions remain.':'The company has withdrawn. Refugees carry word of the siege.')):
-      (won?'The road is yours. The company collects its full fee and replenishes a supply.':'The company retreats in order. The Houses pay a smaller fee, and the march continues.');
+    const isFrontier=s.stage===3;
     const objectives=isSiege?{outerGateBreached:outer,marketCaptured:market,keepCaptured:keep}:roadParley?{roadParley}:{};
+    if(isFrontier){
+      for(const [key,value] of Object.entries(r.objectives??{})){
+        if(['stages','total','bestHoldSeconds'].includes(key)&&Number.isFinite(value)&&value>=0)objectives[key]=value;
+        if(key==='lastObjective'&&typeof value==='string')objectives[key]=value.slice(0,65);
+      }
+    }
+    const description=deal?deal.result+departure:isSiege?siegeAftermath({outcome:r.outcome,objectives}):isFrontier?
+      frontierAftermath(r.map,won,objectives):
+      (won?'The road is yours. The company collects its full fee and replenishes a supply.':'The company retreats in order. The Houses pay a smaller fee, and the march continues.');
     const record={runId:r.runId,map:r.map,outcome:r.outcome,elapsedSeconds:r.elapsedSeconds,reason:typeof r.reason==='string'?r.reason.slice(0,140):'',
-      objectives, ...(deal?{contract:{...deal,...s.pending.contract,aftermath:r.companyAftermath??null}}:{}), lesson:deal?null:lessonResult(s,r,objectives),silver,renown,supply:supply+(roadParley?.reply==='disarmed'?1:0),description:deal?description:description+departure};
+      objectives,shot, ...(deal?{contract:{...deal,...s.pending.contract,aftermath:r.companyAftermath??null}}:{}), lesson:deal?null:lessonResult(s,r,objectives),silver,renown,supply:supply+(roadParley?.reply==='disarmed'?1:0),description:deal?description:description+departure};
     return {...s,...(road?{road}:{}),stage:s.stage+1,plan:'scout',decision:null,forecast:null,silver:s.silver+silver,supply:s.supply+record.supply,renown:s.renown+renown,
       pending:null,millbrook:deal?{...M.read(s.millbrook),step:'debrief',after:deal}:s.millbrook,records:[...s.records,record]};
+  }
+  // Keep handoff keyed to the filed road receipt, not to map focus or a visit.
+  function handoff(s){
+    const road=s.records[0];
+    if(s.stage!==2||!road||!['millbrook','oakenshield'].includes(road.map))return null;
+    const h=s.siegeHandoff, saved=h?.runId===road.runId&&[1,2,3,4].includes(h.step)&&num(h.day)&&h.day>=1;
+    return {road,step:saved?h.step:0,day:saved?h.day:null};
+  }
+  function advanceHandoff(s,step,day){
+    const h=handoff(s);
+    if(!h||s.pending||step!==h.step||h.step===4||!num(day)||day<1)return s;
+    return {...s,siegeHandoff:{runId:h.road.runId,step:step+1,day:step===1||step===2?Math.max(day,h.day)+1:day},
+      ...(step===0&&h.road.map==='millbrook'&&s.millbrook?{millbrook:{...s.millbrook,afterRead:true}}:{})};
+  }
+  function siegeLetter(record){
+    const cargo=record.map==='oakenshield'
+      ? (record.outcome==='won'?'Your dispatch says the Oakenshield road is open. That gives us a way to bring food in, not a wagon already in the yard.':'Your dispatch says the Oakenshield road is still contested. We cannot count on supplies from it.')
+      : record.elaraLedger?({intact:'Elara has Hal’s sealed ledger.',damaged:'Elara has the chest, but she cannot certify the ledger.',lost:'Elara’s ledger never reached the far bank.'}[record.elaraLedger.outcome]??'The dispatch concerns Elara’s ledger.')+' The granary has no grain receipt from that escort.'
+      : record.contract?.pct===100&&record.outcome==='won'
+        ? 'Iona has counted the Millbrook grain into the yard. We can feed the people coming in.'
+        : record.contract?.partial
+          ? 'Iona paid for reaching the crossing checkpoint. She has no delivery to enter at this end.'
+          : 'There is no confirmed grain delivery from Millbrook. What is in the yard has to last.';
+    return [cargo,'My watch saw a ram on the road this morning. Families from the farms have taken shelter in the market. We need your company inside the gates before the ram gets here.','Come to the castle before we bar the gate. Hold the inner keep until relief arrives. I have two requests for the council: open the reserve stores, or ask the neighboring banners to come sooner. I need your answer here, not on a scrap carried back downriver.'];
   }
   function ending(s){
     if(s.stage!==4)return '';
     const last=s.records.at(-1);
-    if(last?.outcome==='lost')return 'Your company survives the retreat from '+sites[last.map].name+'. The next chapter opens with a road still unfinished.';
+    if(last.outcome==='lost')return 'The road through '+sites[last.map].name+' remains unfinished when the Houses call their council.';
     const hold=s.records.find(r=>r.map==='riverbend');
-    return hold?.outcome==='won'?'The garrison held, the frontier is open, and the Houses know your banner.':
-      'The frontier is open again. Riverbend paid a price, but the Houses have another road home.';
+    return hold?.outcome==='won'?'The garrison held. The supply carts have a route to Riverbend. Carry the filed report to the Houses’ council.':
+      'The survivors have a road out. Carry the filed report to the Houses’ council.';
   }
-  return {SAVE,resultKey,levels,sites,routes,plans,fresh,read,status,muster,prologue,prologueView,advancePrologue,openingView,answerOpening,signOpening,declineOpening,interview,prepare,audience,choiceFor,canChoose,decide,predict,launch,launchMillbrook,gameUrl,withdraw,accept,ending};
+  return {SAVE,resultKey,levels,sites,routes,plans,fresh,read,status,muster,prologue,prologueView,advancePrologue,openingView,answerOpening,signOpening,declineOpening,interview,prepare,audience,choiceFor,canChoose,decide,predict,launch,launchMillbrook,gameUrl,withdraw,accept,handoff,advanceHandoff,siegeLetter,siegeAftermath,frontierAftermath,frontierOrders,ledgerBrief,ending};
 });

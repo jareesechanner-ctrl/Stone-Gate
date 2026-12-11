@@ -37,9 +37,13 @@ function importable(a){return a?.version===1&&a.stage===4&&a.records?.length===3
 function fresh(previous,crisis=false){
  const linked=importable(previous);
  const road=globalThis.RiverRoad?.carry(linked||previous?.road?.contract==='declined'?previous:null);
- const record=linked?previous.records.map(r=>({map:r.map,outcome:r.outcome,choice:r.lesson?.label||null,keep:r.objectives?.keepCaptured===true,contract:r.contract?{pct:r.contract.pct,partial:r.contract.partial===true,asked:r.contract.asked===true}:null})):null;
+ const record=linked?previous.records.map(r=>({map:r.map,outcome:r.outcome,choice:r.lesson?.label||null,
+  keep:r.objectives?.keepCaptured===true,contract:r.contract?{pct:r.contract.pct,partial:r.contract.partial===true,asked:r.contract.asked===true}:null,
+  ...(typeof r.objectives?.marketCaptured==='boolean'?{market:r.objectives.marketCaptured}:{}),
+  ...(Number.isSafeInteger(r.objectives?.stages)?{stages:r.objectives.stages}:{})})):null;
  return {version:1,stage:0,silver:linked?cap(previous.silver,12):12,supply:linked?cap(previous.supply,3):3,
-  renown:linked?cap(previous.renown):0,trust:{greenwatch:0,emberheart:0,reedmark:0},
+  renown:linked?cap(previous.renown):0,trust:{greenwatch:linked&&previous.elaraLedger?.outcome==='intact'?1:0,emberheart:0,reedmark:0},
+  ...(linked&&previous.briar?{briar:previous.briar}:{}),...(linked&&previous.elaraLedger?{elaraLedger:previous.elaraLedger}:{}),...(linked&&previous.rodericIntel?.observation==='guild-iron'?{rodericIntel:{...previous.rodericIntel}}:{}),
   hero:null,investment:null,trained:false,bond:0,married:false,pledge:'free',opening:null,
   joined:null,choice:null,forecast:null,contract:null,previous:record,records:[],pending:null,relationship:null,...(road?{road}:{}),...(crisis?{crisis:W.fresh(linked?previous:null)}:{})};
 }
@@ -139,6 +143,8 @@ function gameUrl(p){
  if(!p||!token(p.runId)||!maps.includes(p.map))return '';
  return '../../campaign-field/index.html?'+new URLSearchParams({map:p.map,run:p.runId,chapter:'succession'});
 }
+const shotEngine=()=>globalThis.RiverShot||(typeof module==='object'&&module.exports?require('../call-your-shot'):null);
+const reportLedger=()=>globalThis.RiverDispatchLedger||(typeof module==='object'&&module.exports?require('../dispatch-ledger'):null);
 function accept(s,r){
  const p=s.pending;
  if(!p||!r||p.runId!==r.runId||p.map!==r.map||!['won','lost'].includes(r.outcome)||!Number.isFinite(r.elapsedSeconds)||r.elapsedSeconds<0||s.records.some(q=>q.runId===r.runId))return null;
@@ -147,7 +153,7 @@ function accept(s,r){
  const won=r.outcome==='won',pay=s.stage===1?(won?({low:9,premium:11,watch:5,outbid:5}[s.contract]||5):3):(won?8:3);
  const battleRoad=(globalThis.RiverRoad||(typeof module==='object'&&typeof require==='function'?require('../road-ledger.js'):null))?.afterBattle(s,r)??s.road;
  const objective=r.objectives, reason=typeof r.reason==='string'?r.reason.slice(0,140):(won?'Objective resolved':'Objective not completed');
- const evidence=[Math.round(r.elapsedSeconds)+' seconds', reason];
+ const evidence=[reportLedger().formatTime(r.elapsedSeconds), reason];
  if(objective?.mode==='linked'&&Number.isFinite(objective.linkedHoldSeconds))evidence.push('linked zones held: '+objective.linkedHoldSeconds+'s');
  if(Number.isFinite(objective?.wagonPercent))evidence.push('wagon at '+Math.round(objective.wagonPercent)+'% of the route'+(Number.isSafeInteger(objective.wagonStops)?'; '+objective.wagonStops+' stops':''));
  if(typeof objective?.dispatchExtracted==='boolean')evidence.push(objective.dispatchExtracted?'dispatch extracted':objective.dispatchRecovered?'dispatch recovered but not extracted':'dispatch not recovered');
@@ -161,7 +167,7 @@ function accept(s,r){
  const parley=objective?.roadParley;
  const sableSpared=p.regional?.owner==='grey'&&parley?.opponent==='sable'&&parley.reply==='spared'&&
   Number.isSafeInteger(parley.survivors)&&parley.survivors>=1&&parley.survivors<=32&&typeof parley.leaderAlive==='boolean';
- const rec={runId:p.runId,map:p.map,outcome:r.outcome,reason,elapsedSeconds:r.elapsedSeconds,pay,lesson,choice:choice(s,p.choice)?.title,prep:p.prep,events:p.notices,...(sableSpared?{sableSpared:true}:{}),...(s.crisis?{dossier:W.dossier(r.map,r.outcome,objective)}:{})};
+ const rec={objectives:reportLedger().objectiveEvidence(objective),shot:shotEngine()?.compare(p.travel,r),runId:p.runId,map:p.map,outcome:r.outcome,reason,elapsedSeconds:r.elapsedSeconds,pay,lesson,choice:choice(s,p.choice)?.title,prep:p.prep,events:p.notices,...(sableSpared?{sableSpared:true}:{}),...(s.crisis?{dossier:W.dossier(r.map,r.outcome,objective)}:{})};
  const bond=Math.min(3,s.bond+(!s.crisis&&s.stage===1&&s.relationship==='court'&&won?1:0));
  return {...s,stage:s.stage+1,pending:null,choice:null,forecast:null,silver:s.silver+pay,supply:s.supply+(won?1:0),renown:s.renown+(won?1:0),bond,
   investment:s.trained?'train':null,records:[...s.records,rec],...(battleRoad||sableSpared?{road:{...battleRoad,...(sableSpared?{sableSpared:true}:{})}}:{}),...(crisis?{crisis}:{})};

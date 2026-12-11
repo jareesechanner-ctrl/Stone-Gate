@@ -6,7 +6,7 @@ const principled=(line,reply,company=0)=>opt('principled','Principled',line,repl
 const pragmatic=(line,reply,company=0,coin=0)=>opt('pragmatic','Pragmatic',line,reply,1,company,coin);
 const guarded=(line,reply)=>opt('guarded','Guarded',line,reply);
 const sharp=(line,reply,company=0)=>opt('sharp','Sharp',line,reply,-1,company);
-const scene=(id,title,setup,replies,model=null)=>({id,title,setup,replies,model});
+const scene=(id,title,setup,replies,model=null,opening=null)=>({id,title,setup,replies,model,opening});
 const models={
  info:['Value of information','Ask the question that could change your next decision. A good answer is useful because it changes where you commit, not because it confirms a hunch.','Before buying new equipment, ask the people using it which part actually slows the work.'],
  first:['First-order thinking','Start with the immediate consequence of the choice. What do you have after you spend the coin, make the promise, or end the conversation?','Paying for a repair now gets the van back on the road. The first question is whether that solves today’s problem.'],
@@ -17,11 +17,13 @@ const models={
 };
 const named={
  Rook:[
-  scene('listen','Reedbank','Rook is splitting a boot seam with his thumbnail. Someone at the other fire mentions Reedbank. He stops pulling at the thread.',[
+  scene('listen','Reedbank','Rook is picking at a split boot seam. Someone at the other fire mentions Reedbank. The thread goes slack in Rook’s hand.',[
    principled('At Reedbank, who was the first man you went back for?','A drummer. Couldn’t march and wouldn’t give up the drum. I thought he’d make me carry both. In the end he let the drum go first.'),
    pragmatic('What did Reedbank teach you that you wish your captain had known?','That I would have told him the men were ready to leave, if he’d asked me while there was still a road to take.',1),
    guarded('You don’t owe me Reedbank. I only wanted to know if the name still bothers you.','The name’s all right. It’s the silence before somebody says it.'),
-   sharp('Was anyone at Reedbank willing to give an order, or did you just wait for the river to do it?','The drummer could still follow orders. The captain couldn’t hear us. You sound more like one of them than you think.')
+   sharp('Was anyone at Reedbank willing to give an order, or did you just wait for the river to do it?','The drummer could still hear us. My captain couldn’t, or wouldn’t. Don’t talk like he did, Rowan.')
+  ],null,[
+   'My old company held the road at Reedbank. We saw the river rising, but nobody wanted to tell the captain it was time to give ground. By the time we pulled back, the crossing was going. I went back for one of ours. I’ve wondered ever since what would’ve happened if I’d spoken up.'
   ]),
   scene('ask','The retreat signal','Rook sets two loose buckles on the table. “Ask the front rank how we fall back. Then ask the rear. You’ll get two answers.”',[
    principled('If the order isn’t clear, tell me before we march. I won’t make the rear rank guess what I meant.','Then I’ll tell you in front of the rear rank. They deserve to hear you change your mind, not just hear that you did.',1),

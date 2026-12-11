@@ -9,9 +9,10 @@
   const advance=(s,m,rewards={})=>({...s,...rewards,millbrook:m});
   const eligible=s=>s.stage===1&&!s.pending;
   const knows=m=>m.scouted||m.evidence;
+  const bidDay=(s,m=read(s.millbrook))=>m.day+Math.max(0,Number(s.road?.days)||0);
   function offer(s,m,company){
     const earned=m.evidence||m.asked||marker(company)||(company?.trust>=2&&company?.ready>=16)||s.renown>=2;
-    const day=m.day+Math.max(0,Number(s.road?.days)||0);
+    const day=bidDay(s,m);
     if(day<=2&&earned)return 'open';
     if(day>2&&(m.evidence||marker(company)||(company?.trust>=2&&company?.ready>=16)||s.renown>=2))return 'counter';
     return 'recovery';
@@ -87,5 +88,5 @@
     const result=won?'The grain reached the far bank.':partial?'The wagon passed the agreed checkpoint. You earned the first installment, not the delivery fee.':'The wagon did not reach the far bank. No delivery fee was paid.';
     return {silver,supply,renown,pct,partial,result};
   }
-  return {fresh,read,act,offer,marker,plan,maxPay,settle,muster,assign};
+  return {fresh,read,bidDay,act,offer,marker,plan,maxPay,settle,muster,assign};
 });

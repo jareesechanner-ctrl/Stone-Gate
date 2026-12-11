@@ -110,3 +110,29 @@ body:not(.in-interview) .masthead nav :is(a,button){text-decoration:none}
  .war-dock{order:1}
  .war-tracker{order:2}
 }
+
+/* A dispatch is a story beat, not an action label on the map. */
+.road-handoff{margin:.9rem 0;padding:clamp(.85rem,2vw,1.4rem);border:1px solid #665138;border-left:3px solid #c89b4b;background:linear-gradient(145deg,#262018,#1a1a15);color:#e8e2d5;border-radius:.5rem}
+.road-handoff h3{margin:.35rem 0 .65rem;color:#efd49a}
+.road-handoff p{margin:.65rem 0;line-height:1.56}
+
+#warTable.journey-layout{grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr)}
+#warTable.journey-layout>.chart-panel{display:none}
+#warTable.journey-map-open>.chart-panel{display:block;grid-column:1/-1}
+#warTable.journey-layout>.brief{background:transparent;border:0;padding:0;box-shadow:none}
+#journeyContext{overflow:hidden;border:1px solid #514a39;background:#151e20;border-radius:.7rem}
+#journeyContext[hidden]{display:none}
+.journey-landscape{position:relative;aspect-ratio:2.1;isolation:isolate;display:flex;align-items:end;padding:.9rem}
+.journey-landscape img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.journey-landscape:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#111a1c,transparent 75%)}
+.journey-landscape h2{margin:0;color:#f3e8d1;font:clamp(1.6rem,3vw,2.4rem)/1 Georgia,serif}
+.journey-result{position:absolute;top:.65rem;left:.7rem}
+.journey-context-copy{display:grid;gap:.8rem;padding:1rem}
+.journey-context-copy p,.journey-context-copy h3{margin:0;line-height:1.45}
+.journey-context-copy h3{color:#ead09a;font:1.25rem Georgia,serif}
+.road-handoff{margin:0 0 .75rem;background:linear-gradient(135deg,#1a242b,#182124);border:1px solid #554c3a;border-radius:.65rem}
+.road-handoff h3{font:clamp(1.45rem,2.5vw,2.05rem)/1.15 Georgia,serif}
+.road-handoff .summons-stage{font-style:italic;color:#b5c0bc}
+.road-handoff .dialogue-voice{font-size:1rem}
+@media(max-width:760px){#warTable.journey-layout{grid-template-columns:minmax(0,1fr)}}
+#warTable.journey-layout #terrain,#warTable.journey-layout #briefTitle,#warTable.journey-layout #briefText{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);margin:0}

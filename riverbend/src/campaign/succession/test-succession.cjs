@@ -10,7 +10,7 @@ const rescue=march(newGame,'rescue',1);
 assert.equal(rescue.silver,10);assert.equal(rescue.pending.prep,'guides');assert.equal(rescue.trust.greenwatch,2);
 assert.equal(C.accept(rescue,{...result(rescue),runId:id(2)}),null);
 const r1=C.accept(rescue,result(rescue,'lost'));assert.equal(r1.stage,1);
-assert.match(r1.records[0].lesson.evidence,/42 seconds.*best hold: 8s.*2 company soldiers down on the field/);
+assert.match(r1.records[0].lesson.evidence,/0:42.*best hold: 8s.*2 company soldiers down on the field/);
 assert.equal(C.accept(r1,result(rescue)),null);assert.equal(C.load(JSON.stringify(r1)).stage,1);
 assert.equal(C.hero(r1,'edwin'),r1);const hasMara=C.hero(r1,'mara');assert.equal(hasMara.hero,'mara');
 const train=C.invest(hasMara,'train');assert(train.trained&&train.investment==='train');assert.equal(C.invest(train,'train'),train);

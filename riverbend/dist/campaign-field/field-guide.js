@@ -12,6 +12,7 @@ function read(m, q){
  }
  if(o?.type==='escort'){
   const w=o.wagon, active=q?.fieldEscort, foot=['swords','spears'].includes(q?.role);
+  if(o.ledger)return {hint:w.blockedAt?'Clear the route and keep two infantry with Hal. The seal can break in enemy contact.':foot&&!active&&w.status!=='Escorted'?'Select Escort Hal to start the crossing.':'Keep two infantry with Hal and the ledger until they cross.',point:w.blockedAt||w,label:w.blockedAt?'Find blockage':'Find Hal'};
   return {hint:w.blockedAt?'Clear the route. Keep infantry with the wagon.':w.status==='Escorted'?'Keep two foot soldiers near the wagon until it arrives.':active?'Your escort is assigned. Keep its infantry with the wagon.':foot?'Tap Escort wagon with this squad to get it moving.':'Select Ward Infantry or Pike Guard, then tap Escort wagon.',point:w.blockedAt||w,label:w.blockedAt?'Find blockage':'Find wagon'};
  }
  if(o?.type==='dispatch'){

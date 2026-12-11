@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'),P=require('./people-first'),C=require('./camp/company');
+const s={stage:1,silver:5,road:{promise:'safe-passage',bond:5}},c=C.fresh(17);
+a.ok(P.canOffer(s,c));a.ok(!P.canOffer({...s,road:{promise:'delivery'}},c));
+a.ok(!P.canOffer({...s,road:{...s.road,promise_kept:false}},c));
+a.ok(!P.canOffer(s,{...c,roster:c.roster.filter(p=>p.name!=='Rook')}));
+const kept=P.choose(s,c,'relief');a.equal(kept.silver,3);a.ok(P.atCrossing(kept,c).vouch);
+const broken=P.choose(s,c,'break');a.equal(broken.silver,9);a.equal(broken.road.bond,4);a.equal(P.atCrossing(broken,c).vouch,false);a.equal(P.choose(broken,c,'relief'),broken);
+const broke={...s,silver:0};a.equal(P.choose(broke,c,'relief'),broke);const declined=P.choose(broke,c,'refuse');a.equal(declined.silver,0);a.ok(P.atCrossing(declined,c).vouch);
+const gone={...c,roster:c.roster.map(p=>p.name==='Rook'?{...p,state:'departed'}:p)};a.equal(P.atCrossing(kept,gone),null);
+const away={...c,guildWatch:{phase:'posted',members:[c.roster.find(p=>p.name==='Rook').id]}};a.equal(P.atCrossing(kept,away),null);
+console.log('PASS conditional People First offer, exact costs, poverty refusal, witness availability and one-time choice');

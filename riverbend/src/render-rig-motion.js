@@ -1,8 +1,9 @@
 /* Authored Short Kings rigs, rendered from eight angles. Visual state only. */
 (()=>{
- const A=window.ShortKingsAtlas,L=window.ShortKingsLongswordAtlas,S=window.ShortKingsSignatures,P=window.RiverPresentation;
+ const Patrol=window.RoadPatrolAtlas,A=window.ShortKingsAtlas,L=window.ShortKingsLongswordAtlas,S=window.ShortKingsSignatures,P=window.RiverPresentation;
  const createPages=(a,optional=false)=>(a.urls||[a.url]).map(src=>{const image=new Image();image.decoding='async';if(optional)image.fetchPriority='low';image.src=src;return image;});
  const pages=createPages(A), longPages=L?createPages(L,true):[], signaturePages=S?createPages(S,true):[];
+ let patrolPages=null;
  const allPages=pages.concat(longPages); // Optional signature art never stalls the base roster.
  const img={get complete(){return allPages.every(p=>p.complete);},addEventListener(...args){for(const p of allPages)p.addEventListener(...args);}};
  const roles={archers:'archers',spears:'spears',cavalry:'cavalry'};
@@ -11,7 +12,7 @@
  const loaded=()=>pagesReady(pages);
  const wrap=t=>(t%1+1)%1;
  function frameFor(q,u,t,stride,gait,view,s,motion,allowLong=true){
-  const long=allowLong&&u.longSword===true&&!!L, set=long?L.frames:A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
+  const patrol=!!(q.lightPatrol&&Patrol),long=!patrol&&allowLong&&u.longSword===true&&!!L, set=patrol?Patrol.frames[q.role==='spears'?'spears':'infantry']:long?L.frames:A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
   const p=window.RiverAngleArt.readPose(q,u,t,{moving:stride>4.2},s);
   const wallReady=shieldWallReady(s,q,u);
   const wallFront=wallReady&&shieldFront(q).includes(u);
@@ -131,10 +132,15 @@
   const stable=k.heading===view.heading&&k.key===key&&!['prepare','strike','release','block'].includes(contact);
   const dir=P.direction(angle,view,stable?k.dir:undefined);
   k.dir=dir;k.heading=view.heading;k.key=key;
-  return {index:(special?S.frames:set)[key][phase][dir][q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age,long,special,hitProgress:hurt?p.progress:null,hitFacing:hurt?p.aim:null};
+  return {index:(special?S.frames:set)[key][phase][dir][patrol?(u.i+(q.role==='spears'?1:0))%2:q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age,long,special,hitProgress:hurt?p.progress:null,hitFacing:hurt?p.aim:null,patrol};
  }
  function draw(ctx,q,u,x,y,t,stride,gait,view,s,motion){
   if(!pagesReady(pages))return false;
+  if(q.lightPatrol){
+   if(!Patrol)return false;
+   patrolPages??=createPages(Patrol);
+   if(!pagesReady(patrolPages))return false;
+  }
   const f=frameFor(q,u,t,stride,gait,view,s,motion,pagesReady(longPages)),horse=q.role==='cavalry',v=view.projectVector(Math.cos(f.angle),Math.sin(f.angle));
   ctx.save();ctx.translate(x,y);ctx.transform(...view.billboard);
   if(!f.down){
@@ -166,7 +172,7 @@
    if(['thrust','command-thrust','pike-jab','lance'].includes(f.move))ctx.translate(v.x*beat*1.5,v.y*beat*1.25);
    else if(['cut','command-cut'].includes(f.move))ctx.rotate((u.i%2?1:-1)*beat*.10);
   }
-  const a=f.special?S:f.long?L:A,sprites=f.special?signaturePages:f.long?longPages:pages;
+  const a=f.patrol?Patrol:f.special?S:f.long?L:A,sprites=f.patrol?patrolPages:f.special?signaturePages:f.long?longPages:pages;
   const scale=horse?K*1.28:K,dw=a.width*scale,dh=a.height*scale;
   const row=Math.floor(f.index/a.columns),pageRows=a.pageRows??Math.max(1,row+1),tw=a.tileW??a.width,th=a.tileH??a.height;
   ctx.drawImage(sprites[Math.floor(row/pageRows)],f.index%a.columns*tw,(row%pageRows)*th,tw,th,-dw*.5,-a.foot*scale,dw,dh);

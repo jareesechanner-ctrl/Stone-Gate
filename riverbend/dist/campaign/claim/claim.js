@@ -10,13 +10,14 @@
  if(crisis){if($('locationBrowse'))$('locationBrowse').href='../camp/?chapter=claim-crisis&view=map';$('claimCamp').href='../camp/?chapter=claim-crisis';$('returnCouncil').href='../succession/?crisis=1';}
  function link(copy,url,css='quiet'){const a=create('a',copy,css);a.href=url;return a;}
  function button(copy,act,css='quiet'){const b=create('button',copy,css);b.type='button';b.addEventListener('click',act);return b;}
+ function company(){const E=window.RiverCompany;return E?.read(storage?.getItem(E.SAVE));}
  function put(next){try{storage.setItem(saveKey,JSON.stringify(next));s=next;return true;}catch{notice('Campaign progress could not be written in this browser.');return false;}}
  function live(){if(storage)s=C.read(storage,crisis)||s;}
  function change(next){if(next&&put(next))render(true);}
  function start(){
   if(!storage){notice('Browser storage is required to start the chapter.');return;}
   const carried=C.previous(storage,crisis);
-  change(C.start(carried));
+  change({...C.start(carried),journeyId:newId()});
  }
  function heading(copy){const e=create('h2',copy);e.id='scene-title';e.tabIndex=-1;root.append(e);}
  function portrait(name,seal){
@@ -50,20 +51,38 @@
    const d=s.decisions[card.id]; if(!d)continue;
    list.append(create('li',d.label+' · '+(d.cost||d.supply?[d.cost?d.cost+' silver':'',d.supply?d.supply+' supply':''].filter(Boolean).join(', ')+' committed':'No immediate spend')));
   }
-  if(s.records.length){const r=s.records[0];list.append(create('li',C.sites[r.map].name+' · '+(r.outcome==='won'?'Victory':'Withdrawal or defeat')+' · '+r.payout+' silver paid.'));}
+  const notes=list.cloneNode(true);
+  const entries=(s.records??[]).map(r=>{
+   const row=create('li');row.append(create('p',C.sites[r.map].name+' · '+(r.outcome==='won'?'Victory':'Withdrawal or defeat')+' · '+r.payout+' silver paid.'));
+   window.RiverMission?.result(row,r);list.append(row);return {record:r,name:C.sites[r.map].name,row};
+  });
+  if(s.pending){
+   const p=s.pending,row=create('li');row.append(create('p','Awaiting the battle report.'));list.append(row);
+   entries.push({record:{runId:p.runId,map:p.map},name:C.sites[p.map].name,row});
+  }
   $('ledger').replaceChildren(list);
+  window.RiverDispatchLedger?.mount($('ledger'),{entries,chapter:'III',prefix:'../',notes,continueTo:'#content',label:'Return to the Crossing'});
  }
  function roads(){
   const pins=$('pins'),list=$('map-roads');pins.replaceChildren();list.replaceChildren();
+  const trip=s?.stage===3?currentTrip():null;
   Object.values(C.sites).forEach((site,i)=>{
-   const active=s?.map===site.map,can=s?.stage===3&&!s.pending;
-   const sel=()=>{live();change(C.setMap(s,site.map));};
+   const active=s?.map===site.map,can=s?.stage===3&&!s.pending&&(!trip||trip.phase==='offer'||trip.target===site.map);
+   const sel=()=>{
+    live();const route=s?.stage===3?currentTrip():null;
+    if(!route||route.phase==='offer'||route.target===site.map)change(C.setMap(s,site.map));
+   };
    const p=button(null,sel,'pin');p.append(create('span',String(i+1),'marker'));p.style.left=site.pin[0]+'%';p.style.top=site.pin[1]+'%';
    p.dataset.status=active?'open':'locked';p.setAttribute('aria-label',site.name);p.setAttribute('aria-pressed',String(active));p.disabled=!can;
    pins.append(p);
    const b=button(null,sel,'road');b.append(create('strong',site.name),create('small',site.short));b.disabled=!can;
+   if(trip&&trip.phase!=='offer'&&!active)b.title='The company already departed for '+trip.label+'.';
    b.setAttribute('aria-pressed',String(active));list.append(b);
   });
+  const P=window.RiverParties,c=company();
+  if(P&&c){let board=$('threePartyBoard');if(!board){board=create('section');board.id='threePartyBoard';list.after(board);}
+   P.paint(pins,board,P.groups(c,{trip:J.active(c)??(s?J.get(c,tripKey()):null),terminal:!!s?.road?.ending,current:s?.records.at(-1)?.map??s?.carried?.at(-1)?.map??'riverbend'}));
+  }
  }
  function choiceLabel(c){
   return c.cost||c.supply?[c.cost?c.cost+' silver':'',c.supply?c.supply+' supply':''].filter(Boolean).join(' · '):'No immediate cost';
@@ -90,9 +109,14 @@
    root.append(choices,notes);
  }
  function newId(){return crypto.randomUUID?.()??('claim-'+Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>x.toString(16).padStart(2,'0')).join(''));}
+ const J=window.RiverTravel;
+ const tripKey=()=>saveKey+':crossing:'+(s.journeyId??s.sourceRun??'first');
+ const currentTrip=()=>J.get(J.read(storage),tripKey());
  function go(){
   if(crisis&&window.RiverCompany?.locked(storage)){notice('Finish or withdraw the other expedition before marching.');return;}
-  live();const next=C.launch(s,newId());
+  live();const q=J.get(J.read(storage),tripKey()), packet=J.packet(q);
+  if(q?.target!==s.map||!packet)return;
+  const next=C.launch(s,newId());if(next)next.pending.travel=packet;
   if(next&&put(next))location.assign(C.url(next.pending));
  }
  function prepareBattle(){
@@ -103,27 +127,46 @@
   root.append(block('Company orders',(p.prep==='guides'?'Field guides · cautious march':'War charter · aggressive march')+' · '+hero+' · '+(p.investment==='train'?'trained infantry':p.investment==='hire'?'hired file':'no extra investment')+'. Decide what evidence would change your commitment before you begin.'));
   const actions=create('div',null,'inline-actions');
   if(s.pending){
-    actions.append(link('Reopen battlefield',C.url(s.pending),'action-primary'),button('Return to road selection',()=>{
+    actions.append(link('Reopen battlefield',C.url(s.pending),'action-primary'),button('Close unfinished field orders',()=>{
        live();
        const r=s?.pending&&receipt(s.pending.runId);
-       const finished=r&&C.accept(s,r);
-       if(finished){if(put(finished))render(true);return;}
+       const finished=r&&C.accept(s,r,company());
+       if(finished){if(fileFinal(finished,r.runId))render(true);return;}
        change(C.retreat(s));
     }));
-  }else actions.append(button('March to '+site.name,go,'action-primary'));
+  }else {
+    const spec={key:tripKey(),target:s.map,label:site.name,promise:window.RiverSave?.promise(s),href:location.pathname+location.search,camp:'../camp/?chapter='+(crisis?'claim-crisis':'claim'),penalty:'The Crossing is already in session. Enemy relief moves 8 seconds sooner.'};
+    J.update(storage,v=>J.offer(v,spec.key,s.map,spec.label,spec.href,{origin:s.carried?.at(-1)?.map??'riverbend'}));
+    J.render(root,storage,spec,()=>render(true));
+    const q=J.get(J.read(storage),spec.key);
+    if(q?.target===s.map&&J.packet(q))actions.append(button('Begin '+site.name,go,'action-primary'));
+  }
   root.append(actions);
  }
  function ending(){
   const f=s.final;
-  heading(f.title);root.append(create('p',f.text,'brief-copy'));
+  heading(f.title);root.append(create('p',f.text,'brief-copy'));window.RiverMission?.result(root,s.records.at(-1));
   if(f.rivalSpeaker===true)diplomat('sable','Captain Sable',f.rival,'⚑');
   else root.append(create('p',f.rivalSpeaker===false?f.rival:'The field report is one piece of the council’s record.','muted'));
   const evidence=create('section',null,'analysis-card');evidence.append(create('h3','What the council could put on record'));
   for(const line of f.evidence??C.hearingEvidence(s))evidence.append(create('p',line));
   root.append(evidence);
+  if(f.peopleFirst)root.append(block(f.peopleFirst.vouch?'Rook vouches for Rowan':'Rook declines to vouch',f.peopleFirst.line,'witness hearing-word'));
+  else if(s.peopleFirst)root.append(block('No statement from Rook','The council heard no testimony from the sergeant.','witness'));
   root.append(block('A choice carried forward',f.callback,'witness'),block('Iona’s position',f.bond,'witness'),block('Field dispatch',f.audit,'analysis-card'),
    block('First-order effect',f.immediate,'analysis-card'),block('The feedback loop',f.feedback,'analysis-card'),
    block('Opportunity cost',f.lesson,'lesson-card'));
+  const D=window.RiverSceneDeck;
+  if(D){
+   const title=$('scene-title'), rundown=root.querySelector(':scope > .brief-copy');
+   const rival=root.querySelector(':scope > .diplomat'), witness=root.querySelector(':scope > .hearing-word');
+   const lines=[['Council record',f.text]];
+   if(f.rivalSpeaker===true&&f.rival)lines.push(['Captain Sable',f.rival]);
+   if(f.peopleFirst?.line)lines.push(['Rook',f.peopleFirst.line]);
+   for(const item of [title,rundown,rival,witness])item?.classList.add('scene-deck-source');
+   return D.mount(root,{title:f.title,eyebrow:'The Crossing · Final hearing',chapter:'Chapter III · The Crown at the Crossing',
+    art:'council-hall',lines,tag:'Council record'});
+  }
  }
  function continuity(){
   const prev=crisis&&storage?C.previous(storage,true):null;
@@ -137,12 +180,28 @@
    if(window.RiverCompany?.locked(storage)){notice('Finish or withdraw the active expedition before switching ledgers.');return;}
    try{storage.setItem(saveKey+'.previous',JSON.stringify(s));}
    catch{notice('The older save could not be archived. Nothing was replaced.');return;}
-   change(C.start(latest));
+   if(!abandonTrip())return;
+   change({...C.start(latest),journeyId:newId()});
   },'quiet');
   swap.disabled=!!s.pending;d.append(swap);root.prepend(d);
  }
  window.RiverInkWax?.install($('openInkWax'),()=>s,3);
+ function showStage(){
+  const D=window.RiverSceneDeck,head=$('scene-title');
+  if(!D||!head||s?.stage>3||s?.road?.ending)return null;
+  const speech=root.querySelector(':scope > .diplomat'),copy=speech?D.lines(speech.parentElement,'.diplomat .campaign-ribbon'):[];
+  const brief=root.querySelector(':scope > .brief-copy');
+  if(!copy.length&&brief)copy.push(['Campaign dispatch',brief.textContent]);
+  const group=root.querySelector(':scope > .decision-list,:scope > .inline-actions');
+  const cards=D.actions(group);
+  if(group)for(const old of [...group.children].filter(node=>node.matches('button,a[href]')))old.classList.add('scene-deck-source');
+  for(const old of [head,speech,!speech?brief:null])old?.classList.add('scene-deck-source');
+  return D.mount(root,{title:head.textContent,eyebrow:s?.stage===3?'The Crossing · Field orders':'The Crossing · Council audience',
+   chapter:'Chapter III · The Crown at the Crossing',art:root.dataset.backdrop||'council-hall',lines:copy,choices:cards,tag:s?.stage===3?'Field orders':'Council',cta:'Confirm decision →'});
+ }
  function render(focus=false){
+  const committed=s?.stage===3&&!s.pending?currentTrip():null;
+  if(committed&&committed.phase!=='offer'&&s.map!==committed.target)put(C.setMap(s,committed.target));
   root.replaceChildren();resources();roads();
   window.RiverLocalBrief?.render($('locationBriefing'),{state:s,active:s?.stage===3&&!s.road?.ending?s.map:null,
    records:[...(s?.carried??[]),...(s?.records??[])],nativeURL:'#content',
@@ -177,25 +236,45 @@
    root.append(create('p',carry?'Continue with your Chapter II resources, pledges, and campaign history.':'No completed Chapter II ledger was found here. A standalone muster begins with a modest purse, no prior pledges, and no imported companion.','brief-copy'));
    const actions=create('div',null,'inline-actions'); const startButton=button(carry?'Continue from Chapter II':'Begin standalone muster',start,'action-primary');startButton.disabled=!storage;
    actions.append(startButton,link('Visit Chapter II','../succession/'+(crisis?'?crisis=1':'')));root.append(actions);
-  }else if(s.stage<3)scene(C.current(s));else if(s.stage===3)prepareBattle();else ending();
+  }else if(s.stage<3)scene(C.current(s));else if(s.stage===3)prepareBattle();
+  const stage=s?.stage===4?ending():showStage();
   if(s)continuity();
-  if(focus)$('scene-title').focus();
+  if(focus)(stage?.heading??$('scene-title'))?.focus();
  }
  function receipt(id){try{return JSON.parse(storage.getItem(C.key(id)));}catch{return null;}}
+ function fileFinal(next,id){
+  if(!next)return false;
+  next.records.at(-1).filedDay=company()?.day;
+  if(!put(next))return false;
+  try{storage.removeItem(C.key(id));}catch{/* The saved verdict already owns this receipt. */}
+  return true;
+ }
  function reconcile(){
   if(!storage)return;
   const params=new URL(location.href),requested=params.searchParams.get('result');
   const id=s?.pending?.runId;
   if(id&&(!requested||requested===id)){
-   const next=C.accept(s,receipt(id));
-   if(next&&put(next))notice('Final field dispatch recorded.');
+   const next=C.accept(s,receipt(id),company());
+   if(fileFinal(next,id))notice('Final field dispatch recorded.');
    else if(requested)notice('No verified dispatch was recorded. Reopen the battlefield to finish.');
   }
   if(requested){params.searchParams.delete('result');history.replaceState(null,'',params);}
  }
+ function abandonTrip(){
+  if(!s)return true;
+  const key=tripKey(), c=J.read(storage);
+  if(J.abandon(c,key)===c||J.update(storage,v=>J.abandon(v,key)))return true;
+  notice('The current march could not be cleared. Try again before restarting the chapter.');
+  return false;
+ }
  $('restart').addEventListener('click',()=> $('restart-dialog').showModal());
  $('cancel').addEventListener('click',()=> $('restart-dialog').close());
  $('reset').addEventListener('click',()=>{
+  live();
+  if(window.RiverCompany?.locked(storage)){
+   $('restart-dialog').close();notice('Finish or withdraw the active expedition before restarting.');return;
+  }
+  if(!abandonTrip()){$('restart-dialog').close();return;}
   try{storage.removeItem(saveKey);s=null;$('restart-dialog').close();notice();render(true);}catch{notice('This chapter could not be cleared in this browser.');}
  });
  window.addEventListener('pageshow',()=>{live();reconcile();render();});

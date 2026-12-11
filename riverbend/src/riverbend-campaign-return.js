@@ -12,8 +12,9 @@ function envelope(id,payload){
    !Number.isFinite(payload.elapsedSeconds)||payload.elapsedSeconds<=0||typeof payload.reason!=='string')return null;
  const flags=payload.objectives;
  if(!flags||['outerGateBreached','marketCaptured','keepCaptured'].some(k=>typeof flags[k]!=='boolean'))return null;
+ const personnel=Array.isArray(payload.personnel)?payload.personnel.filter(u=>u&&/^(line|pikes|bows|horse):\d{1,2}$/.test(u.slot)&&typeof u.name==='string'&&['ready','light','wounded','dead'].includes(u.state)).slice(0,96).map(({slot,name,state})=>({slot,name,state})):null;
  return {runId:id,map:'riverbend',outcome:payload.outcome==='held'?'won':'lost',elapsedSeconds:payload.elapsedSeconds,
-  reason:payload.reason,objectives:{outerGateBreached:flags.outerGateBreached,marketCaptured:flags.marketCaptured,keepCaptured:flags.keepCaptured},
+  reason:payload.reason,...(personnel?{personnel}:{}),objectives:{outerGateBreached:flags.outerGateBreached,marketCaptured:flags.marketCaptured,keepCaptured:flags.keepCaptured},
   ...(Number.isSafeInteger(payload.garrison?.fallen)&&payload.garrison.fallen>=0?{garrison:{fallen:payload.garrison.fallen}}:{})};
 }
 function pendingRecord(storage,id){

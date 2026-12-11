@@ -4,6 +4,8 @@ const R=window.RiverRoad;
 const e=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(label,cb,disabled)=>{const b=e('button',label,'road-choice');b.type='button';b.disabled=!!disabled;b.onclick=cb;return b;};
 const seen=new Map();
+const speakers={letter1:'Hal, seal-clerk',letter2:'Hal, seal-clerk',sable:'Captain Sable',drill:'Bram',boots:'Rook',bram:'Hal, seal-clerk',dirty:'Toll-clerk',notice:'The veteran'};
+const highRisk=k=>['trap-hire','parley','departure'].includes(k);
 function panel(root,s,c,company,commit,soloCommit){
  if(!root)return;
  root.hidden=!s||!!s.pending;
@@ -31,20 +33,16 @@ function panel(root,s,c,company,commit,soloCommit){
  if(solo){
   root.append(e('p','There is no army to muster. You can now travel to the Crossing in a subordinate berth and testify without taking a seat.'),btn('Go to the hearing as a witness',()=>soloCommit?.('testify')),btn('Walk away from the hearing',()=>soloCommit?.('walk')));
  }
- const texts=R.summary(s);
- if(texts.length){
-  const d=e('details');d.append(e('summary','What the campaign remembers'));for(const line of texts)d.append(e('p',line));root.append(d);
- }
- if(r.trail.length){
-   const d=e('details');d.append(e('summary','Road decisions · '+r.trail.length));
-   for(const row of r.trail){d.append(e('h3',row.title),e('p',row.after));}
-   root.append(d);
- }
+ const texts=R.summary(s), journal=e('div',null,'chronicle-host');
+ const last=root._chronicleHost??journal;root._chronicleHost=last;
+ if(window.RiverChronicle&&company){window.RiverChronicle.show(last,{company,road:r,memory:texts,link:c===1?'#campaignJournal':c===3?'#memory':'#ledger'});root.append(last);}
+ else if(texts.length){const d=e('details');d.append(e('summary','What the campaign remembers'));for(const line of texts)d.append(e('p',line));root.append(d);}
  if(c===2&&r.payroll&&!r.payrollDue)root.append(e('p','Wages due at the guild summons: '+r.payroll+' silver for your hired watch.','road-small'));
  if(!hasRequested)root.append(e('p','That local decision is not available in your current record. It may already be settled or not yet open.','road-small'));
  const E=window.RiverDailyEcho, knows=flag=>E?.knows(company,flag,s,c,s.crisis?'crisis':'succession');
  if(knows('isel_early_warning')&&!s.loyalty?.decision)root.append(e('p','Nessa’s road word: check Company Loyalty before you count on the Longbows.','road-small'));
  if(!list.length)return;
+ root.append(e('h3','Available road decisions','chronicle-action-head'));
  const wrapper=e('div',null,'road-cards');
  for(const k of list){
   const d=e('details');d.dataset.card=k.id;
@@ -68,6 +66,17 @@ function panel(root,s,c,company,commit,soloCommit){
     options.append(b);
   }
   d.append(options);
+  const D=window.RiverSceneDeck;
+  if(D&&window.RiverScenery&&quote){
+   const scene=e('div',null,'road-contract-deck');
+   const choices=D.actions(options);
+   const term=['hire','trap-hire'].includes(k.id)?'Recruitment':['letter1','letter2','letter3','sable','wide-escort','orders'].includes(k.id)?'Contract':'Road decision';
+   D.mount(scene,{title:k.title,eyebrow:'Road & Company · '+term,chapter:'Chapter '+['','I','II','III'][c],
+    art:window.RiverScenery.road[k.id]??'rain-road',lines:[[speakers[k.id]??'On the road',quote]],
+    choices:choices.map(o=>({...o,high:o.high||highRisk(k.id)})),tag:term,extras:[note]});
+   const supplemental=[...d.children].filter(n=>n.matches('.road-small,.road-danger'));
+   d.replaceChildren(d.firstElementChild,...supplemental,scene);
+  }
   wrapper.append(d);
  }
  root.append(wrapper);

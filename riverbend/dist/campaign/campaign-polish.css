@@ -1,0 +1,8 @@
+.save-portfolio{width:min(calc(100% - 2rem),74rem);margin:.65rem auto;padding:.7rem 1rem;border:1px solid #66563f;border-radius:.5rem;background:#1b1d17;color:#eee3ce;box-sizing:border-box;font:inherit}
+.save-portfolio summary{cursor:pointer;min-height:25px;font-weight:700}.save-portfolio p{margin:.6rem 0}.save-portfolio a{color:#e2bc7c}.save-portfolio button{min-height:44px;margin:.5rem .6rem 0 0}.save-portfolio [role=status]:empty{display:none}
+.mission-ribbon{display:grid;gap:.55rem;padding:.85rem;border:1px solid #66563f;background:#171913;border-radius:.45rem;color:#ede3d1;margin:.65rem 0;overflow-wrap:anywhere}
+.mission-ribbon :is(h4,p,dl,dd){margin:0}.mission-ribbon dl{display:grid;gap:.5rem;grid-template-columns:repeat(3,minmax(0,1fr))}.mission-ribbon dt{color:#dbb77b;font-size:.85rem}.mission-ribbon dd{line-height:1.38}
+@media(max-width:520px){.mission-ribbon dl{grid-template-columns:1fr}.mission-ribbon dl div{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.4rem}}
+.call-your-shot{min-width:0;margin:.65rem 0;padding:.55rem;border:1px solid #66563f;border-radius:.4rem}
+.call-your-shot button{min-height:44px;margin:.15rem .35rem .15rem 0}
+.call-your-shot [aria-pressed=true]{outline:2px solid #dab56d;background:#383022}

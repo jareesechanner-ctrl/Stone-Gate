@@ -16,7 +16,7 @@ const models={
 const o=(id,label,after,d={},gate)=>({id,label,after,d,gate});
 const m=(id,c,at,title,quote,model,opts,when)=>({id,c,at,title,quote,model,opts,when});
 const cards=[
- m('letter1',1,1,'A letter from the hiring room','Iona wants to know where you’ll look before she releases the town’s advance. Hal has already opened his ink bottle.','info',[
+ m('letter1',1,1,'A letter from the hiring room','The seal-clerk rolls a dry pen between his fingers. “Hal, Captain. I keep the town’s copies. Tell me where you’ll look first and I can tell the factor why she should release the advance.”','info',[
  o('reply','Send your intended route','Hal keeps the request open. You’ve given Iona something she can plan around.',{civic:1}),o('silence','Leave her letter unanswered','Hal closes the book and gives the earlier slot to Sable.',{civic:-1,heat:1})],x=>x.r.contract!=='declined'),
  m('cart',1,1,'The stranded factor’s cart','The merchant can’t pay you to mend the axle. She can give you a guild tally the next time a warden asks for toll.','first',[
  o('help','Stay and mend the axle','She lends you a brass tally. The wagon moves; you leave after the light has gone.',{days:1,civic:1,item:'tally'}),o('pass','Ride past while there’s light','You’re on the road before dusk. The guild factor won’t count on you next time.',{civic:-1})]),
@@ -28,7 +28,7 @@ const cards=[
  o('credit','Take the night skiff on credit','You keep your silver, but now Nessa’s cousin has a favor to call in.',{item:'crossing',flag:['ferry','owed']}),o('pay','Pay the toll in silver','The warden lifts the chain. Nessa’s family owes nobody for this crossing.',{silver:-2,item:'crossing'}),o('tally','Show the guild brass tally','The warden honors the token and keeps it. The crossing costs you no silver.',{consume:'tally',item:'crossing'}),o('ridge','March the long ridge','You owe nobody, but the ridge costs a day.',{days:1})],x=>x.nessa),
  m('healer',1,2,'The apothecary’s lamp','She has dry dressings and pitch salve. She’ll trade for silver or supplies. The camp healer can use either.','bottleneck',[
  o('silver','Buy clean dressings','The healer takes the dressings. Injured officers still need treatment at camp; the injury rule hasn’t changed.',{silver:-2,item:'dressings'}),o('pass','Save the silver','The apothecary continues downriver.',{})]),
- m('drill',1,2,'Bram’s bridle','Bram is up before both watches, mending a bridle and asking whether anyone knows who calls the retreat if Rowan can’t.','first',[
+ m('drill',1,2,'Bram’s bridle','The old drillmaster is mending a bridle between watches. “Bram. I look after your tack, Captain. Who calls the retreat when you can’t? Give the watch a name before you ride.”','first',[
  o('drill','Rehearse the retreat signal','The watches agree on one signal. The rehearsal uses up provisions and leaves the company steadier with Rowan.',{supply:-1,bond:2}),o('sleep','Let the company sleep','You keep the provisions and the company gets its rest.',{})],x=>x.r.party!=='alone'),
  m('boots',1,2,'Rook’s boot audit','Rook has put the two worst pairs on your stool. The next march is mud from here to the alder stand.','bottleneck',[
  o('pay','Buy pitch and dry tack','Rook packs a spare kit. It can absorb one delay when the guild calls you in.',{silver:-2,bond:1,item:'tack'}),o('make-do','Make do with what you have','You have the silver. The watch has the same boots.',{bond:-1})],x=>x.rook),
@@ -103,12 +103,13 @@ function hasCartWarning(s,c,company){
  return c===2&&E?.knows(company,'trap_01_spotted',s,c,s.crisis?'crisis':'succession');
 }
 function choices(s,c,company){
- if(!s||s.pending||read(s).ending)return [];
+ if(!s||s.pending||s.sidePending||read(s).ending)return [];
  const x=ctx(s,c,company);
  if(c===2&&x.alone)return x.r.party==='subordinate'?[]:[recover,...(stageAtLeast(s,1)&&!has(x.r,parley.id)&&parley.when(x)?[parley]:[])];
  const stage=s.stage;
  if(c===2&&stage===3||c===3&&stage>=3)return [];
  return [...cards,parley,notice,departure].filter(k=>k.c===c&&stage>=k.at&&(!k.when||k.when(x))&&!has(x.r,k.id)).map(k=>
+  k.id==='trap-hire'&&s.briar?.camp?{...k,text:'At the dry quarry, the watch spots the bargain riders before they reach the tents. Their boots are clean enough for a parade.',opts:[o('ridge-watch','Have the quarry watch turn them away','The watch checks them from the ridge before they see the company ledger.',{}),...k.opts]}:
   k.id==='trap-cart'&&hasCartWarning(s,c,company)?{...k,opts:[o('echo-detour','Bypass the cart using Nessa’s warning','You name the tell before committing. The bandits slip into the brush. You keep the pack and lose no time.',{flag:['scouted',true]}),...k.opts]}:k);
 
 }
@@ -131,7 +132,7 @@ function choose(s,c,company,id,key){
  if(d.item)items[d.item]=true;
  if(d.consume)delete items[d.consume];
  const next={...r,choices:{...r.choices,[id]:key},items,days:r.days+(d.days??0),heat:count(r.heat+(d.heat??0)),bond:count(r.bond+(d.bond??0)),civic:count(r.civic+(d.civic??0)),scale:r.scale+(d.scale??0),
- trail:[{title:k.title,after:op.after,model:k.model},...r.trail],...(d.flag?{[d.flag[0]]:d.flag[1]}:{})};
+ trail:[{title:k.title,after:op.after,model:k.model,...(Number.isSafeInteger(company?.day)?{day:company.day}:{}),effects:Object.entries(d).filter(([k,v])=>changes[k]&&Number.isFinite(v)&&v!==0).map(([k,v])=>(v>0?'+':'−')+Math.abs(v)+' '+changes[k])},...r.trail],...(d.flag?{[d.flag[0]]:d.flag[1]}:{})};
  // Full ledgers invite scrutiny, low civic standing invites an ordinary toll.
  // Bars cannot invent proof, resolve the ambush, or award a council outcome.
  if(d.scale&&next.scale>0)next.payroll=2*next.scale;

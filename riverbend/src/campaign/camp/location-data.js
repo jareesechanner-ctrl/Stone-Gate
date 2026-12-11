@@ -16,8 +16,8 @@ const places={
   pin('well','The Well',75,66,'Off duty, there are things Iona will say here that she will not sign at her desk.',['IonaWell'],['private']),
   pin('inn','Town Gate / Inn',83,42,'Where rival captains hear about the next job before its ink dries.',['Sable'],['chapter']),
   see('keep','Above the walls',65,24,'The inner keep has its own courtyard and stores.','riverbend_castle')]),
- millbrook:loc('Millbrook Ford','The grain road',[54.6,81.8],()=> 'millbrook',[
-  pin('wagon','The Grain Wagon',23,63,'The consignment, its terms and what actually made it across.',[],['ledger','millbrook']),
+ millbrook:loc('Millbrook Ford','The Millbrook road',[54.6,81.8],()=> 'millbrook',[
+  pin('wagon','Crossing Tally',23,63,'Read the escort terms and the filed result.',[],['ledger','millbrook']),
   pin('bridge','Stone Bridge',53,57,'The state of the crossing is in the latest dispatch, not in the tracks on the bank.',['Venn'],['millbrook']),
   pin('far-bank','Far Bank',77,51,'A place to read the route and decide who needs to get through.',[],['millbrook']),
   see('village','Millbrook Village',28,27,'The mill and houses are uphill from the ford.','millbrook_town')]),
@@ -38,15 +38,15 @@ const places={
   see('market','Crossing Market',47,31,'Look down the road from the hearing to the market.','crossing_town')])
 };
 Object.assign(places,{
- gate:loc('Gate Ward Town','The company’s muster town',[25.8,70],art('gate-town'),[
+ gate:loc('Gate Ward Town','Muster town · not company quarters',[25.8,70],art('gate-town'),[
   pin('square','Muster Square',45,64,'Read the company rolls before making a promise about who can march.',['Rook'],['local:muster','roster','gate']),
-  see('castle','Gate Ward Castle',57,24,'The hiring table is beyond the gatehouse.','gate_castle'),
+  see('castle','Gate Ward Castle',57,24,'Iona hires captains beyond the gatehouse. The company stays out at Rowan’s Fire.','gate_castle'),
   see('training','Training Grounds',79,58,'The yard is open between expeditions.','training')]),
  frostcrag:loc('Frostcrag Village','The high pass',[49.8,18.4],art('frostcrag-town'),[
   pin('wayhouse','Pass Wayhouse',36,57,'Shelter before the pass. The frontier briefing holds the actual orders.',[],['local:pass','frostcrag']),
   pin('snow','Snow Road',73,57,'Check the record before counting on the ridge as a road home.',[],['ledger','frostcrag'])]),
  ashenford:loc('Ashenford Waytown','The canyon road',[74.3,79.3],art('ashenford-town'),[
-  pin('inn','Dispatch Inn',31,54,'The west-road exit is where a recovered dispatch becomes a delivered one.',[],['local:dispatch','ledger','ashenford']),
+  pin('inn','Dispatch Inn',31,54,'Check the assignment posted for the canyon road.',[],['local:dispatch','ledger','ashenford']),
   pin('ford','Stone Ford',70,59,'The canyon assignment and its objectives are on the war table.',[],['ashenford'])]),
  ironpeak:loc('Ironpeak Town','The mountain road',[36.4,16.5],art('ironpeak-town'),[
   pin('market','Slate Market',39,65,'A miners’ market at the foot of the citadel.',[],['map']),
@@ -129,7 +129,11 @@ function projection(storage,mode,company,requested){
  const firstId=one?.records?.[0]?.runId;
  let privateWell=false;
  try{privateWell=!!firstId&&one?.interview?.signed&&one.records.some(r=>r.map==='riverbend'&&r.outcome==='won');}catch{}
- const current=terminal?'camp':pending&&valid(places,pending)?pending:ch===3&&access.the_crossing==='open'?'the_crossing':
+ const T=globalThis.RiverTravel, parties=globalThis.RiverParties;
+ const journal=T?.read(storage);
+ const oneReady=ch===1&&parties?.latest(journal,'riverbend.campaign.chapter-one.v1',stage);
+ const trip=T?.active(journal)??oneReady;
+ const current=terminal?'camp':trip?.phase==='road'?'camp':['arrival','ready'].includes(trip?.phase)&&valid(places,trip.target)?trip.target:pending&&valid(places,pending)?pending:ch===3&&access.the_crossing==='open'?'the_crossing':
   ch===2?'riverbend':stage>=3&&['frostcrag','ashenford'].includes(one?.records?.at(-1)?.map)?one.records.at(-1).map:stage>=2?'riverbend':
   stage===1&&one.millbrook?.route==='ferry'&&access.lower_bend_ferry==='open'?'lower_bend_ferry':
   stage===1&&one?.millbrook&&access.millbrook==='open'?'millbrook':'camp';

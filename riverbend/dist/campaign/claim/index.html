@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><link rel="stylesheet" href="../road-encounter-ui.css"><script defer src="../road-encounter-ui.js"></script><link rel="stylesheet" href="../chronicle.css"><link rel="stylesheet" href="../party-map.css"><link rel="stylesheet" href="../dispatch-ledger.css"><link rel="stylesheet" href="../chapter-prelude.css"><script defer src="../chronicle-state.js"></script><script defer src="../chronicle-ui.js"></script><script defer src="../party-map.js"></script><script defer src="../dispatch-ledger.js?rev=ending-replay"></script><script defer src="../chapter-prelude.js" data-chapter="three"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Crown at the Crossing | Short Kings</title>
 <link rel="stylesheet" href="../campaign.css">
 <link rel="stylesheet" href="./claim.css">
 <link rel="stylesheet" href="../dialogue-stage.css">
-<script defer src="../camp/company.js"></script><script defer src="./claim-state.js"></script>
+<script defer src="../retainer.js"></script><script defer src="../camp/company.js"></script><link rel="stylesheet" href="../travel.css"><script defer src="../travel.js?rev=ending-replay"></script><script defer src="./claim-state.js?rev=ending-replay"></script>
 <link rel="stylesheet" href="../road.css"><script defer src="../road-ledger.js"></script><script defer src="../road-ui.js"></script>
-<link rel="stylesheet" href="../ink-wax.css"><script defer src="../ink-wax.js"></script><script defer src="../scenery.js"></script><script defer src="../local-briefing.js"></script><script defer src="../camp/daily-echo.js"></script><script defer src="./claim.js"></script></head>
+<link rel="stylesheet" href="../ink-wax.css"><script defer src="../ink-wax.js"></script><script defer src="../scenery.js"></script><script defer src="../scene-deck.js"></script><script defer src="../../campaign-field/maps.js"></script><script defer src="../local-briefing.js"></script><script defer src="../camp/daily-echo.js"></script><script defer src="./claim.js?rev=ending-replay"></script><link rel="stylesheet" href="../campaign-polish.css"><script defer src="../save-safety.js"></script><script defer src="../save-safety-ui.js"></script><script src="../mission-card.js?rev=ending-replay" defer></script><script src="../call-your-shot.js" defer></script><script defer src="../people-first.js"></script><link rel="stylesheet" href="../campaign-menu.css"><script defer src="../campaign-menu.js"></script><link rel="stylesheet" href="../scene-deck.css"></head>
 <body>
 <header class="masthead">
   <div class="brand"><span class="brandmark">♛</span><span>Short Kings<small>The Riverbend campaign</small></span></div>
-  <nav aria-label="Campaign links"><a href="#roadPanel" data-road-link hidden>Road &amp; Company</a> <a id="claimCamp" class="return" href="../camp/?chapter=claim">Company camp</a> <a id="returnCouncil" class="return" href="../succession/">Back to Chapter II</a> <button id="openInkWax" class="ink-wax-trigger" type="button">Ink &amp; Wax Ledger</button> <a id="locationBrowse" href="../camp/?chapter=claim&amp;view=map">Locations</a></nav>
+  <nav aria-label="Campaign links"><a href="#roadPanel" data-road-link hidden>Daily Log</a> <a href="#memory">Dispatch Ledger</a> <a id="claimCamp" class="return" href="../camp/?chapter=claim">Company camp</a> <a id="returnCouncil" class="return" href="../succession/">Back to Chapter II</a> <button id="openInkWax" class="ink-wax-trigger" type="button">Ink &amp; Wax Ledger</button> <a id="locationBrowse" href="../camp/?chapter=claim&amp;view=map">Locations</a></nav>
 </header>
 <main class="layout">
 <section id="locationBriefing" class="road-panel" aria-label="Location briefing" hidden></section>
@@ -47,7 +47,7 @@
     </aside>
   </div>
   <section id="memory" class="journal memory" hidden aria-labelledby="memory-title">
-   <header class="section-head"><div><p class="eyebrow">Promises and accounts</p><h2 id="memory-title">Company ledger</h2></div></header>
+   <header class="section-head"><div><p class="eyebrow">Promises and accounts</p><h2 id="memory-title">Dispatch Ledger</h2></div></header>
    <div id="ledger"></div>
   </section>
   <footer class="claim-footer"><a href="../">Campaign map</a><button class="quiet" id="restart" hidden>Restart Chapter III</button></footer>

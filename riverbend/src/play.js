@@ -8,10 +8,10 @@ const exportBattleResult=window.RiverCampaignResult.sessionExporter(()=>{
 });
 const campaignBridge=window.RiverCampaignReturn;
 const requestedCampaignRun=window.STONE_SCENARIO==='defense'?campaignBridge.runId(location.href):null;
-let campaignRun=null,campaignPrep=null;
+let campaignRun=null,campaignPrep=null,campaignTravel=null;
 if(requestedCampaignRun)try{
  const requested=campaignBridge.pendingRecord(window.localStorage,requestedCampaignRun);
- if(requested){campaignRun=requestedCampaignRun;campaignPrep=requested.prep??null;}
+ if(requested){campaignRun=requestedCampaignRun;campaignPrep=requested.prep??null;campaignTravel=requested.travel??null;}
 }catch{/* standalone battle is still available without browser storage */}
 let openResultSession=null;
 function syncBattleResult(){
@@ -21,11 +21,17 @@ function syncBattleResult(){
  campaignReturn.hidden=!(campaignRun&&payload);
  if(campaignRun&&payload&&openResultSession!==session){
   const returnTo='./campaign/?result='+encodeURIComponent(campaignRun);
+  const facts=payload.objectives;
+  $('#campaignReportFacts').textContent=[payload.outcome==='held'?'Riverbend held':'Riverbend lost',facts.outerGateBreached?'Outer gate breached':'Outer gate intact',
+   facts.marketCaptured?'Market fell':'Market held',facts.keepCaptured?'Keep fell':'Keep held'].join(' · ');
   campaignStatus.hidden=true;
   $('#campaignSend').onclick=()=>{
    try{
-    const fallen=session.state.squads.filter(q=>q.team==='red'&&!q.scout).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
-    const saved=campaignBridge.save(window.localStorage,campaignRun,{...payload,garrison:{fallen}});
+    const allied=session.state.squads.filter(q=>q.team==='red'&&!q.scout);
+    const fallen=allied.filter(q=>!q.campaignCompany).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
+    const personnel=allied.filter(q=>q.campaignCompany).flatMap(q=>q.units.filter(u=>u.companySlot).map(u=>({slot:u.companySlot,name:u.name,
+     state:u.hp<=0?'dead':u.hp/u.companyMaxHp<=.38?'wounded':u.hp/u.companyMaxHp<=.78?'light':'ready'})));
+    const saved=campaignBridge.save(window.localStorage,campaignRun,{...payload,garrison:{fallen},...(session.state.campaignTravel?.siegeColumn?{personnel}:{})});
     if(saved)location.assign(returnTo);
     else{campaignStatus.textContent='The campaign journal could not be saved. Try again, or export your battle result below.';campaignStatus.hidden=false;}
    }catch{campaignStatus.textContent='Browser storage is unavailable. Export your battle result below.';campaignStatus.hidden=false;}
@@ -269,7 +275,7 @@ function paintArrowLandings(angle){
   ctx.stroke();ctx.restore();
  }
 }
-function reset(){closeLens();if(challengeUI.open)challengeUI.close();championsRendered=null;championsAnimation=null;duelFollow=null;duelReady=null;ramSelected=false;ramPick='';ramOptionsKey='';if($('#captainScroll').open)$('#captainScroll').close();captainRendered=null;rigSteps=new WeakMap();heroFocus=null;heroFollow=false;heroesRoster=null;willMarker=null;willPicking=false;willStatus='';willRosterKey='';fdSight.clear();fdDraft=[];fdAlt=null;fdPick=null;fdEdit=-1;fdGesture=null;fdNotice='';fdKey={};session=O.create({scenario});s=session.state;order('foundation',{action:'enable',...(campaignPrep?{campaignPrep}:{})});townFeedback='';defenseDispatch='';defenseKey=null;figures=window.StoneSoldiers.create();view.overview();group=[s.squads.find(a=>a.team===playerTeam())?.id].filter(Boolean);groups={};queueFormation=false;formFeedback='';armed=null;nodeDrag=null;faded=[];seen=new Map();note=null;drag=null;paused=false;speed=baseSpeed;layerSlots=layerDefaults();layerAngle=0;layerMessage='';mountedLayer=null;$('#cards').replaceChildren();openPanel(null);sync();}
+function reset(){closeLens();if(challengeUI.open)challengeUI.close();if($('#reserveArrival').open)$('#reserveArrival').close();championsRendered=null;championsAnimation=null;duelFollow=null;duelReady=null;ramSelected=false;ramPick='';ramOptionsKey='';if($('#captainScroll').open)$('#captainScroll').close();captainRendered=null;rigSteps=new WeakMap();heroFocus=null;heroFollow=false;heroesRoster=null;willMarker=null;willPicking=false;willStatus='';willRosterKey='';fdSight.clear();fdDraft=[];fdAlt=null;fdPick=null;fdEdit=-1;fdGesture=null;fdNotice='';fdKey={};session=O.create({scenario});s=session.state;order('foundation',{action:'enable',...(campaignPrep?{campaignPrep}:{}),...(campaignTravel?{campaignTravel}:{})});townFeedback='';defenseDispatch='';defenseKey=null;figures=window.StoneSoldiers.create();view.overview();group=[s.squads.find(a=>a.team===playerTeam())?.id].filter(Boolean);groups={};queueFormation=false;formFeedback='';armed=null;nodeDrag=null;faded=[];seen=new Map();note=null;drag=null;paused=false;speed=baseSpeed;layerSlots=layerDefaults();layerAngle=0;layerMessage='';mountedLayer=null;$('#cards').replaceChildren();openPanel(null);sync();}
 // Fits the canvas to the window and keeps the field clear of the bars.
 function layout(){
  vw=window.innerWidth;vh=window.innerHeight;density=Math.min(1.6,window.devicePixelRatio||1,Math.max(1,Math.sqrt(3_250_000/(vw*vh))));
@@ -408,7 +414,7 @@ $('#ramCrewChoice').onchange=e=>{ramPick=e.currentTarget.value;sync();};
 $('#ramLoadout').onclick=()=>{order('engine',{id:'ram'});sync();};
 $('#ramAssign').onclick=()=>{if(ramPick)order('ramCrew',{squad:ramPick});sync();};
 function shuffle(){order('start');openPanel(null);sync();}
-function pause(){if(s.mode==='battle'&&!$('#captainScroll').open&&!challengeLocked()){paused=!paused;sync();}}
+function pause(){if(s.mode==='battle'&&!$('#captainScroll').open&&!$('#reserveArrival').open&&!challengeLocked()){paused=!paused;sync();}}
 function choose(id,add=false){
  duelFollow=null;
  if(!mine().some(a=>a.id===id&&B.count(a)))return;
@@ -535,7 +541,18 @@ function syncDefense(){
  $('#defensePhase').textContent=(report?.phaseLabel||readable(report?.phase)||(defending?'Garrison muster':'Garrison watch'))+(report?.attackPhase?' · '+report.attackPhase:'');
  const remaining=report?.clock;
  $('#defenseClock').textContent=Number.isFinite(remaining)?clock(Math.max(0,Math.ceil(remaining)))+' to relief':typeof remaining==='string'?remaining:defending?'':'No time limit';
- $('#defenseBrief').textContent=defending?(s.campaignPreparation==='stores'?'Campaign stores: Court Bows start with 24 extra arrows; the ballista has 2 extra bolts. ':s.campaignPreparation==='rally'?'Campaign relief pact: hold for 62 seconds instead of 70. ':'')+'A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.':'Watch the defenders’ pressure and cohesion as you push into Riverbend.';
+ $('#defenseBrief').textContent=defending?(s.campaignPreparation==='stores'?'Campaign stores: Court Bows start with 24 extra arrows; the ballista has 2 extra bolts. ':s.campaignPreparation==='rally'?'Campaign relief pact: hold for 62 seconds instead of 70. ':'')+(s.campaignTravel?.arrival==='late'?'Late arrival: relief takes 8 seconds longer. ':'')+(s.campaignColumn?'Rear column: hold with the garrison until the rest of your company reaches the river approach. ':!s.campaignTravel?.siegeColumn&&s.campaignTravel?.rear?.length?'Baggage guard: two bowmen are absent from Court Bows. ':'')+(s.campaignTravel?.scouted?'Early reconnaissance: Scouts start nearer the outer line. ':'')+'A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.':'Watch the defenders’ pressure and cohesion as you push into Riverbend.';
+ const muster=$('#campaignMuster'),campaignMuster=defending&&Boolean(s.campaignTravel?.siegeColumn),col=s.campaignColumn;
+ muster.hidden=!campaignMuster||s.mode==='ended';
+ if(campaignMuster){
+  const onField=s.squads.filter(q=>q.campaignCompany).reduce((sum,q)=>sum+q.units.filter(u=>u.hp>0).length,0);
+  const rear=col&&!col.arrived?col.main.reduce((sum,q)=>sum+q.n,0):0;
+  $('#companyReady').textContent=onField;$('#companyReserve').textContent=rear;$('#companyReserveWrap').hidden=!rear;
+  const eta=col?Math.max(0,Math.ceil(col.due-s.time)):0;
+  $('#companyMusterMessage').textContent=rear?(eta?'Rear column expected at the river approach in '+clock(eta)+' battle time.':'Rear column waiting for a clear river approach.'):
+   col?.arrived?'Rear column in position. Its squads are ready to select.':'Your company deploys here with Roderic’s garrison.';
+ }
+
  const selected=sites.find(site=>(site.holder?.id??site.holder)===a?.id);
  const fallback=selected?(a.name+' holds '+selected.name+' · pressure '+defensePct(selected.pressure)+'.'):(defending?'Site orders use the current holder. Reinforce uses an eligible selected reserve or finds one.':'Garrison sites are shown for this assault.');
  $('#defenseDispatch').textContent=defenseDispatch||fallback;
@@ -630,13 +647,13 @@ function sync(){
  syncBattleResult();syncHeroes();syncBowOrders();syncCombatDock();syncManeuvers();
  const phase=championshipEnding()?(s.won?'Victory · the rival withdraws':'Defeat · your army withdraws')+ ' under the truce':s.mode==='deploy'?(defending?'Defense preparation · choose your posts':'Deployment · pick your engines and staging positions'):s.won?(defending?'Victory · Riverbend holds':'Victory · Riverbend is yours'):s.failed?(defending?'Defeat · Riverbend fell':'Defeat · the Ridge Watch has broken'):(defending?'Defense':'Assault')+(paused?' paused · ':' in progress · ')+clock(s.time);
  $('#phase').textContent=phase;$('#start').hidden=s.mode!=='deploy';$('#planFirst').hidden=s.mode!=='deploy';$('#planFirst').disabled=!defending&&O.cost(s)===0;$('#start').disabled=!defending&&cost()===0;
- $('#pause').disabled=s.mode!=='battle'||$('#captainScroll').open||challengeLocked();$('#pause').textContent=paused?'Resume':'Pause';$('#pause').setAttribute('aria-pressed',String(paused));
+ $('#pause').disabled=s.mode!=='battle'||$('#captainScroll').open||$('#reserveArrival').open||challengeLocked();$('#pause').textContent=paused?'Resume':'Pause';$('#pause').setAttribute('aria-pressed',String(paused));
  $('#speed').textContent=CFG.time.speeds[speed]+'× speed';
  if($('#speedSelect').value!==String(CFG.time.speeds[speed]))$('#speedSelect').value=String(CFG.time.speeds[speed]);
  syncLayers();
  syncTown();
  fdSync();
- captainSync();championsSync();
+ captainSync();championsSync();reserveSync();
  const a=q(),several=picked().length,state=a?(B.count(a)?B.label(s,a):'Destroyed'):'';
  $('#selection').textContent=a?(several>1?several+' squads · ':'')+a.name+' · '+state:'Select a friendly squad';
  $('#squadmeta').textContent=a?names[a.role]+' · '+B.count(a)+'/'+a.n+' · morale '+Math.round(a.morale)+' · '+formationName(a.formation)+(a.reformUntil>s.time?' · forming':'')+(a.layerTag?' · '+(layerNames[a.layerTag]||'Reserve committed'):'')+(a.will?' · '+a.will.activity:'')+(several>1&&picked().some(v=>v.formation!==a.formation)?' (mixed formations)':'')+(several>1?' · '+(independent?'independent pace':'group pace'):''):'';
@@ -995,10 +1012,13 @@ const CHAMP=window.RiverChampions;
 const challengeUI=document.createElement('dialog'),duelLens=document.createElement('aside'),practiceUI=document.createElement('dialog');
 challengeUI.id='championsScroll';challengeUI.className='battle-dialogue';challengeUI.setAttribute('aria-labelledby','championsHeading');
 challengeUI.innerHTML=`<header class="bd-header"><div><div class="bd-kicker">Riverbend · Parley</div><h2 id="championsHeading" tabindex="-1">Champion’s Challenge</h2></div><span class="bd-kicker bd-paused">Paused · Battle</span></header><div class="bd-stage"><figure class="bd-art" style="--bd-setting:url('./campaign/assets/locations/riverbend-castle.webp')" aria-hidden="true"><img class="bd-cutout" src="./campaign/assets/locations/dispatch-captain.webp" alt=""></figure><section class="bd-controls" aria-label="Parley terms">
- <div id="championsTerms"><label for="championsPick">Send your champion</label><select id="championsPick"></select>
- <div class="challenge-stake"><strong>Terms offered: withdrawal</strong><p>First to three clean touches wins. The losing army withdraws and the battle ends immediately. Positions and objectives stay as they are. No battlefield wounds are dealt in the bout.</p><button id="championsAccept" type="button">Accept · Fight for Riverbend</button></div>
- <div class="challenge-stake"><strong>Counteroffer: honor only</strong><p>The rival agrees to fight for morale instead. The losing army drops 12 morale; the siege resumes on the same tick.</p><button id="championsCounter" type="button">Counter · Fight for morale</button></div>
- <button id="championsDecline" type="button">Decline · Resume siege</button></div></section></div>
+ <div id="championsTerms"><div class="bd-kicker">Your answer · Choose the stakes</div><label for="championsPick">Send your champion</label><select id="championsPick"></select>
+ <p class="bd-meta">First to three clean touches. No battlefield wounds in the bout.</p>
+ <div class="bd-cards">
+ <button id="championsAccept" type="button" data-tone="principled"><span class="bd-tag">1 · Accept</span><strong class="bd-line">Fight for Riverbend</strong><small class="bd-effect">The losing army withdraws and the battle ends. Positions and objectives stay as they are.</small></button>
+ <button id="championsCounter" type="button" data-tone="pragmatic"><span class="bd-tag">2 · Counteroffer</span><strong class="bd-line">Fight for morale</strong><small class="bd-effect">The losing army drops 12 morale. The siege resumes on the same tick.</small></button>
+ <button id="championsDecline" type="button" data-tone="guarded"><span class="bd-tag">3 · Decline</span><strong class="bd-line">Resume the siege</strong><small class="bd-effect">No bout. All current orders stay in place.</small></button>
+ </div></div></section></div>
  <section id="championsBout" hidden><canvas id="championsStage" width="544" height="246" aria-label="Champion bout preview"></canvas>
  <p id="championsScore" role="status"></p><button id="championsFinish" type="button">Skip to result</button></section>
  <div class="bd-ribbon"><div class="bd-speaker"><b id="championsSpeaker"></b><small>Champion’s challenge</small></div><div class="bd-paper"><div><p id="championsLetter" class="bd-words"></p></div><div class="bd-rowan"><img alt="" src="./campaign/succession/portraits/rowan.webp"><span><small>Commanding</small>Rowan</span></div></div></div><p id="championsError" role="alert" hidden></p>`;
@@ -1009,15 +1029,14 @@ practiceUI.id='championsPractice';practiceUI.setAttribute('aria-labelledby','pra
 practiceUI.innerHTML='<div class="dispatch-kicker">GATE WARD · SPARRING YARD</div><h2 id="practiceHeading">First to three</h2><p>Edwin and Mara. A staged practice match. No effect on the campaign or battle.</p><canvas id="championsPracticeStage" width="544" height="246" aria-label="Edwin and Mara practice duel"></canvas><p id="practiceRead" role="status"></p><button type="button" id="practiceReplay">Replay</button> <button type="button" id="practiceClose">Close</button>';
 const championStyles=document.createElement('style');
 championStyles.textContent=`
- :is(#championsScroll,#championsPractice){width:min(34rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:1.2rem;background:#291f16;color:#f9e5b5;border:1px solid #bb8951;border-radius:10px;box-shadow:0 12px 55px #080804b8}
- :is(#championsScroll,#championsPractice)::backdrop{background:#090706a8} :is(#championsScroll,#championsPractice) h2{font:1.65rem Georgia,serif;margin:.45rem 0}
- :is(#championsScroll,#championsPractice) p{margin:.45rem 0;line-height:1.4} #championsScroll select{display:block;width:100%;margin:.4rem 0;background:#181812;color:#f9e5b5;padding:.55rem}
- #championsScroll button{min-height:40px;color:#ffe6b0} #championsScroll .challenge-stake{background:#422e1c;border:1px solid #81603a;border-radius:7px;padding:.6rem;margin:.7rem 0}
+ #championsPractice{width:min(34rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:1.2rem;background:#291f16;color:#f9e5b5;border:1px solid #bb8951;border-radius:10px;box-shadow:0 12px 55px #080804b8}
+ #championsPractice::backdrop{background:#090706a8} #championsPractice h2{font:1.65rem Georgia,serif;margin:.45rem 0}
+ #championsPractice p{margin:.45rem 0;line-height:1.4} #championsScroll select{display:block;width:100%;margin:.4rem 0;background:#181812;color:#f9e5b5;padding:.55rem}
  #championsStage,#championsLiveStage,#championsPracticeStage{display:block;width:100%;height:auto;border-radius:5px;background:#26271c}
  #championsLens{position:fixed;top:clamp(4rem,13vh,9rem);right:.65rem;z-index:21;width:min(21rem,calc(100vw - 1.3rem));padding:.55rem;box-sizing:border-box;color:#f5dfae;background:#181811ef;border:1px solid #ae8a4b;border-radius:9px;box-shadow:0 6px 28px #0e110fa8;pointer-events:none}
  #championsLens>div{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin-bottom:.35rem}
  #championsLens strong{font:600 1rem Georgia,serif} #championsLens button{pointer-events:auto;min-height:34px;color:#f5dfae} #championsLens p{margin:.3rem 0 0}
- @media(max-width:600px){#championsLens{right:.45rem;top:5.8rem;width:min(16rem,calc(100vw - .9rem));}:is(#championsScroll,#championsPractice){padding:.8rem}}
+ @media(max-width:600px){#championsLens{right:.45rem;top:5.8rem;width:min(16rem,calc(100vw - .9rem));}#championsPractice{padding:.8rem}}
 `;
 document.head.append(championStyles);document.body.append(challengeUI,duelLens,practiceUI);
 let championsRendered=null,championsAnimation=null,lensDuel=null,lensSince=0;
@@ -1102,7 +1121,7 @@ function championsSync(){
   championsRendered=null;championsAnimation=null;return;
  }
  paused=true;
- if($('#captainScroll').open)return;
+ if($('#captainScroll').open||$('#reserveArrival').open)return;
  if(championsRendered===c.stage&&challengeUI.open)return;
  championsRendered=c.stage;closeLens();duelFollow=null;
  $('#championsError').hidden=true;
@@ -1473,7 +1492,7 @@ $('#viewLeft').onclick=()=>rotateView(-1);
 $('#viewRight').onclick=()=>rotateView(1);
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||/^(input|textarea|select)$/i.test(e.target.tagName))return;
- if($('#captainScroll').open||challengeUI.open)return;
+ if($('#captainScroll').open||$('#reserveArrival').open||challengeUI.open)return;
  if(e.key==='['||e.key===']'){e.preventDefault();rotateView(e.key==='['?-1:1);}
 });
 $('#start').onclick=shuffle;$('#pause').onclick=pause;$('#speed').onclick=cycleSpeed;$('#reset').onclick=reset;
@@ -1559,7 +1578,7 @@ window.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.target.matches?.('select,input,textarea')&&e.key!=='Escape')return;
  // Tab sets the speed, except while someone is moving between controls with the keyboard.
- if($('#captainScroll').open||challengeUI.open)return;
+ if($('#captainScroll').open||$('#reserveArrival').open||challengeUI.open)return;
  if(e.key==='Tab'){if(!e.shiftKey&&!document.activeElement?.matches(':focus-visible')){e.preventDefault();cycleSpeed();}return;}
  const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
  if(arrow&&view.z>1){e.preventDefault();view.panScreen(arrow[0]*47,arrow[1]*41);return;}
@@ -1719,6 +1738,22 @@ function fdTrails(segments,numbered=false){
  });
 }
 let captainRendered=null;
+const reserveDialog=$('#reserveArrival');
+reserveDialog.addEventListener('cancel',event=>event.preventDefault());
+function reserveSync(){
+ const col=s.campaignColumn;
+ if(s.mode!=='battle'||!col?.notice){if(reserveDialog.open)reserveDialog.close();return;}
+ if($('#captainScroll').open||challengeUI.open||reserveDialog.open)return;
+ const arrived=col.main.reduce((sum,q)=>sum+q.n,0);
+ $('#reserveArrivalSpeaker').textContent=col.rook?'Rook':'Company rider';
+ $('#reserveArrivalLine').textContent=col.rook?'I saw the gate from the quay. Leave the wagons to me. The rest are here. Put them where you need them.':'The rear column made the river road, Captain. We’re clear of the wagons and waiting on your word.';
+ $('#reserveArrivalUnits').textContent=arrived+' soldiers · '+col.main.length+' '+(col.main.length===1?'squad':'squads')+' · River approach';
+ $('#reserveArrivalContinue').onclick=()=>{
+  if(!order('foundation',{action:'acknowledgeReserve'}))return;
+  reserveDialog.close();paused=false;session.owed=0;last=performance.now();sync();
+ };
+ paused=true;reserveDialog.showModal();$('#reserveArrivalHeading').focus();
+}
 function captainSync(){
  const dialog=$('#captainScroll'),state=s.commandPost,cap=window.RiverCaptain;
  const on=state?.mode==='command',active=state?.captain;
@@ -1729,6 +1764,7 @@ function captainSync(){
  $('#captainProgress').textContent=sent?sent.title+' · '+sent.status+(sent.status==='In transit'?' · '+Math.max(0,sent.arrives-s.time).toFixed(1)+'s to arrive':''):'';
  $('#captainLesson').textContent=lesson?lesson.model+' · '+lesson.text:'';
  const msg=view.incoming;
+ if(msg&&($('#reserveArrival').open||challengeUI.open))return;
  if(!msg){if(dialog.open)dialog.close();captainRendered=null;return;}
  paused=true;
  if(captainRendered===msg.id&&dialog.open)return;
@@ -1815,7 +1851,7 @@ window.stoneSelection=()=>[...group];
 window.stoneLayers=()=>({slots:{...layerSlots},facing:layerAngle*Math.PI/4,mounted:mountedLayer&&{...mountedLayer},speed:CFG.time.speeds[speed]});
 window.stoneWaypoints=()=>waypoints().map(m=>({squad:m.squad,index:m.index,x:m.point[0],y:m.point[1],movable:m.movable}));
 let lastCanvasPaint=-Infinity;
-function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state)&&!CHAMP?.pending(state);});if(window.RiverCaptain.pending(s)||challengeLocked()){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
+function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state)&&!CHAMP?.pending(state)&&!state.campaignColumn?.notice;});if(window.RiverCaptain.pending(s)||challengeLocked()||s.campaignColumn?.notice){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
  const d=readDuel();
  if(d?.id===duelFollow)view.centre((d.u.x+d.v.x)/2,(d.u.y+d.v.y)/2);
  else duelFollow=null;

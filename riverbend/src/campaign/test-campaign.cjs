@@ -60,7 +60,7 @@ const alt=C.launch(C.muster(C.fresh()),'oakenshield',id(4));
 const future=C.launch(C.accept(alt,result(id(4),'oakenshield','won')),'riverbend',id(5));
 const ready=C.accept(future,result(id(5),'riverbend','lost',{keepCaptured:true}));
 const end=C.accept(C.launch(ready,'ashenford',id(6)),result(id(6),'ashenford','lost'));
-assert.equal(end.stage,4);assert.match(C.ending(end),/retreat from Ashenford/);
+assert.equal(end.stage,4);assert.match(C.ending(end),/Ashenford Canyon remains unfinished/);
 const pennilessSupply={...ready,supply:0};
 assert(!C.canChoose(pennilessSupply,'charter'));
 assert(C.canChoose(pennilessSupply,'guides'));
@@ -82,12 +82,13 @@ assert.deepEqual(resumed,half);
 assert.equal(C.openingView(resumed).question.id,'principles');
 const hiringOptions=C.openingView(resumed).question.options;
 assert.deepEqual(hiringOptions.map(c=>[c.id,c.label,c.tag]),[
-  ['safe-passage','Bring my people home','Promise: People First'],
-  ['delivery','Deliver what you paid for','Promise: Cargo First'],
-  ['walk-away','Walk away from the contract','Contract Declined · Opens Sable Route']
+  ['safe-passage','Bring my people home','People First'],
+  ['delivery','Deliver what you paid for','Cargo First'],
+  ['walk-away','Refuse Iona’s commission','Decline the commission']
 ]);
 assert(hiringOptions[0].reply.endsWith('then tell you why the line moved.'));
 assert(hiringOptions[1].reply.endsWith('even if my company takes the hit to get it there.'));
+assert(hiringOptions.every(o=>o.effect),'all promise cards explain what is actually recorded');
 assert.deepEqual(hiringOptions.slice(0,2).map(c=>c.delta),Array(2).fill({silver:0,supply:0,renown:0}));
 assert.equal(C.declineOpening(newStory),newStory);
 const declined=C.answerOpening(resumed,'principles','walk-away');
