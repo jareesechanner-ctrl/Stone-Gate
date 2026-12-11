@@ -31,7 +31,7 @@ function deployCompany(s,company,{hire,charter}){
  const records={company:Boolean(company),trust,drill,unavailable:0,granary:0,ready:0,hire:false,charter:false};
  for(const q of s.squads.filter(a=>a.team==='blue')){
   const role=q.id.slice(5),extra=(role==='bows'&&hire)||(role==='pikes'&&charter);
-  const indexes=new Set(q.units.map(u=>u.i));
+  const indexes=new Set(company?.warLevels?[]:q.units.map(u=>u.i));
   for(const slot of prior.keys())if(slot.startsWith(role+':'))indexes.add(Number(slot.at(-1)));
   if(extra)indexes.add(6);
   if(company?.departedRoles?.includes(role)){
@@ -41,6 +41,7 @@ function deployCompany(s,company,{hire,charter}){
   const template=q.units.at(-1),actual=[];
   q.rosterTotal=indexes.size;q.campWounded=0;q.campDead=0;
   q.fieldTrust=trust;q.fieldDrill=drill;
+  if(company?.warLevels)q.warLevel=company.warLevels[role]??0;
   for(const i of [...indexes].sort((a,b)=>a-b)){
    const slot=role+':'+i,existing=prior.get(slot);
    if(existing&&existing.state!=='ready'){
@@ -54,6 +55,7 @@ function deployCompany(s,company,{hire,charter}){
    const contracted=role==='bows'?'Contract Longbow':'Charter Pikeman';
    const label=typeof existing?.name==='string'?existing.name.trim().slice(0,60):'';
    unit.name=label||(company?(i===0?q.name+' Officer':i>=6&&['bows','pikes'].includes(role)?contracted:roleName+' '+(i+1)):unit.name);
+   if(q.warLevel)unit.hp*=1+g.RiverWar.hpBonus(q.warLevel)/100;
    unit.fieldMaxHp=unit.hp;if(existing?.injury==='light')unit.hp*=.90;unit.fieldInjuryStreak=existing?.injuryStreak||0;actual.push(unit);
    if(extra&&i===6)records[role==='bows'?'hire':'charter']=true;
   }
@@ -113,17 +115,25 @@ function make(stance='cautious',prep='',orders={}){
  const drilled=Boolean(chapter&&(investment==='train'||orders.trained===true));
  if(drilled)for(const q of s.squads.filter(a=>['blue-line','blue-pikes'].includes(a.id)))q.fieldDrilled=true;
  s.mode='battle';s.nextAI=Infinity;s.craft.forEach(c=>{c.enabled=false;});
- if(company)playerOrigins(s,orders);
+ if(company&&!orders.war)playerOrigins(s,orders);
+ if(orders.war)for(const q of s.squads.filter(q=>q.team==='blue')){
+  q.fieldOrigin='core';q.fieldRole=roleKey[q.role];
+ }
  const contract=T.id==='millbrook'&&orders?.contract?.escort===true?orders.contract:null;
- const special=contract||chapter&&!orders.side?g.SuccessionField?.create(contract):null;
+ const special=contract||chapter&&!orders.side||orders.war&&['Control points','Recover and extract'].includes(orders.missionType)?g.SuccessionField?.create(contract):null;
  const regional=chapter==='succession'&&Number.isSafeInteger(orders?.regional?.penalty)?orders.regional:null;
  const game={s,record,contract,regional,battleNotes:[],noteId:0,reserves:[],heroActive:!!(hero&&officer),scenario:'field',policy:'reactive',special,chapter,hero,investment,drilled,mode:'ready',objective:0,progress:0,bestHold:0,stance,prep:s.campaignPrep,limit:T.scene.limit+(s.campaignPrep==='charter'?18:0)+(contract?.time===9?9:0)-(regional?.penalty===8?8:0)-(travel?.arrival==='late'?8:0),nextAI:0,done:null,goals:(T.scene.goals||[{name:T.scene.goal,at:T.scene.target,hold:T.scene.hold}]).map(a=>({name:a.name,hold:a.hold,pt:T.p(a.at),r:a.at[2]*T.S})),id:T.id,team:'blue'};
+ if(orders.war)game.war=orders.missionType;
+ if(game.war==='Ambush'){
+  const ambush={line:[520,395],pikes:[544,556],bows:[500,610],horse:[444,332]};
+  for(const q of s.squads.filter(q=>q.team==='blue'))Object.assign(q,T.p(ambush[q.id.slice(5)]));
+ }
  if(incident)game.incident=incident;
  if(company)game.playerBreak={pending:null,seen:new Set(),results:[],yielded:[],next:1.2,bond:Number.isFinite(orders.companyBond)?orders.companyBond:5};
  const early=!chapter&&(orders?.chapterOne===true||!!contract)&&['millbrook','oakenshield'].includes(T.id);
- const ridge=T.id==='briar'&&orders.side;
+ const ridge=T.id==='briar'&&(orders.side||game.war==='Ambush');
  const remnant=T.id==='briar-remnant'&&orders.side;
- const policy=ridge?'briar':remnant?null:early?(T.id==='millbrook'?'venn':'road-levy'):chapter==='succession'?(orders?.regional?.owner==='grey'?'sable':'house'):chapter==='claim'?'crossing-levy':null;
+ const policy=ridge?'briar':remnant?null:early?(T.id==='millbrook'?'venn':'road-levy'):chapter==='succession'?(orders?.regional?.owner==='grey'?'sable':'house'):chapter==='claim'||orders.war?'crossing-levy':null;
  if(ridge||remnant)for(const q of s.squads.filter(a=>a.team==='red')){
   const limit=q.role==='swords'?4:q.role==='spears'||q.role==='archers'?3:0;
   q.units=q.units.slice(0,limit);q.n=q.units.length;q.departed=!limit;
@@ -157,6 +167,7 @@ function make(stance='cautious',prep='',orders={}){
  }
 
  if(special)game.goals=special.goals;
+ if(game.war==='Ambush')game.goals=[{name:'Break the road patrol',pt:T.p(T.scene.look),r:78*T.S,hold:1}];
  fieldBy.set(s,game);
  for(const q of s.squads){
   const i=['line','pikes','bows','horse'].indexOf(q.fieldRole||q.id.split('-').at(-1));
@@ -212,7 +223,7 @@ function make(stance='cautious',prep='',orders={}){
 function muster(m,id){
  const q=m.s.squads.find(q=>q.id===id);
  const draft=musters.get(m)?.get(q);
- return draft?draft.entries.map(r=>({id:r.id,name:r.unit.name,order:r.order})):null;
+ return draft?draft.entries.map(r=>({id:r.id,name:r.unit.name,order:r.order,...(m.war?{hp:r.unit.hp,maxHp:r.unit.fieldMaxHp}:{})})):null;
 }
 function assignMuster(m,id,unitId,order){
  const q=m.s.squads.find(q=>q.id===id),draft=musters.get(m)?.get(q);
@@ -765,6 +776,14 @@ function next(m,dt){
   if(s.time>=m.limit)return finish(m,'lost','The objective was not secured before relief');
   return;
  }
+ if(m.war==='Ambush'){
+  const remaining=them.reduce((n,q)=>n+B.count(q),0);
+  m.progress=1-remaining/Math.max(1,m.roadParley.startCount);
+  if(us.length&&!remaining)return finish(m,'won','The road patrol broke');
+  if(!us.length||s.failed)return finish(m,'lost','The company broke');
+  if(s.time>=m.limit)return finish(m,'lost','The patrol kept the road until relief arrived');
+  return;
+ }
  const blue=body(us),red=body(them);m.occupancy={blue,red};
  if(blue>=2&&blue>red)m.progress=Math.min(goal.hold,m.progress+dt);
  else if(!blue||red>blue)m.progress=Math.max(0,m.progress-dt*.65);
@@ -782,7 +801,7 @@ function next(m,dt){
 function finish(m,outcome,reason){
  const fallen=team=>m.s.squads.filter(q=>q.team===team).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
  m.done={outcome,reason,elapsedSeconds:+m.s.time.toFixed(3),objectives:{stages:m.objective+(outcome==='won'?1:0),total:m.goals.length,
-  bestHoldSeconds:+m.bestHold.toFixed(2),lastObjective:m.goals[m.objective].name,...(g.SuccessionField?.evidence(m)||{})},casualties:{company:fallen('blue'),rival:fallen('red')}};
+  bestHoldSeconds:+m.bestHold.toFixed(2),lastObjective:m.goals[m.objective].name,...(g.SuccessionField?.evidence(m)||{}),...(m.war==='Ambush'?{mode:'ambush',patrolBroken:outcome==='won'}:{})},casualties:{company:fallen('blue'),rival:fallen('red')}};
  if(m.betrayal)m.done.betrayal={...m.betrayal};
  if(['spared','disarmed','guarded','pressed'].includes(m.roadParley?.status)){
   const p=m.roadParley;m.done.objectives.roadParley={reply:p.status,survivors:p.survivors,leaderAlive:p.leaderAlive,opponent:p.policy};

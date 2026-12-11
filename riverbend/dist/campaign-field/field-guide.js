@@ -4,6 +4,7 @@
 function read(m, q){
  const goal=m.goals[m.objective],o=m.special;
  if(m.done)return {hint:'Review the field dispatch before returning to the campaign.'};
+ if(m.war==='Ambush')return {hint:'Break the road patrol. Use both sides of the clearing to cut it off.',point:goal.pt,label:'Find patrol road'};
  if(o?.type==='linked'){
   const [cross,wood,lane]=o.read||[], other=[wood,lane].findIndex(x=>x?.held);
   if(cross?.held&&other!==-1)return {hint:'Keep both zones under your control until the meter fills.',point:goal.pt,label:'Find crossroads'};

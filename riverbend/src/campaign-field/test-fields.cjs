@@ -7,7 +7,7 @@ execFileSync('python3',[path.join(here,'build-field.py'),temp]);
 const engine=fs.readFileSync(path.join(temp,'engine.js'),'utf8').split('/* Authored Short Kings rigs')[0];
 fs.rmSync(temp,{recursive:true,force:true});
 function load(id){
- const root={location:{search:'?map='+id},URLSearchParams};
+ const root={location:{search:'?map='+id},URLSearchParams,RiverWar:require('../campaign/war/state.js')};
  for(const script of [fs.readFileSync(path.join(here,'maps.js'),'utf8'),engine,fs.readFileSync(path.join(here,'succession.js'),'utf8'),fs.readFileSync(path.join(here,'game.js'),'utf8')])
   new Function('window','module','require',script)(root,undefined,undefined);
  return root;
@@ -463,3 +463,24 @@ console.log('PASS native road parley and player break: verified pressure, actual
  assert(X.evidence(m).ledgerEscort);
 }
 console.log('PASS actual quarry parley, remnant without parley and contested ledger seal');
+
+{
+ const W=require('../campaign/war/state');
+ const ambush=load('briar');
+ const state=W.start(W.change(W.change(W.fresh(),'recruit','line'),'train','line'),'verified-native-war-001');
+ const order=W.active(state,state.pending.runId,'briar');
+ const battle=ambush.CampaignField.make('cautious','',order);
+ const line=battle.s.squads.find(q=>q.team==='blue'&&q.warLevel===1);
+ assert.equal(line.units.length,7);
+ assert.equal(Number(line.units[0].fieldMaxHp.toFixed(1)),27.5);
+ assert.equal(battle.s.squads.find(q=>q.id==='blue-pikes').units.length,5,'no template soldiers spawned');
+ assert(battle.s.squads.every(q=>q.units.every(u=>ambush.CampaignTerrain.media(q,u.x,u.y))));
+ const canyon=load('ashenford').CampaignField;
+ const warAssault=canyon.make('cautious','',{...order,missionType:'Assault'});
+ assert.equal(warAssault.special,null);
+ assert.equal(warAssault.goals[1].name,'Ruined courtyard');
+ const extraction=canyon.make('cautious','',{...order,missionType:'Recover and extract'});
+ assert.equal(extraction.special.type,'dispatch');
+ assert.equal(extraction.goals[2].name,'West-road extraction');
+ console.log('PASS persistent War Mode roster and training drive the native engine with distinct assault and extraction objectives');
+}

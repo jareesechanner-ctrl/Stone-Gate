@@ -257,7 +257,7 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadP
 </style>
 </head><body>
 <canvas id="field" aria-label="Stonegate map. Select squads with the army cards; open Siege or Objectives below to issue orders." tabindex="0"></canvas>
-<header class="bar top"><div class="brand"><h1 id="editionName">Break the Line · Stonegate</h1><div id="phase" role="status">Deployment</div><small id="fdBadge" hidden></small><small class="remake-tag">Short Kings · Houses of Riverbend</small><small id="rigStatus" role="status" hidden></small></div><div class="steps"><span id="goal1">Outer defenses</span><span id="goal2">Gatehouse</span><span id="goal3">Keep</span></div><nav class="scenario-links" aria-label="Choose scenario"><a id="campaignMap" href="./campaign/">Campaign</a><a id="scenarioDefense" href="Break-the-Line-Hold-Riverbend.html">Hold Riverbend</a><a id="scenarioAssault" href="Break-the-Line-Assault-Riverbend.html">Assault Riverbend</a></nav><div class="tools"><button class="primary" id="start">Begin assault</button><button id="planFirst" title="Begin the battle paused so you can issue orders before anyone moves">Plan first</button><button id="pause" aria-pressed="false" aria-keyshortcuts="Space" disabled>Pause</button><label class="speed-select"><span>Speed</span><select id="speedSelect" aria-label="Battle speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="0.75" selected>¾×</option><option value="1">1×</option><option value="2">2×</option></select></label><button id="speed" aria-keyshortcuts="Tab" title="Cycles battle speed" hidden>0.75× speed</button><button id="captainMode" aria-pressed="false" title="Receive reports and issue orders by dispatch">Captain mode: Off</button><button id="ramFocus" aria-expanded="false" aria-controls="panel-siege" hidden>Ram</button><button id="drawHeroRoute" aria-pressed="false">Draw route</button><button id="reset">Restart</button></div></header>
+<header class="bar top"><div class="brand"><h1 id="editionName">Break the Line · Stonegate</h1><a id="warMapLink" href="./campaign/war/">War Mode</a><div id="phase" role="status">Deployment</div><small id="fdBadge" hidden></small><small class="remake-tag">Short Kings · Houses of Riverbend</small><small id="rigStatus" role="status" hidden></small></div><div class="steps"><span id="goal1">Outer defenses</span><span id="goal2">Gatehouse</span><span id="goal3">Keep</span></div><nav class="scenario-links" aria-label="Choose scenario"><a id="campaignMap" href="./campaign/">Campaign</a><a id="scenarioDefense" href="Break-the-Line-Hold-Riverbend.html">Hold Riverbend</a><a id="scenarioAssault" href="Break-the-Line-Assault-Riverbend.html">Assault Riverbend</a></nav><div class="tools"><button class="primary" id="start">Begin assault</button><button id="planFirst" title="Begin the battle paused so you can issue orders before anyone moves">Plan first</button><button id="pause" aria-pressed="false" aria-keyshortcuts="Space" disabled>Pause</button><label class="speed-select"><span>Speed</span><select id="speedSelect" aria-label="Battle speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="0.75" selected>¾×</option><option value="1">1×</option><option value="2">2×</option></select></label><button id="speed" aria-keyshortcuts="Tab" title="Cycles battle speed" hidden>0.75× speed</button><button id="captainMode" aria-pressed="false" title="Receive reports and issue orders by dispatch">Captain mode: Off</button><button id="ramFocus" aria-expanded="false" aria-controls="panel-siege" hidden>Ram</button><button id="drawHeroRoute" aria-pressed="false">Draw route</button><button id="reset">Restart</button></div></header>
 <div class="view" role="group" aria-label="Map view"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="focusView" aria-keyshortcuts="C">Focus · C</button><button id="overview" aria-keyshortcuts="Home">Overview</button><button id="angleView" aria-pressed="false">Overhead</button><div id="viewRotate" class="rotate-controls" role="group" aria-label="Rotate battle camera"><button id="viewLeft" aria-label="Rotate left 90 degrees" aria-keyshortcuts="[" title="Rotate left · [">↶</button><span id="viewHeading" aria-live="polite">N up</span><button id="viewRight" aria-label="Rotate right 90 degrees" aria-keyshortcuts="]" title="Rotate right · ]">↷</button></div><output id="zoomMeter">100%</output></div>
 <section class="panel formation-panel" id="panel-defense" aria-label="Castle defense" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Castle watch</div><h2>Defense dispatch</h2><div class="defense-summary"><strong id="defensePhase">Watching the approaches</strong><output id="defenseClock" aria-label="Defend until relief arrives"></output></div><p id="defenseBrief">A breach is not defeat. Fall back to the gatehouse and keep if the outer line breaks.</p><div class="campaign-muster" id="campaignMuster" hidden><small>Campaign muster · Company</small><div class="campaign-muster-figures"><span><strong id="companyReady"></strong> on field</span><span id="companyReserveWrap"><strong id="companyReserve"></strong> on the road</span></div><p id="companyMusterMessage"></p></div><div id="defenseSites"></div><p id="defenseDispatch" role="status"></p></section>
 <section class="panel formation-panel" id="panel-layers" aria-label="Battle lines" hidden><button class="close" aria-label="Close">×</button><div class="kicker">Group deployment</div><h2>Build a battle line</h2><p>Assign at least one front squad, with optional support and reserve. Placing a line replaces the assigned squads’ current orders, not their individual formations. Start in the center of the west field, facing the gate.</p><div id="layerGrid" class="layer-grid"><label>Front left<select data-layer-slot="front-left"></select></label><label>Front right<select data-layer-slot="front-right"></select></label><label>Support<select data-layer-slot="support"></select></label><label>Reserve<select data-layer-slot="reserve"></select></label></div><div class="layer-heading"><span>Facing</span><button id="layerRotateLeft" aria-label="Rotate facing left">↶</button><output id="layerHeading">East</output><button id="layerRotateRight" aria-label="Rotate facing right">↷</button></div><div class="layer-buttons"><button id="layerPreset">Use default squads</button><button id="layerClear" title="Clear draft slots without cancelling existing orders">Clear draft</button><button id="layerPlace" class="primary" aria-pressed="false">Place battle line</button><button id="layerRelease" aria-pressed="false">Release reserve</button></div><p id="layerStatus" role="status"></p></section>
@@ -349,7 +349,7 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadP
 <li>Scroll to zoom, middle-drag or arrows to pan, <kbd>C</kbd> focuses your squad, <kbd>Home</kbd> shows the whole field. <kbd>?</kbd> opens this list.</li></ul></section>
 <section class="queue" id="queue" aria-label="Orders" hidden><button id="queuetoggle" aria-expanded="true">Orders</button><div id="queuelist"></div></section>
 <section class="result-handoff" id="resultHandoff" aria-label="Save a finished battle result" hidden>
-<div id="campaignReturn" hidden><div class="campaign-muster"><small>Campaign · Battle report</small><h2 id="campaignReportTitle">Spoils &amp; Renown</h2><p id="campaignReportFacts"></p><p>File this result at the war table to see the verified payment and standing changes. Nothing is credited here.</p></div><button id="campaignSend" type="button" class="primary">Report result &amp; return to campaign</button><p id="campaignReturnStatus" role="status" hidden></p></div>
+<div id="campaignReturn" hidden><div class="campaign-muster"><small>Campaign · Battle report</small><h2 id="campaignReportTitle">Spoils &amp; Renown</h2><p id="campaignReportFacts"></p><p id="campaignReportNote">File this result at the war table to see the verified payment and standing changes. Nothing is credited here.</p></div><button id="campaignSend" type="button" class="primary">Report result &amp; return to campaign</button><p id="campaignReturnStatus" role="status" hidden></p></div>
 <details id="resultDetails"><summary>Export battle result</summary>
 <p>Save this finished battle for the campaign handoff. Nothing is sent automatically.</p>
 <div class="result-actions"><button id="resultDownload" class="primary">Download JSON</button><button id="resultCopy">Copy JSON</button></div>
@@ -369,6 +369,7 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadP
 <script src="./short-kings-signatures.js"></script>
 <script src="./short-kings-duel-atlas.js"></script>
 <script src="./campaign/camp/company.js"></script>
+<script src="./campaign/war/state.js"></script>
 <script>
 /* Every tuning number the rules use. Distances are in field units (the field is 1100x660),
  * times in seconds, angles in radians. Map positions and gate strength live in map-data.js. */
@@ -5527,7 +5528,8 @@ function companySquads(units,total,pace,column){
     orders:[],engaging:null,coveredUntil:0,path:[],travel:null,contactAt:-9,looseAt:-9,pinnedAt:-9,touched:null,moving:false,
     face,wanted:null,ai:'',actionUntil:0,acted:false,
     units:chunk.map((u,i)=>{
-     const max=i===0?CFG.health.officer:CFG.health.soldier;
+     const base=i===0?CFG.health.officer:CFG.health.soldier;
+     const max=base*(1+(u.warHealth??0)/100);
      return {i,x:0,y:0,z:0,hp:u.injury==='light'?max*.7:max,companyMaxHp:max,companySlot:u.slot,name:u.name||name+' '+(i+1),cd:i*.04,angle:face,disorder:0};
     })});
   }
@@ -10746,13 +10748,22 @@ const exportBattleResult=window.RiverCampaignResult.sessionExporter(()=>{
  const random=new Uint8Array(16);crypto.getRandomValues(random);
  return Array.from(random,n=>n.toString(16).padStart(2,'0')).join('');
 });
-const campaignBridge=window.RiverCampaignReturn;
+const campaignBridge=window.RiverCampaignReturn, war=window.RiverWar, params=new URLSearchParams(location.search);
+const warId=window.STONE_SCENARIO==='defense'?params.get('war'):null;
+let warSiege=null;
+if(warId&&war)try{warSiege=war.active(war.read(window.localStorage),warId,'riverbend');}catch{}
+if(warSiege){
+ $('#warMapLink').textContent='Return to War Map';
+ $('#campaignSend').textContent='File report & return to War Map';
+ $('#campaignReportNote').textContent='File the siege result to credit War Mode pay and record company injuries.';
+}
 const requestedCampaignRun=window.STONE_SCENARIO==='defense'?campaignBridge.runId(location.href):null;
 let campaignRun=null,campaignPrep=null,campaignTravel=null;
 if(requestedCampaignRun)try{
  const requested=campaignBridge.pendingRecord(window.localStorage,requestedCampaignRun);
  if(requested){campaignRun=requestedCampaignRun;campaignPrep=requested.prep??null;campaignTravel=requested.travel??null;}
 }catch{/* standalone battle is still available without browser storage */}
+if(warSiege){campaignRun=warId;campaignPrep=null;campaignTravel=warSiege.travel;}
 let openResultSession=null;
 function syncBattleResult(){
  const done=$('#resultHandoff'),payload=exportBattleResult(session);
@@ -10760,7 +10771,7 @@ function syncBattleResult(){
  const campaignReturn=$('#campaignReturn'),campaignStatus=$('#campaignReturnStatus');
  campaignReturn.hidden=!(campaignRun&&payload);
  if(campaignRun&&payload&&openResultSession!==session){
-  const returnTo='./campaign/?result='+encodeURIComponent(campaignRun);
+  const returnTo=(warSiege?'./campaign/war/':'./campaign/')+'?result='+encodeURIComponent(campaignRun);
   const facts=payload.objectives;
   $('#campaignReportFacts').textContent=[payload.outcome==='held'?'Riverbend held':'Riverbend lost',facts.outerGateBreached?'Outer gate breached':'Outer gate intact',
    facts.marketCaptured?'Market fell':'Market held',facts.keepCaptured?'Keep fell':'Keep held'].join(' · ');
@@ -10771,7 +10782,9 @@ function syncBattleResult(){
     const fallen=allied.filter(q=>!q.campaignCompany).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
     const personnel=allied.filter(q=>q.campaignCompany).flatMap(q=>q.units.filter(u=>u.companySlot).map(u=>({slot:u.companySlot,name:u.name,
      state:u.hp<=0?'dead':u.hp/u.companyMaxHp<=.38?'wounded':u.hp/u.companyMaxHp<=.78?'light':'ready'})));
-    const saved=campaignBridge.save(window.localStorage,campaignRun,{...payload,garrison:{fallen},...(session.state.campaignTravel?.siegeColumn?{personnel}:{})});
+    const submitted={...payload,garrison:{fallen},...(session.state.campaignTravel?.siegeColumn?{personnel}:{})};
+    const saved=warSiege?war.file(window.localStorage,campaignRun,'riverbend',campaignBridge.envelope(campaignRun,submitted))!=='error':
+     campaignBridge.save(window.localStorage,campaignRun,submitted);
     if(saved)location.assign(returnTo);
     else{campaignStatus.textContent='The campaign journal could not be saved. Try again, or export your battle result below.';campaignStatus.hidden=false;}
    }catch{campaignStatus.textContent='Browser storage is unavailable. Export your battle result below.';campaignStatus.hidden=false;}
@@ -12600,6 +12613,7 @@ function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='
  if((s.mode==='battle'&&!paused)||drag||slide||pan||aim||fdGesture||now-lastCanvasPaint>=40){render();lastCanvasPaint=now;}
  paintLive(now);paintBout(now);paintPractice(now);if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
+if(params.get('practice')==='1')$('#duelPractice').click();
 })();
 </script>
 </body></html>

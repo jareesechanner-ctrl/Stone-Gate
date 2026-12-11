@@ -13,11 +13,13 @@ for(const b of artButtons())b.onclick=()=>{
  try{storage?.setItem(artKey,display);}catch{}
  sync();
 };
-const receipt=window.CampaignFieldReceipt,requested=qs.get('run'),active=receipt.active(storage,requested,T.id);
+const receipt=window.CampaignFieldReceipt,War=window.RiverWar,requested=qs.get('run'),warPage=qs.has('war');
+const active=warPage?War.active(War.read(storage),requested,T.id):receipt.active(storage,requested,T.id);
 const run=active?requested:null;
-const returnPath=active?.chapter==='succession'?'../campaign/succession/':active?.chapter==='claim'?'../campaign/claim/':'../campaign/';
+const returnPath=warPage?'../campaign/war/':active?.chapter==='succession'?'../campaign/succession/':active?.chapter==='claim'?'../campaign/claim/':'../campaign/';
 const returnParams=active?.crisis?'?crisis=1':'';
 by('leave').href=returnPath+returnParams;
+if(warPage)by('leave').textContent='War map';
 const prep=['guides','charter'].includes(active?.prep)?active.prep:'';
 const posture=(active?.stance??qs.get('stance'))==='aggressive'?'aggressive':'cautious',im=new Image(),canvas=by('field'),cx=canvas.getContext('2d'),view={heading:'N',slope:1,skew:0,billboard:[1,0,0,1,0,0],projectVector:(x,y)=>({x,y})};
 const W=T.W,H=T.H,DW=canvas.width/W,DH=canvas.height/H;
@@ -33,7 +35,7 @@ const millerArt=new Image();if(active?.chapter==='claim')millerArt.src='../campa
 const report=()=>Fallback?.make(storage,run,active?.company?.rookSpeakUp);
 let m=S.make(posture,prep,active??{}),selection='blue-line',paused=false,formKey='',skillKey='';
 // Each campaign chapter can keep one unfiled report. Its run and map must still match.
-const debriefKey=run?'riverbend.field.debrief.'+(active.chapter??'one')+(active.crisis?'.crisis':''):null;
+const debriefKey=run?'riverbend.field.debrief.'+(active.war?'war':active.chapter??'one')+(active.crisis?'.crisis':''):null;
 let restoredDebrief=null;
 if(debriefKey)try{
  const draft=JSON.parse(storage.getItem(debriefKey));
@@ -142,8 +144,8 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), dist=(a,b)=>Math.hypot(a.x-b.x,a
 const color={blue:'#73b3ec',red:'#e08370'}, known={guard:'Shield Wall',line:'Line',column:'Column',pike:'Pike Block',stagger:'Staggered',loose:'Loose Order',square:'Square',wedge:'Wedge',testudo:'Testudo'};
 const text=(id,val)=>{const n=by(id);if(n.textContent!==val)n.textContent=val;};
 function setup(){
- text('title',T.scene.name);document.title=T.scene.name+' | Houses of Riverbend';text('theatre','SHORT KINGS CAMPAIGN  /  '+T.scene.tag.toUpperCase());
- const note=m.special?.type==='linked'?'Hold the crossroads and either approach together for 12 seconds. A tied zone does not count. Divide the company to hold both.':
+ text('title',T.scene.name);document.title=T.scene.name+' | Houses of Riverbend';text('theatre',(warPage?'WAR MODE  /  ':'SHORT KINGS CAMPAIGN  /  ')+T.scene.tag.toUpperCase());
+ const note=m.war==='Ambush'?'Start on both sides of the road. Break the enemy patrol or accept its withdrawal.':m.special?.type==='linked'?'Hold the crossroads and either approach together for 12 seconds. A tied zone does not count. Divide the company to hold both.':
   m.special?.ledger?'Keep two infantry with Hal. Enemy contact can break the seal even if you deliver the chest.':m.special?.type==='escort'?'Escort the wagon to the far bank. Keep two infantry nearby and clear the bridge before the wagon moves.':
   m.special?.type==='dispatch'?'Secure the bridge landing, seize the dispatch with foot soldiers, then walk the carrier back to the west-road extraction circle.':'';
  text('brief',(note||[T.scene.orders,T.scene.note].filter(Boolean).join(' '))+' '+(posture==='aggressive'?'Forced march: a short opening movement boost.':'Cautious stance: Longbows carry extra arrows.'));
@@ -307,7 +309,7 @@ by('retry').onclick=()=>{clearDebrief();resetPlan();m=S.make(posture,prep,active
 by('result').addEventListener('cancel',e=>e.preventDefault());
 by('save').onclick=()=>{
  if(!m.done)return;
- const status=run?receipt.save(storage,run,T.id,m.done):'trial';
+ const status=run?(active.war?War.file(storage,run,T.id,m.done):receipt.save(storage,run,T.id,m.done)):'trial';
  if(status==='error'){by('resultError').hidden=false;text('resultError','Couldn’t safely save this result. Check browser storage.');return;}
  clearDebrief();
  location.href=returnPath+returnParams+(['saved','existing'].includes(status)?(returnParams?'&':'?')+'result='+encodeURIComponent(run):'');
@@ -494,7 +496,10 @@ function drawMusterAssignments(rows){
  panel.append(element('p','Keep two fit soldiers deployed where possible. One reserve per squad can be called during battle.'));
  for(const p of rows){
   const row=element('label'),sel=element('select');
-  row.append(element('span',p.name),sel);
+  const person=element('span',p.name);
+  if(active?.war)person.append(element('small',' · '+Number(p.hp.toFixed(1))+' / '+Number(p.maxHp.toFixed(1))+' HP'));
+  sel.setAttribute('aria-label',p.name);
+  row.append(person,sel);
   for(const [value,label] of [['field','Deploy'],['reserve','Reserve'],['camp','Stay in camp']]){
    const choice=element('option',label);choice.value=value;sel.append(choice);
   }
@@ -521,7 +526,7 @@ function syncMuster(){
  if(key===musterKey)return;
  musterKey=key;
  text('musterObjective',T.scene.name+' · '+(by('brief').textContent||T.scene.note));
- text('musterMode',run?'Campaign deployment':'Practice muster');
+ text('musterMode',active?.war?'War company deployment':run?'Campaign deployment':'Practice muster');
  text('musterReserve',reserves.length?'Hold in reserve: '+reserves.map(r=>r.unit.name).join(' · ')+'. Commit them from the battle command panel.':'No separate field reserves.');
  by('musterDeploy').disabled=by('musterPlan').disabled=!ready;
  statRows(by('musterTotals'),[['Squads fielded',squads.filter(q=>B.count(q)).length],['Deploying',ready],['In reserve',reserves.length],['Staying in camp',squads.reduce((n,q)=>n+(S.muster(m,q.id)??[]).filter(p=>p.order==='camp').length,0)],['Unavailable',unavailable],...(m.record.granary?[['On Granary Watch',m.record.granary]]:[])]);
@@ -530,7 +535,7 @@ function syncMuster(){
   const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=54;img.height=54;
   const portrait=roleArt[q.role]??(/pike/i.test(q.name)?'nessa':/vanguard|horse/i.test(q.name)?'tarin':'rook');
   img.src='../campaign/camp/portraits/'+portrait+'.webp';img.title='Class illustration';
-  const copy=element('span');copy.append(element('small',roleLabel[q.role]??'Company squad'),element('strong',q.name),element('span',B.count(q)+' ready · '+(known[q.formation]??'Deploys in field formation')));
+  const copy=element('span');copy.append(element('small',roleLabel[q.role]??'Company squad'),element('strong',q.name),element('span',B.count(q)+' ready · '+(active?.war?'Level '+q.warLevel+' · +'+War.hpBonus(q.warLevel)+'% max HP':known[q.formation]??'Deploys in field formation')));
   b.append(img,copy);b.onclick=()=>{selection=q.id;text('musterFeedback','');sync();by('musterSquads').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};return b;
  }));
  drawMusterAssignments(rows);
@@ -549,7 +554,7 @@ function sync(){
  const {blue=0,red=0}=m.occupancy||{};
  const defaultRead=m.mode==='ready'?'Hold for '+goal.hold+' seconds':blue&&red&&blue===red?'Contested':blue>=2&&blue>red?'Holding · '+m.progress.toFixed(1)+' / '+goal.hold+' s':(paused?'Paused · ':'')+'Hold for '+goal.hold+' seconds';
  const special=m.special;
- let stateText=defaultRead;
+ let stateText=m.war==='Ambush'?'Patrol dispersed · '+Math.floor(m.progress*100)+'%':defaultRead;
  if(special?.type==='linked'){
   const read=special.read||[];
   stateText='Hold crossroads + one approach · '+m.progress.toFixed(1)+' / '+goal.hold+' s';
@@ -578,7 +583,7 @@ function sync(){
  by('pause').disabled=m.mode!=='running'||fallbackUI.open||roadParleyUI.open||playerBreakUI.open;text('pause',paused?'Resume':'Pause');
  by('routes').setAttribute('aria-pressed',String(routes));text('routes',routes?'Hide paths':'Show paths');
  text('selected',q?.name||'Select a squad');
- text('squadState',q?S.describe(s,q)+' · Morale '+Math.floor(q.morale)+(q.fieldDeputy?.hp>0?' · Acting lead: '+q.fieldDeputy.name:'')+(q.role==='archers'?' · '+q.ammo+' arrows':''):'');
+ text('squadState',q?S.describe(s,q)+' · Morale '+Math.floor(q.morale)+(q.fieldDeputy?.hp>0?' · Acting lead: '+q.fieldDeputy.name:'')+(q.role==='archers'?' · '+q.ammo+' arrows':'')+(active?.war?' · Level '+q.warLevel+' · +'+War.hpBonus(q.warLevel)+'% max HP':''):'');
  text('message',m.mode==='ready'&&empty?'No company soldiers can muster. Return to camp to recover.':s.log[0]?.msg||'');
  if(m.record.company&&q)text('deployedRanks',q.units.map(u=>u.name+(u.hp<=0?' (down)':'')).join(' · ')||'No soldiers fit to deploy in this squad.');
  text('zoomValue',Math.round(zoom*100)+'%');by('zoomOut').disabled=zoom<1.005;by('zoomIn').disabled=zoom>2.545;by('focusSquad').disabled=!q;
@@ -616,15 +621,16 @@ function sync(){
  if(m.done&&!reported){
   reported=true;
   if(m.report?.results.length)m.done.fallbackReports=m.report.results.slice(0,8);
-  const after=run?window.RiverCompany?.aftermath(storage,m.done):null;
+  const warResult=active?.war?War.preview(War.read(storage),{...m.done,map:T.id,runId:run}):null;
+  const after=warResult?warResult.after:run?window.RiverCompany?.aftermath(storage,m.done):null;
   const d=restoredDebrief?.display??window.RiverDebrief.read(m,Boolean(run),after,window.MillbrookContract?.settle,stamp);
   if(debriefKey&&!restoredDebrief)try{
    storage.setItem(debriefKey,JSON.stringify({run,map:T.id,done:m.done,display:d}));
   }catch{/* The live report remains available to file. */}
-  const preview=run?window.RiverDebrief.rewards(storage,active,{...m.done,map:T.id,runId:run,companyAftermath:after}):[];
+  const preview=warResult?warResult.money:run?window.RiverDebrief.rewards(storage,active,{...m.done,map:T.id,runId:run,companyAftermath:after}):[];
   by('result').style.setProperty('--result-art','url("art/'+(T.scene.art??T.id)+'.webp")');
   text('resultStatus',run?'Awaiting filing':'Practice · not filed');
-  text('resultSpoilsNote',!run?'Practice leaves your campaign ledger unchanged.':preview.some(([label])=>label==='silver')?'Expected changes when this report is filed.':'Full contract settlement appears in the campaign ledger after filing.');
+  text('resultSpoilsNote',!run?'Practice leaves your campaign ledger unchanged.':preview.some(([label])=>label==='silver'||label==='gold')?'Expected changes when this report is filed.':'Full contract settlement appears in the campaign ledger after filing.');
   statRows(by('resultSpoils'),preview.map(([label,value])=>[label,value>0?'+'+value:String(value)]));
   statRows(by('resultInjuries'),d.injuries);
   text('resultField',T.scene.name+' · After-action debrief');text('resultTitle',d.title);text('resultReason',d.reason);
@@ -635,7 +641,7 @@ function sync(){
   by('resultSquads').replaceChildren(...d.squads.map(({name,ready,total})=>{
    const row=element('li','');row.append(element('strong',name),element('span',total?ready+' / '+total+' still standing':'Not deployed'));return row;
   }));
-  text('resultCarry',d.carry);by('resultError').hidden=true;by('result').showModal();
+  text('resultCarry',d.carry);by('resultError').hidden=true;if(warPage)text('save','Return to War Map');by('result').showModal();
  }
 }
 function displayFallback(event){

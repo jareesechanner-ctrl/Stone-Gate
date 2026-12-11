@@ -4531,7 +4531,8 @@ function companySquads(units,total,pace,column){
     orders:[],engaging:null,coveredUntil:0,path:[],travel:null,contactAt:-9,looseAt:-9,pinnedAt:-9,touched:null,moving:false,
     face,wanted:null,ai:'',actionUntil:0,acted:false,
     units:chunk.map((u,i)=>{
-     const max=i===0?CFG.health.officer:CFG.health.soldier;
+     const base=i===0?CFG.health.officer:CFG.health.soldier;
+     const max=base*(1+(u.warHealth??0)/100);
      return {i,x:0,y:0,z:0,hp:u.injury==='light'?max*.7:max,companyMaxHp:max,companySlot:u.slot,name:u.name||name+' '+(i+1),cd:i*.04,angle:face,disorder:0};
     })});
   }

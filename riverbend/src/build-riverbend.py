@@ -10,4 +10,4 @@ external_art='--external-art' in sys.argv
 bundle='\n'.join(f'<script src="./{x}"></script>' if external_art and x=='riverbend-stitch-atlas.js' else '<script>\n'+(p/x).read_text()+'\n</script>' for x in sources)
 assert html.count('<!-- BUNDLE -->')==1
 for name,scenario in [('Break-the-Line-Hold-Riverbend.html','defense'),('Break-the-Line-Assault-Riverbend.html','assault')]:
- (p/name).write_text(html.replace('<!-- BUNDLE -->',f'<script>window.STONE_SCENARIO={scenario!r}</script>\n<script src="./short-kings-atlas.js"></script>\n<script src="./longsword-atlas.js"></script>\n<script src="./short-kings-signatures.js"></script>\n<script src="./short-kings-duel-atlas.js"></script>\n<script src="./campaign/camp/company.js"></script>\n'+bundle))
+ (p/name).write_text(html.replace('<!-- BUNDLE -->',f'<script>window.STONE_SCENARIO={scenario!r}</script>\n<script src="./short-kings-atlas.js"></script>\n<script src="./longsword-atlas.js"></script>\n<script src="./short-kings-signatures.js"></script>\n<script src="./short-kings-duel-atlas.js"></script>\n<script src="./campaign/camp/company.js"></script>\n<script src="./campaign/war/state.js"></script>\n'+bundle))

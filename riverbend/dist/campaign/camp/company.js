@@ -125,7 +125,7 @@ function aftermath(storage,report){
   return {wounded:a.wounded,fallen:a.deaths,...(a.light?{light:a.light}:{})};
  }catch{return null;}
 }
-function applySquadBreaks(roster,report,notices){
+function applySquadBreaks(roster,report,notices,mixed=false){
  const entries=[],seen=new Set(),reported=new Set();
  for(const p of Array.isArray(report.personnel)?report.personnel:[])
   if(p?.origin!=='loan'&&slotOK(p?.slot)&&['ready','wounded'].includes(p.state))reported.add(p.slot);
@@ -139,7 +139,7 @@ function applySquadBreaks(roster,report,notices){
   if(reply==='yield'&&origin!=='loan'&&Array.isArray(row.yielded)){
    const slots=new Set(row.yielded.slice(0,8).filter(id=>slotOK(id)&&id.startsWith(role+':')&&reported.has(id)));
    roster=roster.map(p=>{
-    if(!slots.has(p.slot)||originOf(p)!==origin||!attached(p)||p.state==='regrouping')return p;
+    if(!slots.has(p.slot)||!mixed&&originOf(p)!==origin||!attached(p)||p.state==='regrouping')return p;
     yielded.push(p.slot);
     return {...p,state:'regrouping',regroupReturn:p.state,history:[...p.history,'Left the field at '+where(report.map)+'; unavailable until the squad reforms.']};
    });
@@ -152,12 +152,12 @@ function applySquadBreaks(roster,report,notices){
  }
  return {roster,bond:clamp(bond+2,4)-2,entries};
 }
-function filed(s,report){
+function filed(s,report,{emergency=true,mixed=false}={}){
  if(!report||!valid(report.runId)||!['won','lost'].includes(report.outcome)||s.records.includes(report.runId))return s;
  const day=s.day+1, {roster,notices,deaths}=medicalRoll(s,report);
  if(report.map==='riverbend'&&Number.isSafeInteger(report.garrison?.fallen)&&report.garrison.fallen>0)
   notices.push('The Riverbend garrison lost '+report.garrison.fallen+' defenders; they served separately from Rowan’s marching company.');
- const breaks=applySquadBreaks(roster,report,notices);
+ const breaks=applySquadBreaks(roster,report,notices,mixed);
  const pay=report.outcome==='won'?3:1;
  const callback=Array.isArray(report.fallbackReports)&&report.fallbackReports.find(r=>r.speaker==='Rook'&&r.callback===true&&['reserve','hold','direct'].includes(r.choice));
  if(callback)notices.push('Rook brought an overdue fallback report, as he and Rowan discussed at camp.');
@@ -166,7 +166,7 @@ function filed(s,report){
   ...(callback?{fieldTalk:{callback:true,runId:report.runId}}:{}),records:[...s.records,report.runId],log:[where(report.map)+' dispatch filed. Camp received '+pay+' coin; 3 energy restored.',...notices,...s.log].slice(0,24)};
  // An otherwise completely unplayable company may borrow two real recruits;
  // never revive a casualty or refill a worn company automatically.
- if((!n.guildWatch||n.guildWatch.phase==='closed')&&!(n.departedRoles?.length||n.roster.some(p=>p.state==='departed'||p.state==='regrouping'))&&n.roster.filter(p=>p.state==='ready').length<2){
+ if(emergency&&(!n.guildWatch||n.guildWatch.phase==='closed')&&!(n.departedRoles?.length||n.roster.some(p=>p.state==='departed'||p.state==='regrouping'))&&n.roster.filter(p=>p.state==='ready').length<2){
   for(const v of vacancy(n).slice(0,2-n.roster.filter(p=>p.state==='ready').length))n=join(n,v.slot,true);
   const short=2-n.roster.filter(p=>p.state==='ready').length;
   if(short>0){
@@ -250,7 +250,7 @@ function previews(s,p){
   return {...topic,model,memory,answered:!!memory,replies};
  });
 }
-function act(s,a){
+function act(s,a,{expand=false}={}){
  const fail=message=>({state:s,message,ok:false});
  const success=(state,message)=>({state:log(state,message),message,ok:true});
  if(!a)return fail('Choose an action.');
@@ -304,7 +304,7 @@ function act(s,a){
   return success({...s,energy:s.energy-1,coin:s.coin-1,roster:s.roster.map(v=>v===p?{...p,state:'ready',injury:null,restLeft:0,injuryStreak:streak(p),history:[...p.history,'Tended at camp and returned to duty.']}:v)},p.name+' was tended and can march again.');
  }
  if(a.type==='recruit'){
-  if(!vacancy(s).some(v=>v.slot===a.id))return fail('Choose a vacant place in the roster.');
+  if(!(expand?slotOK(a.id)&&!s.roster.some(p=>p.slot===a.id&&attached(p)):vacancy(s).some(v=>v.slot===a.id)))return fail('Choose a vacant place in the roster.');
   if(!feasible(s,1,3))return fail('A recruit needs 1 energy and 3 camp coin.');
   const n=join({...s,energy:s.energy-1,coin:s.coin-3},a.id);
   return {state:n,message:n.log[0],ok:true};

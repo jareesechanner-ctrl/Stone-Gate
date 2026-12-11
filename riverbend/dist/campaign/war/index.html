@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>War Mode · Short Kings</title>
+<link rel="stylesheet" href="../campaign.css">
+<link rel="stylesheet" href="war.css">
+<script defer src="../camp/company.js"></script>
+<script defer src="state.js"></script>
+<script defer src="war.js"></script>
+</head>
+<body>
+<header class="masthead">
+ <div class="brand"><span class="brandmark" aria-hidden="true">♜</span><span>Short Kings <small>Houses of Riverbend</small></span></div>
+ <nav aria-label="Game modes"><a href="../">Story campaign</a><a href="../../Break-the-Line-Hold-Riverbend.html">Standalone battles</a><a href="../../Break-the-Line-Hold-Riverbend.html?practice=1">Practice duel</a></nav>
+</header>
+<main class="war-layout">
+ <header class="war-intro">
+  <div><h1>War Mode</h1><p>Lead the same company across Riverbend. Spend battle pay before the next march.</p></div>
+  <dl id="resources" aria-label="Company resources"></dl>
+ </header>
+ <p id="notice" role="status"></p>
+ <section class="war-map-panel" aria-labelledby="map-title">
+  <h2 id="map-title">Campaign route</h2>
+  <div class="war-map"><img src="../assets/realm-war-table.webp" alt=""><div id="map-pins"></div></div>
+  <ol id="route-list" aria-label="Missions"></ol>
+  <div id="mission" class="war-mission"></div>
+ </section>
+ <section class="war-company" aria-labelledby="company-title">
+  <h2 id="company-title">The company</h2>
+  <p id="muster-caption"></p><div id="camp-actions"></div>
+  <div id="company"></div>
+ </section>
+ <section class="war-reports" aria-labelledby="report-title">
+  <h2 id="report-title">Field reports</h2>
+  <ul id="reports"></ul>
+ </section>
+</main>
+</body>
+</html>

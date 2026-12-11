@@ -25,6 +25,7 @@ function read(m,campaign,after,settle,stamp){
  ];
  if(o.mode==='escort')metrics.push([o.ledgerEscort?'Ledger route':'Wagon route',o.wagonPercent+'%'],...(o.ledgerEscort?[['Seal',o.sealBroken?'Broken':'Intact'],['Hal',o.halDown?'Down':'Standing']]:[]));
  else if(o.mode==='dispatch')metrics.push(['Dispatch',o.dispatchExtracted?'Extracted':o.dispatchRecovered?'Recovered, not extracted':'Not recovered']);
+ else if(o.mode==='ambush')metrics.push(['Patrol',o.patrolBroken?'Broken':'Still on the road']);
  else if(o.mode==='linked')metrics.push(['Linked hold',Math.floor(o.linkedHoldSeconds)+' s']);
  else {
   metrics.push(['Objectives secured',o.stages+' / '+o.total]);
@@ -40,7 +41,7 @@ function read(m,campaign,after,settle,stamp){
   const bargain=settle(m.contract,r);
   carry+=' Contract result: '+bargain.silver+' silver, '+bargain.supply+' supply and '+bargain.renown+' renown.';
  }
- const title=won?o.dispatchExtracted?'Dispatch Extracted':o.mode==='escort'?(o.ledgerEscort?'Ledger Delivered':'Wagon Delivered'):o.mode==='linked'?'Crossroads Secured':m.id==='frostcrag'?'Gate Approach Secured':m.id==='ashenford'?'Canyon Road Secured':'Victory':'Defeat';
+ const title=won?o.patrolBroken?'Patrol Broken':o.dispatchExtracted?'Dispatch Extracted':o.mode==='escort'?(o.ledgerEscort?'Ledger Delivered':'Wagon Delivered'):o.mode==='linked'?'Crossroads Secured':m.id==='frostcrag'?'Gate Approach Secured':m.id==='ashenford'?'Canyon Road Secured':'Victory':'Defeat';
  const injuries=campaign&&after?[
   ['Light injuries',after.light??0],['Severe injuries',after.wounded],['Permanently fallen',after.fallen]
  ].filter(([,n])=>Number.isFinite(n)):[];

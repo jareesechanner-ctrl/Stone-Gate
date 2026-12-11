@@ -6,13 +6,22 @@ const exportBattleResult=window.RiverCampaignResult.sessionExporter(()=>{
  const random=new Uint8Array(16);crypto.getRandomValues(random);
  return Array.from(random,n=>n.toString(16).padStart(2,'0')).join('');
 });
-const campaignBridge=window.RiverCampaignReturn;
+const campaignBridge=window.RiverCampaignReturn, war=window.RiverWar, params=new URLSearchParams(location.search);
+const warId=window.STONE_SCENARIO==='defense'?params.get('war'):null;
+let warSiege=null;
+if(warId&&war)try{warSiege=war.active(war.read(window.localStorage),warId,'riverbend');}catch{}
+if(warSiege){
+ $('#warMapLink').textContent='Return to War Map';
+ $('#campaignSend').textContent='File report & return to War Map';
+ $('#campaignReportNote').textContent='File the siege result to credit War Mode pay and record company injuries.';
+}
 const requestedCampaignRun=window.STONE_SCENARIO==='defense'?campaignBridge.runId(location.href):null;
 let campaignRun=null,campaignPrep=null,campaignTravel=null;
 if(requestedCampaignRun)try{
  const requested=campaignBridge.pendingRecord(window.localStorage,requestedCampaignRun);
  if(requested){campaignRun=requestedCampaignRun;campaignPrep=requested.prep??null;campaignTravel=requested.travel??null;}
 }catch{/* standalone battle is still available without browser storage */}
+if(warSiege){campaignRun=warId;campaignPrep=null;campaignTravel=warSiege.travel;}
 let openResultSession=null;
 function syncBattleResult(){
  const done=$('#resultHandoff'),payload=exportBattleResult(session);
@@ -20,7 +29,7 @@ function syncBattleResult(){
  const campaignReturn=$('#campaignReturn'),campaignStatus=$('#campaignReturnStatus');
  campaignReturn.hidden=!(campaignRun&&payload);
  if(campaignRun&&payload&&openResultSession!==session){
-  const returnTo='./campaign/?result='+encodeURIComponent(campaignRun);
+  const returnTo=(warSiege?'./campaign/war/':'./campaign/')+'?result='+encodeURIComponent(campaignRun);
   const facts=payload.objectives;
   $('#campaignReportFacts').textContent=[payload.outcome==='held'?'Riverbend held':'Riverbend lost',facts.outerGateBreached?'Outer gate breached':'Outer gate intact',
    facts.marketCaptured?'Market fell':'Market held',facts.keepCaptured?'Keep fell':'Keep held'].join(' · ');
@@ -31,7 +40,9 @@ function syncBattleResult(){
     const fallen=allied.filter(q=>!q.campaignCompany).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
     const personnel=allied.filter(q=>q.campaignCompany).flatMap(q=>q.units.filter(u=>u.companySlot).map(u=>({slot:u.companySlot,name:u.name,
      state:u.hp<=0?'dead':u.hp/u.companyMaxHp<=.38?'wounded':u.hp/u.companyMaxHp<=.78?'light':'ready'})));
-    const saved=campaignBridge.save(window.localStorage,campaignRun,{...payload,garrison:{fallen},...(session.state.campaignTravel?.siegeColumn?{personnel}:{})});
+    const submitted={...payload,garrison:{fallen},...(session.state.campaignTravel?.siegeColumn?{personnel}:{})};
+    const saved=warSiege?war.file(window.localStorage,campaignRun,'riverbend',campaignBridge.envelope(campaignRun,submitted))!=='error':
+     campaignBridge.save(window.localStorage,campaignRun,submitted);
     if(saved)location.assign(returnTo);
     else{campaignStatus.textContent='The campaign journal could not be saved. Try again, or export your battle result below.';campaignStatus.hidden=false;}
    }catch{campaignStatus.textContent='Browser storage is unavailable. Export your battle result below.';campaignStatus.hidden=false;}
@@ -1860,4 +1871,5 @@ function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='
  if((s.mode==='battle'&&!paused)||drag||slide||pan||aim||fdGesture||now-lastCanvasPaint>=40){render();lastCanvasPaint=now;}
  paintLive(now);paintBout(now);paintPractice(now);if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
+if(params.get('practice')==='1')$('#duelPractice').click();
 })();
