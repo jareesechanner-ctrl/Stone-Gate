@@ -257,3 +257,38 @@ for(const mode of ['desert','turn']){
 const absent=load('oakenshield').CampaignField.make('cautious','',{chapter:'succession',company:{roster:[],departedRoles:['bows']},investment:'hire'});
 assert.equal(absent.s.squads.find(q=>q.id==='blue-bows').n,0);
 console.log('Betrayal changes the live roster, never counts as fallen, no phantom replacement archers');
+
+const stepUntil=(A,m,accept)=>{for(let i=0;i<65&&!accept();i++)A.next(m,1/45);};
+for(const answer of ['spared','disarmed','guarded','pressed']){
+ const {CampaignField:A,StoneBattle:B}=load('millbrook');
+ const m=A.make('cautious','',{chapterOne:true,contract:{escort:true}}), levy=m.s.squads.find(q=>q.id==='red-line');
+ assert.equal(m.s.squads.filter(q=>q.team==='red').reduce((n,q)=>n+q.n,0),8);
+ assert.equal(A.make('cautious','',{chapter:'succession'}).roadParley.policy,'house');
+ assert.equal(A.make('cautious','',{}).roadParley,undefined);
+ m.mode='running';A.next(m,1/45);assert.equal(m.roadParley.status,'ready');
+ levy.units[0].hp*=.65;
+ stepUntil(A,m,()=>m.roadParley.status==='offered');
+ assert.equal(m.roadParley.status,'offered');assert.equal(m.roadParley.leaderAlive,true);
+ const pause=m.s.time,progress=m.progress;
+ for(let i=0;i<60;i++)A.next(m,1/45);
+ assert.equal(m.s.time,pause,'parley does not advance time');
+ assert(A.answerRoadParley(m,answer));assert(!A.answerRoadParley(m,answer));
+ assert.equal(m.progress,progress,'cleared road is not a delivered wagon');
+ assert.equal(B.count(levy),answer==='pressed'?4:0);
+ A.next(m,1/45);assert(m.s.time>pause);
+ A.withdraw(m);assert.equal(m.done.casualties.rival,0,'surviving troops were not marked fallen');
+ assert.equal(m.done.objectives.roadParley.reply,answer);
+}
+{
+ const {CampaignField:A}=load('oakenshield');
+ const m=A.make('cautious','',{chapterOne:true,loanedLevy:true,company:{roster:[],trust:0}});
+ m.mode='running';const loan=m.s.squads.find(q=>q.fieldOrigin==='loan');
+ assert.equal(loan.n,4);loan.units.slice(0,2).forEach(u=>u.hp=0);
+ stepUntil(A,m,()=>!!m.playerBreak.pending);
+ assert.equal(m.playerBreak.pending?.id,loan.id);
+ const at=m.s.time;A.next(m,1/45);assert.equal(m.s.time,at);
+ assert(A.answerPlayerBreak(m,'yield'));assert(!A.answerPlayerBreak(m,'yield'));assert(loan.fieldYielded);
+ A.withdraw(m);assert.equal(m.done.squadBreaks[0].reply,'yield');assert.equal(m.done.squadBreaks[0].origin,'loan');
+ assert(!m.done.personnel.some(u=>u.name.startsWith('Loan levy')),'temporary levy is not filed into the company');
+}
+console.log('PASS native road parley and player break: verified pressure, actual pause, all replies and honest withdrawals');

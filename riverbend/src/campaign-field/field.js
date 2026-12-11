@@ -23,7 +23,9 @@ const posture=(active?.stance??qs.get('stance'))==='aggressive'?'aggressive':'ca
 const W=T.W,H=T.H,DW=canvas.width/W,DH=canvas.height/H;
 im.src='art/'+T.id+'.webp';
 let zoom=1, camX=W/2,camY=H/2,routes=prep==='guides'||active?.riverWarning===true,orderMode='Move',last=0,owed=0,reported=false,dirty=0, marks=new WeakMap();
-const Fallback=window.RiverFallback, fallbackUI=by('fallbackScroll');
+const Fallback=window.RiverFallback, fallbackUI=by('fallbackScroll'), roadParleyUI=by('roadParley'), playerBreakUI=by('playerBreak');
+const millerArt=new Image();if(active?.chapterOne||active?.chapter==='claim')millerArt.src='../campaign/assets/locations/residents/watch.webp';
+
 const report=()=>Fallback?.make(storage,run,active?.company?.rookSpeakUp);
 let m=S.make(posture,prep,active??{}),selection='blue-line',paused=false,formKey='',skillKey='';
 const firstDeployment=()=>S.available(m.s,'blue')[0]?.id??'blue-line';
@@ -72,6 +74,7 @@ function setup(){
  text('brief',(note||T.scene.note)+' '+(posture==='aggressive'?'Forced march: a short opening movement boost.':'Cautious stance: Longbows carry extra arrows.'));
  const prepNotes=[
   active?.riverWarning?'Nessa’s river warning · approach routes shown from the start.':'' ,
+  m.roadParley?.policy==='venn'?'Venn’s foragers and tired outriders. This is a patrol, not a royal legion.':m.roadParley?.policy==='road-levy'?'A small hired road watch stands at the glade.':'',
   prep==='guides'?'Local guides · routes charted, wider scouting through brush.':
    prep==='charter'?m.record.charter?'War charter · +1 contract pikeman available and +18 seconds.':'War charter · +18 seconds. The original contract pikeman is unavailable.':'',
   m.heroActive?(m.hero==='mara'?'Mara’s counsel · Ward Infantry take 20% less frontal melee damage while their Shield Wall is settled.':'Edwin’s counsel · Ward Infantry recover 18% faster in the first 12 seconds of melee.'):
@@ -202,7 +205,7 @@ by('save').onclick=()=>{
  location.href=returnPath+returnParams+(['saved','existing'].includes(status)?(returnParams?'&':'?')+'result='+encodeURIComponent(run):'');
 };
 document.addEventListener('keydown',e=>{
- if(e.repeat||fallbackUI.open||['BUTTON','SELECT','A'].includes(document.activeElement.tagName)||m.done)return;
+ if(e.repeat||fallbackUI.open||roadParleyUI.open||playerBreakUI.open||['BUTTON','SELECT','A'].includes(document.activeElement.tagName)||m.done)return;
  if(e.code==='Space'){e.preventDefault();if(m.mode==='ready')by('start').click();else by('pause').click();}
  if(/^[1-4]$/.test(e.key)){selection=m.s.squads.filter(q=>q.team==='blue')[Number(e.key)-1].id;sync();}
  if(e.key.toLowerCase()==='h'&&chosen()){S.issue(m,selection,'Hold');sync();}
@@ -288,7 +291,10 @@ function paint(now){
    cx.strokeStyle='#fff5bf';cx.lineWidth=.85;cx.beginPath();cx.ellipse(u.x,u.y+1.6,5.5,2.35,0,0,Math.PI*2);cx.stroke();
   }
   cx.save();if(q.team==='blue'&&T.cover(u.x,u.y))cx.globalAlpha=.76;
-  if(ready)R.draw(cx,q,u,u.x,u.y,t,u.fieldSpeed??0,u.fieldGait??0,view,s,{angle:u.angle});
+  if(ready&&q.roadCloth&&millerArt.complete&&millerArt.naturalWidth){
+   if(u.hp>0)cx.drawImage(millerArt,u.x-6,u.y-22+Math.sin(u.fieldGait||0)*Math.min(1,(u.fieldSpeed||0)/12),12,23);
+   else{cx.save();cx.globalAlpha*=.75;cx.translate(u.x,u.y);cx.rotate(Math.PI*.4);cx.drawImage(millerArt,-6,-12,12,22);cx.restore();}
+  }else if(ready)R.draw(cx,q,u,u.x,u.y,t,u.fieldSpeed??0,u.fieldGait??0,view,s,{angle:u.angle});
   else if(u.hp>0){cx.fillStyle=color[q.team];cx.strokeStyle='#17211b';cx.lineWidth=1.2;cx.beginPath();cx.arc(u.x,u.y,q===sel?3.7:3.1,0,Math.PI*2);cx.fill();cx.stroke();}
   cx.restore();
  }
@@ -354,7 +360,7 @@ function sync(){
  const reserveButton=by('markReserve');reserveButton.hidden=!m.report?.active;
  reserveButton.disabled=!q||!!m.done||!Fallback?.available(q)||q.moving||q.contactRead?.engaged||q.fieldEscort;
  text('markReserve',q&&m.report?.reserve===q.id?'Clear reserve':'Mark as reserve');reserveButton.setAttribute('aria-pressed',String(!!q&&m.report?.reserve===q.id));
- by('pause').disabled=m.mode!=='running'||fallbackUI.open;text('pause',paused?'Resume':'Pause');
+ by('pause').disabled=m.mode!=='running'||fallbackUI.open||roadParleyUI.open||playerBreakUI.open;text('pause',paused?'Resume':'Pause');
  by('routes').setAttribute('aria-pressed',String(routes));text('routes',routes?'Hide paths':'Show paths');
  text('selected',q?.name||'Select a squad');
  text('squadState',q?S.describe(s,q)+' · Morale '+Math.floor(q.morale)+(q.fieldDeputy?.hp>0?' · Acting lead: '+q.fieldDeputy.name:'')+(q.role==='archers'?' · '+q.ammo+' arrows':''):'');
@@ -364,7 +370,7 @@ function sync(){
  text('mapHint',({Move:'Tap ground to move. Tap a visible rival to attack.',Attack:'Tap a visible rival to order a direct attack.',Advance:'Tap ground to advance and engage enemies along the way.'})[orderMode]);
  for(const b of artButtons())b.setAttribute('aria-pressed',String(display===b.dataset.art));
  for(const el of by('roster').querySelectorAll('button')){
-  const a=s.squads.find(q=>q.id===el.dataset.id),label=a.departed?'Departed':B.count(a)+' / '+a.n+(a.rout?' · Routed':a.campWounded||a.campDead?' · '+(a.campWounded+a.campDead)+' unavailable':'');
+  const a=s.squads.find(q=>q.id===el.dataset.id),label=a.fieldYielded?'Withdrew · Needs regrouping':a.departed?'Departed':B.count(a)+' / '+a.n+(a.rout?' · Routed':a.campWounded||a.campDead?' · '+(a.campWounded+a.campDead)+' unavailable':'');
   el.setAttribute('aria-pressed',String(a===q));el.disabled=!B.count(a)||a.rout;
   if(el.lastChild.textContent!==label)el.lastChild.textContent=label;
  }
@@ -442,11 +448,47 @@ by('markReserve').onclick=()=>{
  const q=chosen();if(!q||!m.report)return;
  m.report.reserve=m.report.reserve===q.id?null:q.id;sync();
 };
+function showRoadParley(){
+ if(roadParleyUI.open)return;paused=true;owed=0;
+ const p=m.roadParley,venn=p.policy==='venn',early=venn||p.policy==='road-levy';
+ text('roadParleyKicker',T.scene.name+' · White cloth');
+ text('roadParleySpeaker',venn&&p.leaderAlive?'Sergeant Venn':venn?'Surviving outrider':p.policy==='sable'?'Grey Company lieutenant':p.policy==='crossing-levy'?'Road levy speaker':'Hired watch leader');
+ text('roadParleyLine',venn?(p.leaderAlive?'“Hold, hold! Nobody here’s paid enough to die over Riverbend flour. Let us load our wounded and clear the planks.”':'“Enough! Drop your points. We’re not dying in the mud for a bridge toll. Let us take our wounded and go.”'):
+  p.policy==='sable'?'“The captain pays us to come home. Let us take the people we can carry, and we’ll leave you the road.”':'“Open the road behind us, Captain. We’ll take the people we can carry and leave you the crossing.”');
+ by('roadParley-disarmed').hidden=!early;by('roadParley-guarded').hidden=!early;
+ text('roadParleySpare',venn?'“Take your wounded and get off the bridge. Leave the flour.”':'“Take your wounded and go. Leave the road clear.”');
+ text('roadParleyTerms',early?(venn?'Fighting stops; no extra battle injuries. You still have to escort the wagon to the far bank.':'The patrol leaves. No extra battle injuries. The clearing is secured.'):'Let these fighters withdraw. Your current objective still has to be completed.');
+ text('roadParleyLoot',venn?'“Drop your shields and spare horses on the planks, then walk back to Cael’s camp.”':'“Leave your gear and spare provisions, then walk home.”');
+ text('roadParleyPress',early?'Fighting continues. Risks more injuries and raises Crown Heat when the report is filed.':'Fighting continues and risks more injuries.');
+ roadParleyUI.showModal();by('roadParleyHeading').focus({preventScroll:true});sync();
+}
+for(const id of ['spared','disarmed','guarded','pressed'])by('roadParley-'+id).onclick=()=>{
+ if(!S.answerRoadParley(m,id))return;
+ roadParleyUI.close();paused=false;owed=0;last=performance.now();canvas.focus({preventScroll:true});sync();
+};
+roadParleyUI.addEventListener('cancel',e=>e.preventDefault());
+function showPlayerBreak(){
+ if(playerBreakUI.open)return;const p=m.playerBreak.pending;paused=true;owed=0;
+ text('playerBreakHeading',p.name+' is wavering');
+ text('playerBreakSpeaker',p.by);
+ text('playerBreakLine','“'+p.name+' is wavering '+(p.flank?'on the flank':'at the line')+'. They’re taking hits and looking for the rear road. Tell them what to do before they break on their own.”');
+ by('playerBreakPortrait').src='../campaign/'+(p.by==='Rook'?'camp/portraits/rook.webp':'assets/locations/residents/watch.webp');
+ by('playerBreak-cover').disabled=!p.end;by('playerBreak-yield').disabled=!p.canYield;
+ playerBreakUI.showModal();by('playerBreakHeading').focus({preventScroll:true});sync();
+}
+for(const id of ['cover','yield','tighten','hold'])by('playerBreak-'+id).onclick=()=>{
+ const status=by('playerBreakStatus');status.textContent='';
+ if(!S.answerPlayerBreak(m,id)){status.textContent='That order isn’t available. Choose another reply.';return;}
+ playerBreakUI.close();paused=false;owed=0;last=performance.now();canvas.focus({preventScroll:true});sync();
+};
+playerBreakUI.addEventListener('cancel',e=>e.preventDefault());
 function frame(now){
  if(last&&m.mode==='running'&&!paused){
   owed+=Math.min(.1,(now-last)/1000)*Number(by('speed').value);
   let i=0;while(owed>=1/45&&i++<10&&!m.done){
    S.next(m,1/45);owed-=1/45;
+   if(m.roadParley?.status==='offered'){showRoadParley();break;}
+   if(m.playerBreak?.pending){showPlayerBreak();break;}
    const incoming=Fallback?.observe(m.report,m,line=>B.say(m.s,line));
    if(incoming){displayFallback(incoming);break;}
   }

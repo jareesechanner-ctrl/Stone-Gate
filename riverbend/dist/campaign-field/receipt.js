@@ -13,7 +13,7 @@ function active(storage,id,map){
    const extra=chapter.endsWith('-crisis')?{chapter:chapter.split('-')[0],crisis:true}:chapter==='one'?{}:{chapter};
    const E=root.RiverDailyEcho,C=root.RiverCompany;
    const riverWarning=chapter==='one'&&map==='oakenshield'&&E&&C&&E.knows(C.read(storage.getItem(C.SAVE)),'knows_sable_took_river',s,1,'one');
-   return {...p,...extra,...(company?{company}:{}),...(riverWarning?{riverWarning:true}:{})};
+   return {...p,...extra,...(chapter==='one'?{chapterOne:true}:{}),...(company?{company}:{}),companyBond:Number.isFinite(s.road?.bond)?s.road.bond:5,loanedLevy:chapter==='one'&&s.road?.choices?.border==='loan'&&!s.road?.loanUsed,...(riverWarning?{riverWarning:true}:{})};
   }
  }catch{/* one unreadable save cannot invalidate another chapter */}
  return null;

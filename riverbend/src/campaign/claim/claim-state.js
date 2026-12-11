@@ -95,9 +95,17 @@
   return {prep:verification?'guides':'charter',stance:verification?'cautious':'aggressive',
    hero:s.hero,investment:s.investment,intel:verification};
  }
+ function sableBacking(s){
+  const road=s.road;
+  return road?.sableSpared===true&&!['closed','offended'].includes(road.sable)&&
+   !road.ending&&!['alone','subordinate'].includes(road.party);
+ }
  function launch(s,runId){
   if(s.stage!==3||s.pending||!idOK(runId)||!sites[s.map])return null;
-  return {...s,pending:{runId,map:s.map,...prep(s)}};
+  const reputation=s.road?.ch1_parley_pressed===true?'pressed':s.road?.ch1_parley_spared===true?'spared':null;
+  const owner=s.region?.[s.map];
+  const regional=['grey','emberheart','greenwatch'].includes(owner)?{owner,penalty:0}:null;
+  return {...s,pending:{runId,map:s.map,...prep(s),...(reputation?{roadReputation:reputation}:{}),...(regional?{regional}:{})}};
  }
  function url(p){return p&&idOK(p.runId)&&sites[p.map]?'../../campaign-field/index.html?'+new URLSearchParams({map:p.map,run:p.runId,chapter:'claim'}):null;}
  function retreat(s){return s.stage===3&&s.pending?{...s,pending:null}:null;}
@@ -130,7 +138,8 @@
   // A win helps, but an unpopular claim still needs public proof or allies.
   const civic=s.road?.civic;
   const standing=Number.isFinite(civic)?(civic>=8?1:civic<=2?-1:0):0;
-  const backing=favor+(won?2:0)+(verified?2:0)+(loyal?1:-2)+arrival+standing;
+  const greySupport=scope==='compact'&&sableBacking(s);
+  const backing=(greySupport?1:0)+favor+(won?2:0)+(verified?2:0)+(loyal?1:-2)+arrival+standing;
   let title,text;
   if(scope==='claim'&&backing>=8){
     title='Rowan takes the oath';
@@ -162,24 +171,25 @@
   const bond=s.married?'Iona keeps her own commission in Reedmark. The two privately agree that naming a successor, if they decide to, will require both signatures.':
    s.bond>=2?'Iona chooses to remain as a partner in the negotiations, not as a condition of the settlement.':
    'Iona takes the independent Reedmark seat. No alliance, marriage or successor is declared on her behalf.';
-  const rivalSpeaker=s.region?.[r.map]==='grey';
-  const rival=rivalSpeaker?(won?'The Grey watch saw you complete the objective. Sable asks that the council keep her contract separate from its judgment.':
+  const rivalSpeaker=greySupport||s.region?.[r.map]==='grey';
+  const rival=greySupport?'My people came home because you let them, Rowan. I’ll ask the road wardens to back your compact. I can’t speak to who signed that levy.':rivalSpeaker?(won?'The Grey watch saw you complete the objective. Sable asks that the council keep her contract separate from its judgment.':
    'Sable’s watch was already on this road. The field result does not decide who sits in council.'):
    won?'The field objective was completed. The witnesses still have to speak.':'The field objective was not completed. The council still hears the witnesses it has.';
 
   const audit='Field report: '+(won?'objective won':'objective lost')+' in '+Math.round(r.elapsedSeconds)+' seconds'+(returned?' · '+returned+' stage'+(returned===1?'':'s')+' secured':'')+'.';
   const immediate='You spent '+(s.decisions.intel.cost+s.decisions.pay.cost)+' silver and '+s.decisions.pay.supply+' supply before this fight. '+(verified?'The guide report counted as corroboration.':'You didn’t pay to verify the toll records; no guide report could back that account.');
   const feedback='The battle added '+(won?'8 silver, 1 supply and 2 renown':'3 silver and no renown')+' to the company. The verdict used the trust and renown you brought into the fight, plus '+(won?'a victory':'no victory bonus')+'. Pay can buy readiness; readiness can earn more pay; neither buys loyalty outright.';
-  return {title,text,callback,bond,rival,rivalSpeaker,audit,backing,immediate,feedback,evidence:hearingEvidence(s,r),lesson:'What did you give up: better information, a better-prepared company, or your own claim? Would you accept that same trade if the battlefield result were reversed?'};
+  return {title,text,callback,bond,rival,rivalSpeaker,audit,backing,greySupport,immediate,feedback,evidence:hearingEvidence(s,r),lesson:'What did you give up: better information, a better-prepared company, or your own claim? Would you accept that same trade if the battlefield result were reversed?'};
  }
  function accept(s,r){
   if(s.stage!==3||!s.pending||!r||r.runId!==s.pending.runId||r.map!==s.pending.map||
     !['won','lost'].includes(r.outcome)||!Number.isFinite(r.elapsedSeconds)||r.elapsedSeconds<0||s.records.some(v=>v.runId===r.runId))return null;
   if(s.region&&r.objectives?.mode&&r.objectives.mode!==({millbrook:'escort',oakenshield:'linked',ashenford:'dispatch'})[s.pending.map])return null;
   const won=r.outcome==='won',payout=won?8:3;
-  return {...s,stage:4,pending:null,silver:s.silver+payout,supply:s.supply+(won?1:0),renown:s.renown+(won?2:0),
+  const battleRoad=(globalThis.RiverRoad||(typeof module==='object'&&typeof require==='function'?require('../road-ledger.js'):null))?.afterBattle(s,r)??s.road;
+  return {...s,...(battleRoad?{road:battleRoad}:{}),stage:4,pending:null,silver:s.silver+payout,supply:s.supply+(won?1:0),renown:s.renown+(won?2:0),
    records:[{runId:r.runId,map:r.map,outcome:r.outcome,elapsedSeconds:r.elapsedSeconds,payout,...(typeof r.objectives?.dispatchExtracted==='boolean'?{dispatchExtracted:r.objectives.dispatchExtracted}:{}),reason:typeof r.reason==='string'?r.reason.slice(0,130):'Field dispatch filed.'}],
    final:verdict(s,r)};
  }
- return {SAVE,PREVIOUS,key,idOK,sites,books,previous,start,read,current,affordable,decide,setMap,prep,launch,url,retreat,accept,newerLedger,hearingEvidence};
+ return {SAVE,PREVIOUS,key,idOK,sites,books,previous,start,read,current,affordable,decide,setMap,prep,launch,url,retreat,accept,newerLedger,hearingEvidence,sableBacking};
 });

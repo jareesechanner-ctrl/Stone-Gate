@@ -1,6 +1,6 @@
 /* One presentation layer for live field reports and siege dialogue. The
    native dialogs still own focus and the battle controllers still own time. */
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll){
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak){
  --slate:#16181c;--paper:#eae0cc;--brass:#b8924a;--muted:#d1c5b3;
  width:min(1120px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 28px);
  inset:auto 0 14px;margin:0 auto;padding:clamp(10px,1.6vw,20px);
@@ -8,19 +8,19 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll){
  border:1px solid #766040;border-radius:10px;box-sizing:border-box;overflow:auto;
  box-shadow:0 18px 65px #0009;font:14px/1.4 system-ui,sans-serif;
 }
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll)::backdrop{background:linear-gradient(#0b0e1240,#0b0e12a8)}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak)::backdrop{background:linear-gradient(#0b0e1240,#0b0e12a8)}
 .battle-dialogue .bd-header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;border-bottom:1px solid #61513a;padding:0 0 8px}
 .battle-dialogue .bd-kicker,.battle-dialogue .bd-tag,.battle-dialogue .bd-speaker small,.battle-dialogue .bd-rowan small{font:700 10px/1.4 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#edc478}
 .battle-dialogue .bd-paused{border:1px solid #a65e54;background:#48251f;color:#ffd8ca;border-radius:4px;padding:4px 8px;white-space:nowrap}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) h2{margin:.14rem 0;font:700 clamp(19px,2.7vw,33px)/1.05 Georgia,serif;color:var(--paper)}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) h2{margin:.14rem 0;font:700 clamp(19px,2.7vw,33px)/1.05 Georgia,serif;color:var(--paper)}
 .battle-dialogue .bd-stage{display:grid;grid-template-columns:minmax(140px,.58fr) minmax(0,1.42fr);align-items:end;gap:clamp(10px,2vw,24px);margin:10px 0 16px}
 .battle-dialogue .bd-art{position:relative;align-self:stretch;display:flex;min-height:175px;max-height:325px;align-items:end;justify-content:center;overflow:hidden;margin:0;border-radius:5px;background:radial-gradient(ellipse at 50% 60%,#a58b5754,transparent 72%)}
 .battle-dialogue .bd-art::before{content:'';position:absolute;inset:0;background:var(--bd-setting) center / cover;opacity:.25;mask-image:linear-gradient(transparent,#000 40%,transparent)}
 .battle-dialogue .bd-art img{position:relative;display:block;width:100%;height:100%;max-height:325px;object-fit:cover;object-position:center 35%;mask-image:radial-gradient(ellipse at 50% 44%,#000 30%,#000d 53%,transparent 75%)}
 .battle-dialogue .bd-art .bd-crest{position:relative;align-self:center;width:43%;max-width:105px;color:#e9c989;filter:drop-shadow(0 7px 12px #000a)}
 .battle-dialogue .bd-controls{min-width:0}
-.battle-dialogue .bd-cards:is(#captainChoices,#fallbackChoices){display:grid;grid-template-columns:1fr;gap:6px}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button{display:grid;grid-template-columns:minmax(106px,max-content) minmax(0,1fr);align-items:center;gap:2px 10px;white-space:normal;text-align:left;width:100%;min-height:45px;padding:6px 9px;border:1px solid #6a5940;background:#1e2024;color:#f0e7d7;border-radius:5px}
+.battle-dialogue .bd-cards:is(#captainChoices,#fallbackChoices,.bd-controls > .bd-cards){display:grid;grid-template-columns:1fr;gap:6px}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button{display:grid;grid-template-columns:minmax(106px,max-content) minmax(0,1fr);align-items:center;gap:2px 10px;white-space:normal;text-align:left;width:100%;min-height:45px;padding:6px 9px;border:1px solid #6a5940;background:#1e2024;color:#f0e7d7;border-radius:5px}
 .battle-dialogue .bd-cards .bd-tag{grid-row:1/span 2;width:max-content;max-width:100%;padding:4px 6px;background:#5b4726;color:#ffe7ab;border-radius:3px}
 .battle-dialogue .bd-cards [data-tone=principled] .bd-tag{background:#4e472c;color:#fff0bb}
 .battle-dialogue .bd-cards [data-tone=pragmatic] .bd-tag{background:#354b41;color:#d2efda}
@@ -28,7 +28,7 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-c
 .battle-dialogue .bd-cards [data-tone=sharp] .bd-tag{background:#8e2b25;color:#fff0ed}
 .battle-dialogue .bd-cards :is(.bd-line,strong){grid-column:2;margin:0;font:600 15px/1.25 Georgia,serif;color:inherit}
 .battle-dialogue .bd-cards :is(.bd-effect,small){grid-column:2;color:#d1c5b3;font:11px/1.35 system-ui,sans-serif;margin:1px 0 0}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button:hover:not(:disabled){border-color:#f1c477;background:#302b24}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button:hover:not(:disabled){border-color:#f1c477;background:#302b24}
 .battle-dialogue .bd-cards button:disabled{opacity:.65}
 .battle-dialogue .bd-ribbon{position:relative;margin-top:5px}
 .battle-dialogue .bd-speaker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid var(--brass);border-radius:4px;background:#16181c;color:#edc478;padding:4px 11px;margin:0 0 -6px 12px;position:relative;z-index:1}
@@ -36,13 +36,13 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-c
 .battle-dialogue .bd-speaker small{color:#c7beae}
 .battle-dialogue .bd-paper{border:1px solid var(--brass);border-radius:5px;background:linear-gradient(112deg,#f3e8d1,#d9c9a9);color:#211b10;display:flex;gap:12px;align-items:center;padding:14px clamp(9px,1.5vw,17px) 10px}
 .battle-dialogue .bd-paper>div:first-child{flex:1;min-width:0}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-words{margin:0;padding:0;border:0;font:clamp(16px,2vw,24px)/1.21 Georgia,serif;color:#211b10;text-wrap:pretty}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-words{margin:0;padding:0;border:0;font:clamp(16px,2vw,24px)/1.21 Georgia,serif;color:#211b10;text-wrap:pretty}
 .battle-dialogue .bd-rowan{align-self:stretch;display:flex;align-items:center;gap:7px;flex:none;border-left:1px solid #6a553d70;padding-left:10px;font:700 14px Georgia,serif}
 .battle-dialogue .bd-rowan img{width:38px;height:44px;object-fit:cover;border:1px solid #4e4638;border-radius:3px}
 .battle-dialogue .bd-rowan small{display:block;color:#684d34}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-meta{font:12px/1.4 system-ui,sans-serif;color:#dacbb0;margin:5px 0}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-meta{font:12px/1.4 system-ui,sans-serif;color:#dacbb0;margin:5px 0}
 .battle-dialogue .bd-paper .bd-meta{color:#5e4931!important}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-utility{width:100%;min-height:44px;margin:7px 0 0;text-align:center;background:#a98243;border:1px solid #e6b86b;color:#16181c;font-weight:800;border-radius:4px}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-utility{width:100%;min-height:44px;margin:7px 0 0;text-align:center;background:#a98243;border:1px solid #e6b86b;color:#16181c;font-weight:800;border-radius:4px}
 .battle-dialogue .bd-controls summary{font-size:12px;color:#ead2a0;cursor:pointer;padding:4px 0}
 .battle-dialogue :is(button,summary,select,input):focus-visible{outline:2px solid #ffdb90;outline-offset:2px}
 .battle-dialogue #championsTerms .challenge-stake{background:#24252a;border-color:#6a5940}
@@ -50,7 +50,7 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-u
 .battle-dialogue #championsBout{margin:10px auto;max-width:600px}
 .battle-dialogue:has(#championsBout:not([hidden])) .bd-stage{display:none}
 @media(max-width:680px){
- dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll){inset:auto 0 6px;width:calc(100% - 12px);max-height:calc(100dvh - 12px);padding:9px}
+ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak){inset:auto 0 6px;width:calc(100% - 12px);max-height:calc(100dvh - 12px);padding:9px}
  .battle-dialogue .bd-stage{grid-template-columns:1fr;margin:8px 0;gap:4px}
  .battle-dialogue .bd-art{display:none}
  .battle-dialogue .bd-paper{padding:11px 8px 8px}
@@ -58,29 +58,31 @@ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-u
  .battle-dialogue .bd-rowan span{display:none}
  .battle-dialogue .bd-rowan img{width:30px;height:36px}
  .battle-dialogue .bd-cards .bd-tag{font-size:9px;letter-spacing:.03em;max-width:96px}
- dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button{grid-template-columns:84px minmax(0,1fr);gap:2px 6px}
+ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button{grid-template-columns:84px minmax(0,1fr);gap:2px 6px}
 }
 /* Override the older parchment dialog's generic button-span styling. */
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button .bd-tag{font:700 10px/1.35 ui-monospace,monospace;margin:0}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button[data-tone=principled] .bd-tag{color:#fff0bb}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button[data-tone=pragmatic] .bd-tag{color:#d2efda}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button[data-tone=guarded] .bd-tag{color:#d4e6ff}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button[data-tone=sharp] .bd-tag{color:#fff0ed}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button[data-tone=direct] .bd-tag{color:#ffe7ab}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button .bd-effect{color:#d1c5b3;margin:0}
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) #captainJoin{background:#ae8847;color:#17120a;border-color:#e6b86b;margin:7px 0 0}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button .bd-tag{font:700 10px/1.35 ui-monospace,monospace;margin:0}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button[data-tone=principled] .bd-tag{color:#fff0bb}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button[data-tone=pragmatic] .bd-tag{color:#d2efda}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button[data-tone=guarded] .bd-tag{color:#d4e6ff}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button[data-tone=sharp] .bd-tag{color:#fff0ed}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button[data-tone=direct] .bd-tag{color:#ffe7ab}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button .bd-effect{color:#d1c5b3;margin:0}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) #captainJoin{background:#ae8847;color:#17120a;border-color:#e6b86b;margin:7px 0 0}
 .battle-dialogue .bd-art [hidden]{display:none!important}
 @media(max-width:680px){
- dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-cards button .bd-tag{font-size:9px}
+ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-cards button .bd-tag{font-size:9px}
 }
-dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-header{background:transparent}
+dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-header{background:transparent}
 .battle-dialogue img.bd-cutout{height:auto;width:auto;max-width:100%;max-height:345px;object-fit:contain;object-position:bottom;mask-image:linear-gradient(#000 88%,transparent);filter:drop-shadow(0 12px 13px #000a)}
 @media(max-width:680px){
- dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll) .bd-header{display:flex;align-items:flex-start}
+ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak) .bd-header{display:flex;align-items:flex-start}
  .battle-dialogue .bd-header .bd-paused{align-self:center;flex:none;font-size:9px;letter-spacing:.04em}
 }
 @media(max-width:680px) and (max-height:700px){
- dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll)[open]{display:flex;flex-direction:column}
+ dialog.battle-dialogue:is(#fallbackScroll,#captainScroll,#championsScroll,#roadParley,#playerBreak)[open]{display:flex;flex-direction:column}
  .battle-dialogue .bd-ribbon{order:1}
  .battle-dialogue .bd-stage,.battle-dialogue #championsBout,.battle-dialogue #championsError{order:2}
 }
+
+#roadParley .bd-cards button[hidden]{display:none!important}

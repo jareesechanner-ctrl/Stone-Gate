@@ -74,6 +74,7 @@
    if(book.id==='terms'){
      const choice=s.pledge==='free'?'You arrive without a prior family oath.':('Your Chapter II oath was to '+(s.pledge==='cael'?'Cael':'Elara')+'. Changing sides can cost council trust.');
      root.append(create('p',choice,'muted'));
+     if(C.sableBacking(s))root.append(create('p','Sable remembers you let her scouts leave. She’ll speak for a compact, not for a royal claim.','muted'));
    }
    const choices=create('div',null,'decision-list');
    for(const c of book.choices){

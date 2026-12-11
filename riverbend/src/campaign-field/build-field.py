@@ -22,6 +22,7 @@ def content(f):
   assert src.count(before)==1
   src=src.replace(before,after).replace('const Town=GEO&&','const Town=global.CampaignTerrain?null:GEO&&')
   hooks={
+   ' if(q.morale<CFG.morale.breaks&&!q.rout){':' if(q.swornGuard&&count(q))q.morale=Math.max(CFG.morale.breaks,q.morale);\n if(q.morale<CFG.morale.breaks&&!q.rout){',
    'if(local?.target&&e.u!==local.target)continue;':'if(local?.target&&e.u!==local.target)continue;\n if(bow&&global.CampaignFieldBow?.allows(s,q,u,e)===false)continue;',
    'const chosen=initiative?.chooseMove?.(s,q,u,opp,v,{bow,distance:best});':'const chosen=(bow?global.CampaignFieldBow?.prepare(s,q,u,opp,v):null)??initiative?.chooseMove?.(s,q,u,opp,v,{bow,distance:best});',
    'if(initiative&&bow)initiative.fire(s,q,u,target);':'if(bow)global.CampaignFieldBow?.fire(s,q,u,target);\n if(initiative&&bow)initiative.fire(s,q,u,target);',

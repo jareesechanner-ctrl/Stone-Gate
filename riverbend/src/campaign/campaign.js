@@ -250,7 +250,7 @@
     $('openingPortrait').src='succession/portraits/'+(speaker==='Captain Rowan'?'rowan':'iona')+'.webp';
     $('openingPortraitName').textContent=speaker;openingSpeaker(speaker,/rowan/i.test(speaker)?'Company captain':'Riverbend’s factor');$('openingPrompt').textContent=acknowledgeOpening?'Continue the conversation':view.complete?'Your agreement':'Rowan’s reply';
     const choices=$('openingChoices');choices.replaceChildren();
-    $('openingTerms').textContent=view.complete&&!acknowledgeOpening?'Signed terms: '+deltaText(view.delta)+'.':'';
+    $('openingTerms').textContent=view.complete&&!acknowledgeOpening?'Terms on signing: '+deltaText(view.delta)+'.':'';
     const log=$('openingHistory');
     const recap=state.prologueAt===C.prologue.length?C.prologue.map(beat=>[beat.speaker,beat.line]):[];
     log.replaceChildren(...[...recap,...lines.slice(0,active+1)].map(([name,words])=>openingLine(name,words)));
@@ -258,6 +258,19 @@
       choices.append(button('Continue',()=>{acknowledgeOpening=false;render();$('openingCurrent').focus({preventScroll:true});}));
       return true;
     }
+    const walkContract=()=>{
+      readLive();const next=C.declineOpening(state);if(next===state||!R)return;
+      if(save(R.chapterOne(next,'declined'))){
+        acknowledgeOpening=false;selected='gate';render();$('briefTitle').focus();
+      }
+    };
+    const choiceCard=(choice,choose)=>{
+      const reply=button('',choose,'branch-option');
+      reply.disabled=!storage;
+      reply.append(el('b',choice.label),el('span','“'+choice.reply+'”','reply-spoken'),
+        el('span',choice.tag??deltaText(choice.delta),choice.tag?'interview-choice-tag':'cost'));
+      return reply;
+    };
     if(view.complete){
       const sign=button('Sign the contract',()=>{
         readLive();const next=C.signOpening(state);if(next===state)return;
@@ -267,23 +280,18 @@
         }
       });
       sign.disabled=!storage;choices.append(sign);
-      if(R){
-        const walk=button('Walk away from Iona’s commission',()=>{
-          readLive();if(!C.openingView(state)?.complete)return;
-          if(save(R.chapterOne(C.muster(state),'declined'))){selected='gate';render();$('briefTitle').focus();}
-        },'quiet');
-        walk.disabled=!storage;choices.append(walk);
-      }
+      if(R)choices.append(choiceCard(view.walkAway,walkContract));
     }else{
       for(const choice of view.question.options){
-        const reply=button('',()=>{
+        if(choice.id===view.walkAway.id){
+          if(R)choices.append(choiceCard(choice,walkContract));
+          continue;
+        }
+        choices.append(choiceCard(choice,()=>{
           readLive();
           const next=C.answerOpening(state,view.question.id,choice.id);
           if(next!==state&&save(next)){acknowledgeOpening=true;render();$('openingCurrent')?.focus({preventScroll:true});}
-        },'branch-option');
-        reply.disabled=!storage;
-        reply.append(el('b',choice.label),el('span','“'+choice.reply.match(/^[^.!?]+[.!?]?/)?.[0]+'”','reply-spoken'),el('span',deltaText(choice.delta),'cost'));reply.title=choice.reply;
-        choices.append(reply);
+        }));
       }
     }
     return true;

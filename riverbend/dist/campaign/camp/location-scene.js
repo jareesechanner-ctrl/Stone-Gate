@@ -410,7 +410,7 @@ function LocationScene({host,storage,mode,bridge}){
   const d=W.places[place];mapBtn.textContent=isMap?'Local scene':'Map';mapBtn.setAttribute('aria-pressed',String(isMap));
   $('day').textContent=(place==='camp'?'Camp':d.name)+' · Day '+(view?.day??1)+(place==='camp'?' · By Rowan’s Fire':'');
   trainingBtn.disabled=x.access.training==='closed';
-  rosterBtn.textContent='Roster ('+x.people.length+')';
+  rosterBtn.textContent='Roster ('+x.companyCount+')';
   const src=isMap?'../assets/realm.webp':art+d.backdropAsset(x)+'.webp';
   if(picture.getAttribute('src')!==src)picture.src=src;
   residents.hidden=isMap||!street[place]||x.access[place]==='closed'||place==='training'&&x.empty;
@@ -428,7 +428,7 @@ function LocationScene({host,storage,mode,bridge}){
   subtitle.textContent=isMap?'THE RIVERBEND REALM':d.region.toUpperCase();
   title.textContent=isMap?'Roads & crossings':d.name;title.tabIndex=-1;
   details.textContent=isMap?'Amber: open · Wax red: closed · Dashed: ahead. View a location without committing to travel.':place==='camp'&&x.empty?'Cold ashes · No company is mustered.':place===x.current?'Current location':x.access[place]==='ahead'?'Look only · No campaign actions available here yet.':place==='camp'?'Company camp':'Location view · Travel and battle orders stay on the war table.';
-  footer.replaceChildren(node('span',x.scale+' · '+x.people.length+' present'),node('span',typeof x.campaign?.silver==='number'?'Campaign silver: '+x.campaign.silver:'Campaign silver not filed'));
+  footer.replaceChildren(node('span',x.scale+' · '+x.people.length+' present'+(x.regrouping.length?' · '+x.regrouping.length+' regrouping':'')),node('span',typeof x.campaign?.silver==='number'?'Campaign silver: '+x.campaign.silver:'Campaign silver not filed'));
   pins.replaceChildren();mobile.replaceChildren();nearby.replaceChildren();
   if(!isMap){
    const area=d.parent??place;

@@ -33,6 +33,8 @@ function field(s,key){
  while(!m.done&&n++<15000){
   if(n%420===1){const q=blue.find(q=>q.units.some(u=>u.hp>0));const goal=m.goals[m.objective];if(q&&goal)F.issue(m,q.id,'Move',goal.pt);}
   F.next(m,1/45);
+  if(m.roadParley?.status==='offered')assert(F.answerRoadParley(m,'spared'));
+  if(m.playerBreak?.pending)assert(F.answerPlayerBreak(m,'tighten'));
  }
  assert(m.done&&['won','lost'].includes(m.done.outcome),'native objective/defeat/clock must end the mission');
  assert.equal(receipt.save(store,p.runId,p.map,m.done),'saved');

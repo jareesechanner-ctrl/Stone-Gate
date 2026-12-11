@@ -56,3 +56,10 @@ assert.equal(L.occupants(get('riverbend'),L.places.riverbend.hotspots[1])[0].id,
 set('chapter-one',{stage:2,records:[],road:{contract:'signed',ending:'retired'}});
 assert.deepEqual(L.occupants(get('riverbend'),L.places.riverbend.hotspots[1]),[],'an ended campaign never offers resident conversation');
 console.log('PASS the new local speakers open only at reachable, active locations');
+
+set('chapter-one',{stage:1,records:[],road:{contract:'signed'}});
+const scattered=get('camp',{...fresh,people:fresh.people.map(p=>({...p,state:'regrouping'}))});
+assert.equal(scattered.empty,false,'a company that has to regroup has not deserted');
+assert.equal(scattered.companyCount,25);
+assert.equal(scattered.regrouping.length,25);
+assert.equal(scattered.access.training,'open','regrouping actions must remain reachable in camp');

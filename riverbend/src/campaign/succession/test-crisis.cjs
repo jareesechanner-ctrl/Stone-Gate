@@ -49,4 +49,24 @@ const pending=C.launch(C.select(C.signal(C.fresh(null,true),'free'),'rescue'),id
 const store={getItem:k=>k===W.SAVE?JSON.stringify(pending):null};
 const active=w.CampaignFieldReceipt.active(store,id(7),'oakenshield');
 assert.equal(active.chapter,'succession');assert(active.crisis);
+const sparedRoad={ch1_parley_spared:true,vennSpared:true};
+const roadExpedition=C.launch(C.select({...trade,road:sparedRoad},'listen'),id(8));
+assert.equal(roadExpedition.pending.roadReputation,'spared');
+assert.equal(roadExpedition.pending.regional.owner,'grey');
+assert.match(C.vennMemory(roadExpedition),/Venn walked out of Millbrook/);
+assert.equal(C.vennMemory({road:{ch1_parley_pressed:true}}),null,'no Venn callback for a non-Venn parley');
+assert.match(C.vennMemory({road:{ch1_parley_pressed:true,vennPressed:true}}),/refused the patrol/);
+const greyResult={runId:id(8),map:roadExpedition.pending.map,outcome:'lost',elapsedSeconds:68,
+ objectives:{roadParley:{reply:'spared',survivors:12,leaderAlive:false,opponent:'sable'}}};
+const merciful=C.accept(roadExpedition,greyResult);
+assert.equal(merciful.road.sableSpared,true,'real Grey mercy survives independent wagon result');
+assert.equal(Claim.start(merciful).road.sableSpared,true);
+assert(!C.accept(merciful,greyResult),'cannot count the same mercy twice');
+for(const bad of [{opponent:'house'},{survivors:0},{survivors:33},{survivors:2.5},{reply:'guarded'},{leaderAlive:1}]){
+ const invalid={...greyResult,objectives:{roadParley:{...greyResult.objectives.roadParley,...bad}}};
+ assert.equal(C.accept(roadExpedition,invalid).road.sableSpared,undefined,'bad mercy payload cannot add council backing');
+}
+assert.equal(C.accept({...roadExpedition,pending:{...roadExpedition.pending,regional:{owner:'emberheart'}}},greyResult).road.sableSpared,undefined,'a house field receipt cannot introduce Sable');
+const pressed=C.launch(C.select({...trade,road:{...sparedRoad,ch1_parley_pressed:true}},'listen'),id(9));
+assert.equal(pressed.pending.roadReputation,'pressed','no quarter takes precedence over generic mercy');
 console.log('PASS distinct middle battles, priced faction turns, no duplicate turns, rival relief, consent, non-marriage pact, and Chapter III carryover');

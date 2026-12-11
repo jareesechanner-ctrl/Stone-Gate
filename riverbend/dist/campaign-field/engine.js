@@ -3891,6 +3891,7 @@ function reinforcePost(s,q,front){
 }
 function desired(s,q){
  if(Town&&q.inBuilding){if(q.morale<CFG.morale.breaks)Town.leave(s,q,m=>say(s,m),false);else return null;}
+ if(q.swornGuard&&count(q))q.morale=Math.max(CFG.morale.breaks,q.morale);
  if(q.morale<CFG.morale.breaks&&!q.rout){
   q.rout=true;Morale?.rout(s,q);say(s,q.name+' breaks!'+(q.orders.length?' Its orders are dropped.':''));
   q.orders=[make('FLEE',{key:M.flee[q.team].key})];activate(s,q);

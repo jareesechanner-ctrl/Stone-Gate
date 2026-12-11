@@ -76,7 +76,7 @@ function carry(s){
 }
 function ctx(s,c,company={}){
  const r=read(s), roster=company.roster??[], alive=name=>!roster.length||roster.some(p=>p.name===name&&['ready','wounded'].includes(p.state));
- return {s,c,r,alive,nessa:alive('Nessa')&&r.ferry!=='burned',rook:alive('Rook'),alone:r.party==='alone'||r.party==='subordinate'||(roster.length>0&&!roster.some(p=>['ready','wounded'].includes(p.state))),approach:record(s)?.map,aliveCount:roster.filter(p=>['ready','wounded'].includes(p.state)).length};
+ return {s,c,r,alive,nessa:alive('Nessa')&&r.ferry!=='burned',rook:alive('Rook'),alone:r.party==='alone'||r.party==='subordinate'||(roster.length>0&&!roster.some(p=>['ready','wounded','regrouping'].includes(p.state))),approach:record(s)?.map,aliveCount:roster.filter(p=>['ready','wounded'].includes(p.state)).length};
 }
 const parley=m('parley',2,1,'Cael’s parley',x=>
  (x.rook?'Rook':x.nessa?'Nessa':'A road warden')+' stops at the mill gate. The guards shut the shutters as Rowan approaches. This isn’t a public hearing. Entering alone can end Rowan’s campaign permanently.',
@@ -88,7 +88,7 @@ const parley=m('parley',2,1,'Cael’s parley',x=>
 const notice=m('notice',2,1,'The deserter’s notice','A veteran asks for the wages already earned. “If you can’t settle it, tell us now. Don’t make us keep promising our families Friday.”','systems',[
  o('pay','Settle the back wages','Word goes through the camp that Rowan paid a debt before buying another job.',{silver:-2,bond:2}),
  o('delay','Put pay off again','The company marks the missed payday. If the strain keeps up, the next notice can empty the camp.',{bond:-3,flag:['warned',true]}),
- o('release','Release the company from service','The remaining company takes its kit and goes. Rowan has no army contract and no replacement troops.',{flag:['party','alone'],bond:-2})],x=>!x.alone&&(x.s.silver<=4||x.r.bond<=3||x.r.arrears===true));
+ o('release','Release the company from service','The remaining company takes its kit and goes. Rowan has no army contract and no replacement troops.',{flag:['party','alone'],bond:-2})],x=>!x.alone&&(x.s.silver<=4||x.r.bond<=3||x.r.arrears===true||x.r.forceNotice===true));
 const departure=m('departure',2,1,'The last tent comes down','The unpaid watch has given notice already. There’s enough time for one last attempt to settle their wages before they walk.','systems',[
  o('pay','Settle the outstanding wages','The company takes the payment and elects to stay.',{silver:-3,bond:3}),o('release','Let the company leave','Rowan remains alive. The camp does not silently muster again.',{flag:['party','alone']})],x=>!x.alone&&x.r.warned&&(x.r.bond<=3||x.s.silver<=2));
 const recover=m('recovery',2,0,'The captain without a company','Sable can offer a paid berth, not troops. An old local obligation might also get Rowan to the hearing, if the people who made it are still willing.','opportunity',[
@@ -109,7 +109,7 @@ function choices(s,c,company){
  const stage=s.stage;
  if(c===2&&stage===3||c===3&&stage>=3)return [];
  return [...cards,parley,notice,departure].filter(k=>k.c===c&&stage>=k.at&&(!k.when||k.when(x))&&!has(x.r,k.id)).map(k=>
-  k.id==='trap-cart'&&hasCartWarning(s,c,company)?{...k,opts:[o('echo-detour','Bypass the cart using Nessa’s warning','You recognize the dry wheels and keep the pack. There’s no surprise, and no extra road delay.',{flag:['scouted',true]}),...k.opts]}:k);
+  k.id==='trap-cart'&&hasCartWarning(s,c,company)?{...k,opts:[o('echo-detour','Bypass the cart using Nessa’s warning','You name the tell before committing. The bandits slip into the brush. You keep the pack and lose no time.',{flag:['scouted',true]}),...k.opts]}:k);
 
 }
 function enabled(s,c,company,op){
@@ -164,5 +164,16 @@ function solo(s,key){
  const r=read(s);if(r.party!=='subordinate'||r.ending||!['testify','walk'].includes(key))return s;
  return {...s,road:{...r,ending:key==='walk'?'walked':'witness',epilogue:key==='walk'?['Rowan walked away from the hearing. He kept his freedom and left the terms to others.']:['Rowan answered the questions put to him as a witness, not a claimant. He took no seat and swore no crown oath.',...summary(s)]}};
 }
-return {models,read,record,chapterOne,carry,choices,enabled,choose,summary,solo,walk,changes,ctx};
+function afterBattle(s,r){
+ const rows=Array.isArray(r.squadBreaks)?r.squadBreaks.filter(e=>['line','pikes','bows','horse'].includes(e?.role)&&['core','hire','loan'].includes(e.origin)&&['cover','yield','tighten','hold'].includes(e.reply)).slice(0,8):[];
+ const road=read(s),loaned=road.choices?.border==='loan'&&!road.loanUsed&&r.loanDeployed===true;
+ if(!rows.length&&!loaned)return s.road;
+ // Pending run IDs are checked before this reducer. Neither casualty counts nor witness flags are rewritten.
+ const held=rows.filter(e=>e.reply==='hold').length,covered=rows.filter(e=>e.reply==='cover').length;
+ const bill=loaned&&rows.some(e=>e.origin==='loan'&&e.reply==='hold'&&e.loanLost===true);
+ const notice=rows.some(e=>e.origin!=='loan'&&e.reply==='hold'&&e.notice===true);
+ const trail=bill?[{title:'The baron’s bill',after:'Rowan kept the loaned levy in the line until it was lost. The baron’s stewards recorded the cost.',model:'second'},...road.trail].slice(0,28):road.trail;
+ return {...road,bond:count(road.bond+Math.min(2,covered)-Math.min(2,held)),civic:count(road.civic-(bill?1:0)),trail,...(loaned?{loanUsed:true}:{}),...(notice?{forceNotice:true}:{})};
+}
+return {models,read,record,chapterOne,carry,afterBattle,choices,enabled,choose,summary,solo,walk,changes,ctx};
 });

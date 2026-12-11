@@ -80,12 +80,31 @@ assert.deepEqual(treasury(half),[12,3,0],'answers do not award resources before 
 const resumed=C.read(JSON.stringify(half));
 assert.deepEqual(resumed,half);
 assert.equal(C.openingView(resumed).question.id,'principles');
+const hiringOptions=C.openingView(resumed).question.options;
+assert.deepEqual(hiringOptions.map(c=>[c.id,c.label,c.tag]),[
+  ['safe-passage','Bring my people home','Promise: People First'],
+  ['delivery','Deliver what you paid for','Promise: Cargo First'],
+  ['walk-away','Walk away from the contract','Contract Declined · Opens Sable Route']
+]);
+assert(hiringOptions[0].reply.endsWith('then tell you why the line moved.'));
+assert(hiringOptions[1].reply.endsWith('even if my company takes the hit to get it there.'));
+assert.deepEqual(hiringOptions.slice(0,2).map(c=>c.delta),Array(2).fill({silver:0,supply:0,renown:0}));
+assert.equal(C.declineOpening(newStory),newStory);
+const declined=C.answerOpening(resumed,'principles','walk-away');
+assert.equal(declined.stage,1);
+assert.equal(declined.contract_taken,false);
+assert.equal(declined.promise_type,null);
+assert.deepEqual(treasury(declined),[12,3,0],'declining does not award unsigned advances');
+assert.equal(require('./road-ledger.js').chapterOne(declined,'declined').road.contract,'declined');
 assert.match(C.openingView(resumed).replies[0].answer,/granary/);
 assert.equal(C.answerOpening(resumed,'company','neighbors'),resumed,'double click cannot award or answer twice');
 const readyToSign=C.answerOpening(resumed,'principles','safe-passage');
 const signed=C.signOpening(C.read(JSON.stringify(readyToSign)));
 assert.equal(signed.stage,1);assert.equal(C.openingView(signed),null);
-assert.deepEqual(treasury(signed),[11,4,2]);
+assert.deepEqual(treasury(signed),[11,4,0]);
+assert.equal(signed.promise_type,'people_first');
+assert.equal(signed.contract_taken,true);
+assert.deepEqual(treasury(C.declineOpening(readyToSign)),[12,3,0]);
 assert.deepEqual(signed.interview,{answers:['neighbors','safe-passage'],signed:true});
 assert.equal(C.signOpening(signed),signed,'same terms cannot be awarded twice');
 assert.equal(C.answerOpening(signed,'company','veterans'),signed);
@@ -93,7 +112,8 @@ assert.deepEqual(C.read(JSON.stringify(signed)),signed);
 const gettingPaid=C.answerOpening(C.answerOpening(newStory,'company','veterans'),'principles','delivery');
 assert.match(C.openingView(gettingPaid).replies[0].answer,/Feed them/);
 assert.notEqual(C.openingView(gettingPaid).close,C.openingView(readyToSign).close);
-assert.deepEqual(treasury(C.signOpening(gettingPaid)),[18,2,0]);
+assert.deepEqual(treasury(C.signOpening(gettingPaid)),[15,2,0]);
+assert.equal(C.signOpening(gettingPaid).promise_type,'cargo_first');
 const oldStage=C.muster(C.fresh());delete oldStage.interview;oldStage.silver=28;oldStage.supply=4;
 const oldSave=C.read(JSON.stringify(oldStage));
 assert.equal(C.openingView(oldSave),null,'preexisting campaigns do not replay the hiring interview');

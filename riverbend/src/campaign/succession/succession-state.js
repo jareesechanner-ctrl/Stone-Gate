@@ -115,14 +115,24 @@ function regional(s,map){
  const hostile=owner==='grey'||['emberheart','greenwatch'].includes(owner)&&owner!==friend;
  return owner?{owner,penalty:hostile?8:0}:null;
 }
+function roadReputation(s){
+ return s?.road?.ch1_parley_pressed===true?'pressed':s?.road?.ch1_parley_spared===true?'spared':null;
+}
+function vennMemory(s){
+ if(s?.road?.ch1_parley_pressed===true&&s.road.vennPressed===true)
+  return 'At Millbrook you refused the patrol’s terms. Cael’s people have less reason to trust another offer.';
+ if(s?.road?.vennSpared===true)
+  return 'Venn walked out of Millbrook with his wounded. What you did there is something he can answer for himself.';
+ return null;
+}
 function launch(s,runId){
  if(s.road?.ending||['alone','subordinate'].includes(s.road?.party)||s.pending||s.crisis&&!s.crisis.signal||!token(runId)||s.records.some(r=>r.runId===runId))return null;
  const t=terms(s);if(!t)return null;
  const {prep,notices,...next}=t;
  if(s.crisis?.pact&&s.stage===2){next.supply++;notices.push('Reedmark honors the river compact. One reserve supply is released.');}
  const canRetain=s.hero==null||next.trust[s.hero==='mara'?'greenwatch':'emberheart']>=2;
- const map=s.crisis?W.route(s,next.contract):maps[s.stage];
- return {...s,...next,pending:{runId,map,regional:regional(s,map),prep,stance:prep==='charter'?'aggressive':'cautious',hero:canRetain?s.hero:null,
+ const map=s.crisis?W.route(s,next.contract):maps[s.stage], reputation=roadReputation(s);
+ return {...s,...next,pending:{runId,map,regional:regional(s,map),...(reputation?{roadReputation:reputation}:{}),prep,stance:prep==='charter'?'aggressive':'cautious',hero:canRetain?s.hero:null,
   investment:s.investment??(s.trained?'train':null),trained:s.trained,choice:s.choice,forecast:s.forecast,notices}};
 }
 function gameUrl(p){
@@ -135,6 +145,7 @@ function accept(s,r){
  const mode=r.objectives?.mode;
  if(s.crisis&&mode&&mode!==({millbrook:'escort',oakenshield:'linked',ashenford:'dispatch'})[p.map])return null;
  const won=r.outcome==='won',pay=s.stage===1?(won?({low:9,premium:11,watch:5,outbid:5}[s.contract]||5):3):(won?8:3);
+ const battleRoad=(globalThis.RiverRoad||(typeof module==='object'&&typeof require==='function'?require('../road-ledger.js'):null))?.afterBattle(s,r)??s.road;
  const objective=r.objectives, reason=typeof r.reason==='string'?r.reason.slice(0,140):(won?'Objective resolved':'Objective not completed');
  const evidence=[Math.round(r.elapsedSeconds)+' seconds', reason];
  if(objective?.mode==='linked'&&Number.isFinite(objective.linkedHoldSeconds))evidence.push('linked zones held: '+objective.linkedHoldSeconds+'s');
@@ -147,10 +158,13 @@ function accept(s,r){
  const scene=scenes[s.stage], lesson={model:scene.model,prediction:scene.forecast.find(([id])=>id===p.forecast)?.[1]??null,
   evidence:evidence.join(' · '),question:p.prep==='guides'?'Did the information change where you committed? If it didn’t, what other constraint mattered more?':'Did the extra file or time address the constraint? What could a guide have revealed before you spent resources?'};
  const crisis=s.crisis?W.advance(s,r):null;
- const rec={runId:p.runId,map:p.map,outcome:r.outcome,reason,elapsedSeconds:r.elapsedSeconds,pay,lesson,choice:choice(s,p.choice)?.title,prep:p.prep,events:p.notices,...(s.crisis?{dossier:W.dossier(r.map,r.outcome,objective)}:{})};
+ const parley=objective?.roadParley;
+ const sableSpared=p.regional?.owner==='grey'&&parley?.opponent==='sable'&&parley.reply==='spared'&&
+  Number.isSafeInteger(parley.survivors)&&parley.survivors>=1&&parley.survivors<=32&&typeof parley.leaderAlive==='boolean';
+ const rec={runId:p.runId,map:p.map,outcome:r.outcome,reason,elapsedSeconds:r.elapsedSeconds,pay,lesson,choice:choice(s,p.choice)?.title,prep:p.prep,events:p.notices,...(sableSpared?{sableSpared:true}:{}),...(s.crisis?{dossier:W.dossier(r.map,r.outcome,objective)}:{})};
  const bond=Math.min(3,s.bond+(!s.crisis&&s.stage===1&&s.relationship==='court'&&won?1:0));
  return {...s,stage:s.stage+1,pending:null,choice:null,forecast:null,silver:s.silver+pay,supply:s.supply+(won?1:0),renown:s.renown+(won?1:0),bond,
-  investment:s.trained?'train':null,records:[...s.records,rec],...(crisis?{crisis}:{})};
+  investment:s.trained?'train':null,records:[...s.records,rec],...(battleRoad||sableSpared?{road:{...battleRoad,...(sableSpared?{sableSpared:true}:{})}}:{}),...(crisis?{crisis}:{})};
 }
 function finalDossier(s){
  const r=s?.records?.[2];return r?.map?(r.dossier??W.dossier(r.map,r.outcome)):null;
@@ -161,5 +175,5 @@ function settlement(s){
  return {victory,leverage:s.renown+(s.married?2:0)+(victory?2:0),heir:s.married?'Reedmark household':null,
   dossier:item,summary:(item?.copy||'The frontier report reaches the council.')+' Elara and Cael still dispute the seal. '+(s.married?'Iona joins the hearing in her own right. ':'')+'No crown has changed hands.'};
 }
-return {SAVE,PREVIOUS,receipt,names,maps,cast,scenes,importable,fresh,load,done,choice,canChoose,select,forecast,hero,invest,speak,followCourt,marriage,pledge,terms,finalDossier,launch,gameUrl,accept,settlement,route:s=>W.route(s,terms(s)?.contract??s.contract),signal:W.signal,pact:W.pact,regional};
+return {SAVE,PREVIOUS,receipt,names,maps,cast,scenes,importable,fresh,load,done,choice,canChoose,select,forecast,hero,invest,speak,followCourt,marriage,pledge,terms,finalDossier,launch,gameUrl,accept,settlement,vennMemory,route:s=>W.route(s,terms(s)?.contract??s.contract),signal:W.signal,pact:W.pact,regional};
 });

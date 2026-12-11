@@ -100,13 +100,16 @@ function projection(storage,mode,company,requested){
  const campaign=ch===1?one:ch===2?two:three??two, ledgerChapter=ch===3&&!three?2:ch;
  const road={...(ch===1?one:ch===2?two:three??two)?.road};
  if(ch===1&&road.contract==null&&one?.interview?.signed)road.contract='signed';
- const people=(company?.people??company?.roster??[]).filter(living);
+ const roster=company?.people??company?.roster??[];
+ const regrouping=roster.filter(p=>p.state==='regrouping');
+ const people=roster.filter(living);
+ const companyCount=people.length+regrouping.length;
  const named=name=>people.find(p=>p.name===name);
  const first=one?.records?.find(r=>r.map==='millbrook'||r.map==='oakenshield');
  const delivery=road.approach?.delivery??(first?.map==='millbrook'&&first?.contract?.pct===100&&first.outcome==='won'?'delivered':null);
  const secured=first?.map==='oakenshield'&&first.outcome==='won'||road.approach?.map==='oakenshield'&&road.approach.won===true||[...(two?.records??[]),...(three?.records??[])].some(r=>r.map==='oakenshield'&&r.outcome==='won');
- const empty=!people.length||['alone','subordinate'].includes(road.party);
- const scale=empty?'Rowan Alone':people.length<12?'Depleted':people.length>25||road.scale>0?'Established':'Small Company';
+ const empty=!companyCount||['alone','subordinate'].includes(road.party);
+ const scale=empty?'Rowan Alone':companyCount<12?'Depleted':companyCount>25||road.scale>0?'Established':'Small Company';
  const stage=one?.stage??0, pending=campaign?.pending?.map;
  const chosen=first?.map;
  const terminal=Boolean(road.ending||campaign?.rowan_alive===false||road.rowan_alive===false);
@@ -135,7 +138,7 @@ function projection(storage,mode,company,requested){
    const id=name.toLowerCase();
    return s?.[id+'_alive']===false||s?.road?.[id+'_alive']===false||['dead','fallen','departed','deserted'].includes(s?.characters?.[id]?.state);
  });
- return {one,two,three,ch,campaign,ledgerChapter,road,privateWell,people,named,permitted,delivery,secured,empty,scale,access,place,current,terminal,crisis,mode,view:company};
+ return {one,two,three,ch,campaign,ledgerChapter,road,privateWell,people,regrouping,companyCount,named,permitted,delivery,secured,empty,scale,access,place,current,terminal,crisis,mode,view:company};
 }
 const visitor=(id,name,role,portrait)=>({id,name,role,state:'ready',portrait,visitor:true});
 const cast={

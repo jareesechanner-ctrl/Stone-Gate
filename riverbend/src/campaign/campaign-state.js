@@ -96,6 +96,9 @@
   function advancePrologue(s,at){
     return prologueView(s)?.at===at&&Number.isInteger(at)?{...s,prologueAt:at+1}:s;
   }
+  const promiseTypes = {'safe-passage':'people_first',delivery:'cargo_first'};
+  const walkAway = {id:'walk-away',label:'Walk away from the contract',tag:'Contract Declined · Opens Sable Route',
+    reply:'If your road’s already a war between two banners, find someone cheaper to bleed on it. We’re walking.'};
   const interview = Object.freeze({
     patron:'Lady Iona of Reedmark', captain:'Captain Rowan',
     setting:'Gate Ward · The hiring room',
@@ -110,10 +113,10 @@
         ]},
       {id:'principles',label:'Your word',prompt:'One more thing. The road is going bad and the contract is going worse. What will you refuse to sacrifice to finish it?',
         options:[
-          {id:'safe-passage',label:'My word to the company',reply:'I won’t spend the company to protect a promise we can no longer keep. We bring the wounded back first, then tell you why the line moved.',
-            answer:'No bonus for impossible work, then. But I’ll put that promise in my letter to the wards. Your name goes with it.',delta:{silver:0,supply:0,renown:2}},
-          {id:'delivery',label:'My word to the client',reply:'I’ll keep the road open as long as I can still move a line of soldiers. If I have to leave, I tell you before you hear about it from the tollkeepers.',
-            answer:'Three silver for the risk. Don’t let the advance persuade you a ruined road is still open.',delta:{silver:3,supply:0,renown:0}}
+          {id:'safe-passage',label:'Bring my people home',tag:'Promise: People First',reply:'I won’t spend my people to save a cargo that’s already lost. We bring the wounded back first, then tell you why the line moved.',
+            answer:'Then I’ll tell the wards what you’ve said. If the road closes again, they’ll want to hear it from you.',delta:{silver:0,supply:0,renown:0}},
+          {id:'delivery',label:'Deliver what you paid for',tag:'Promise: Cargo First',reply:'If I put my name on your manifest, the grain reaches your yard—even if my company takes the hit to get it there.',
+            answer:'The grain goes on my tally when it reaches my yard. Your word goes on the manifest now.',delta:{silver:0,supply:0,renown:0}}
         ]}
     ]
   });
@@ -125,18 +128,25 @@
     const delta=replies.reduce((a,r)=>({silver:a.silver+r.delta.silver,supply:a.supply+r.delta.supply,renown:a.renown+r.delta.renown}),{silver:0,supply:0,renown:0});
     const close=(replies[0]?.id==='neighbors'?'Your supply wagon leaves with the tide.':'Your advance waits under seal at the gate.')+
       (replies[1]?.id==='safe-passage'?' I’ll see that the wards hear the terms.':' The reeve will expect your first report from the road.');
-    return {...interview,replies,delta,complete,question:interview.questions[replies.length]??null,close};
+    const question=interview.questions[replies.length]??null;
+    return {...interview,replies,delta,complete,question:question?.id==='principles'?{...question,options:[...question.options,walkAway]}:question,close,walkAway};
   }
   function answerOpening(s,step,id){
     const view=openingView(s);
     if(!view?.question||view.question.id!==step||!view.question.options.some(o=>o.id===id))return s;
+    if(id===walkAway.id)return declineOpening(s);
     return {...s,interview:{answers:[...(s.interview?.answers??[]),id],signed:false}};
   }
   function signOpening(s){
     const view=openingView(s);if(!view?.complete)return s;
     const d=view.delta;
     return {...s,stage:1,silver:s.silver+d.silver,supply:s.supply+d.supply,renown:s.renown+d.renown,
-      interview:{answers:view.replies.map(r=>r.id),signed:true}};
+      promise_type:promiseTypes[view.replies[1].id],contract_taken:true,interview:{answers:view.replies.map(r=>r.id),signed:true}};
+  }
+  function declineOpening(s){
+    const view=openingView(s);
+    if(!view||(view.question?.id!=='principles'&&!view.complete))return s;
+    return {...s,stage:1,contract_taken:false,promise_type:null,interview:{answers:view.replies.map(r=>r.id),signed:false}};
   }
   function readingInterview(s){
     const raw=s.interview;
@@ -244,14 +254,25 @@
     const renown=deal?deal.renown:won?(isSiege?3:2):0;
     const silver=deal?deal.silver:won?(isSiege?20:15):6;
     const supply=deal?deal.supply:won&&!market?1:0;
-    const description=deal?deal.result:isSiege?
+    const pull=r.objectives?.roadParley, early=['millbrook','oakenshield'].includes(r.map);
+    const roadParley=early&&pull?.opponent===(r.map==='millbrook'?'venn':'road-levy')&&['spared','disarmed','guarded','pressed'].includes(pull.reply)&&
+      Number.isSafeInteger(pull.survivors)&&pull.survivors>=1&&pull.survivors<=8&&typeof pull.leaderAlive==='boolean'?{reply:pull.reply,survivors:pull.survivors,opponent:pull.opponent,leaderAlive:pull.leaderAlive}:null;
+    const departure=roadParley?({spared:' Rowan granted safe passage.',disarmed:' The patrol left without its supplies.',guarded:' Rowan held the road while the patrol withdrew.',pressed:' Rowan refused terms and the fight continued.'})[roadParley.reply]:'';
+    const battleRoad=(globalThis.RiverRoad||(typeof module==='object'&&typeof require==='function'?require('./road-ledger.js'):null))?.afterBattle(s,r)??s.road;
+    const road=roadParley?{...battleRoad,
+      ...(roadParley.reply==='guarded'?{}:{['ch1_parley_'+roadParley.reply]:true}),
+      ...(roadParley.reply==='spared'&&roadParley.opponent==='venn'&&roadParley.leaderAlive?{vennSpared:true}:{}),
+      ...(roadParley.reply==='pressed'&&roadParley.opponent==='venn'?{vennPressed:true}:{}),
+      ...(roadParley.reply==='pressed'?{heat:Math.min(10,(s.road?.heat??2)+2)}:{})
+    }:battleRoad;
+    const description=deal?deal.result+departure:isSiege?
       (won?(market?'The keep held, but the market needs a season to recover.':'Riverbend held and the stores stayed open.'):
       (keep?'The keep fell. Survivors retreat with what provisions remain.':'The company has withdrawn. Refugees carry word of the siege.')):
       (won?'The road is yours. The company collects its full fee and replenishes a supply.':'The company retreats in order. The Houses pay a smaller fee, and the march continues.');
-    const objectives=isSiege?{outerGateBreached:outer,marketCaptured:market,keepCaptured:keep}:{};
+    const objectives=isSiege?{outerGateBreached:outer,marketCaptured:market,keepCaptured:keep}:roadParley?{roadParley}:{};
     const record={runId:r.runId,map:r.map,outcome:r.outcome,elapsedSeconds:r.elapsedSeconds,reason:typeof r.reason==='string'?r.reason.slice(0,140):'',
-      objectives, ...(deal?{contract:{...deal,...s.pending.contract,aftermath:r.companyAftermath??null}}:{}), lesson:deal?null:lessonResult(s,r,objectives),silver,renown,supply,description};
-    return {...s,stage:s.stage+1,plan:'scout',decision:null,forecast:null,silver:s.silver+silver,supply:s.supply+supply,renown:s.renown+renown,
+      objectives, ...(deal?{contract:{...deal,...s.pending.contract,aftermath:r.companyAftermath??null}}:{}), lesson:deal?null:lessonResult(s,r,objectives),silver,renown,supply:supply+(roadParley?.reply==='disarmed'?1:0),description:deal?description:description+departure};
+    return {...s,...(road?{road}:{}),stage:s.stage+1,plan:'scout',decision:null,forecast:null,silver:s.silver+silver,supply:s.supply+record.supply,renown:s.renown+renown,
       pending:null,millbrook:deal?{...M.read(s.millbrook),step:'debrief',after:deal}:s.millbrook,records:[...s.records,record]};
   }
   function ending(s){
@@ -262,5 +283,5 @@
     return hold?.outcome==='won'?'The garrison held, the frontier is open, and the Houses know your banner.':
       'The frontier is open again. Riverbend paid a price, but the Houses have another road home.';
   }
-  return {SAVE,resultKey,levels,sites,routes,plans,fresh,read,status,muster,prologue,prologueView,advancePrologue,openingView,answerOpening,signOpening,interview,prepare,audience,choiceFor,canChoose,decide,predict,launch,launchMillbrook,gameUrl,withdraw,accept,ending};
+  return {SAVE,resultKey,levels,sites,routes,plans,fresh,read,status,muster,prologue,prologueView,advancePrologue,openingView,answerOpening,signOpening,declineOpening,interview,prepare,audience,choiceFor,canChoose,decide,predict,launch,launchMillbrook,gameUrl,withdraw,accept,ending};
 });

@@ -19,7 +19,7 @@ const available=(s,team)=>s.squads.filter(q=>q.team===team&&alive(q));
 const msg=(s,line)=>B.say(s,line);
 const closest=(q,pt)=>T.media(q,pt.x,pt.y)?pt:T.closest(q,pt);
 const describe=(s,q)=>q.rout?'Routed':q.brokenFormation?'Reforming':q.contactRead?.engaged?'Fighting':q.follow?.label||title[q.orders[0]?.type]||'Waiting';
-const states=new Set(['ready','wounded','dead','departed']);
+const states=new Set(['ready','wounded','dead','departed','regrouping']);
 const level=n=>Number.isFinite(n)?Math.max(0,Math.min(6,n)):0;
 function deployCompany(s,company,{hire,charter}){
  const prior=new Map();
@@ -49,7 +49,7 @@ function deployCompany(s,company,{hire,charter}){
    }
    const known=q.units.find(u=>u.i===i);
    const unit=known??{...template,i,hp:i===0?C.health.officer:C.health.soldier,cd:i*.04};
-   unit.companySlot=slot;
+   unit.companySlot=slot;unit.fieldOrigin=existing?.origin==='hire'||!existing&&extra&&i===6?'hire':'core';
    const roleName=({line:'Warden',pikes:'Pike Guard',bows:'Longbow',horse:'Rider'})[role]??q.name;
    const contracted=role==='bows'?'Contract Longbow':'Charter Pikeman';
    const label=typeof existing?.name==='string'?existing.name.trim().slice(0,60):'';
@@ -61,10 +61,32 @@ function deployCompany(s,company,{hire,charter}){
  }
  return records;
 }
-function personnel(s){
- return s.squads.filter(q=>q.team==='blue').flatMap(q=>q.units.map(u=>({
-  slot:u.companySlot,name:u.name,state:u.hp<=0?'dead':u.hp<=u.fieldMaxHp*.4?'wounded':'ready'
- })));
+function fieldUnit(u){
+ return {slot:u.companySlot,name:u.name,state:u.hp<=0?'dead':u.hp<=u.fieldMaxHp*.4?'wounded':'ready'};
+}
+function personnel(m){
+ return m.s.squads.filter(q=>q.team==='blue').flatMap(q=>q.units.filter(u=>u.companySlot).map(fieldUnit)).concat(m.playerBreak?.yielded??[]);
+}
+const roleKey={swords:'line',spears:'pikes',archers:'bows',cavalry:'horse'};
+function playerOrigins(s,orders){
+ const team=s.squads.filter(q=>q.team==='blue');
+ for(const q of team){
+  const h=q.units.filter(u=>u.fieldOrigin==='hire'),core=q.units.filter(u=>u.fieldOrigin!=='hire');
+  q.fieldRole=roleKey[q.role];q.fieldOrigin=h.length>core.length?'hire':'core';
+  if(h.length>=2&&core.length>=2){
+   q.units=core;q.n=core.length;q.fieldOrigin='core';
+   const wing={...q,id:'blue-hire-'+q.fieldRole,name:'Hired '+({line:'Infantry',pikes:'Pikes',bows:'Bowmen',horse:'Riders'})[q.fieldRole],units:h,n:h.length,
+    x:q.x-28,y:q.y+35,orders:[],path:[],fieldOrigin:'hire',fieldDeputy:h[0],campDead:0,campWounded:0};
+   s.squads.push(wing);
+  }else if(q.fieldOrigin==='hire')q.name='Hired '+q.name;
+ }
+ if(orders.loanedLevy===true&&team.some(q=>q.units.length)){
+  const pike=team.find(q=>q.role==='spears'),template=pike?.units.find(u=>u.hp>0)??team.flatMap(q=>q.units).find(u=>u.hp>0);
+  if(pike&&template){
+   const units=Array.from({length:4},(_,i)=>({...template,i,name:'Loan levy '+(i+1),companySlot:null,fieldOrigin:'loan',fieldInjuryStreak:0,hp:C.health.soldier,fieldMaxHp:C.health.soldier,localFacing:null}));
+   s.squads.push({...pike,id:'blue-loan',name:'Baron’s Loaned Levy',units,n:units.length,x:pike.x-40,y:pike.y+36,morale:65,orders:[],path:[],fieldOrigin:'loan',fieldRole:'pikes',campDead:0,campWounded:0,departed:false});
+  }
+ }
 }
 g.CampaignDiscipline={
  casualty:q=>1-.025*(q?.fieldTrust??0),
@@ -88,24 +110,52 @@ function make(stance='cautious',prep='',orders={}){
  const drilled=Boolean(chapter&&(investment==='train'||orders.trained===true));
  if(drilled)for(const q of s.squads.filter(a=>['blue-line','blue-pikes'].includes(a.id)))q.fieldDrilled=true;
  s.mode='battle';s.nextAI=Infinity;s.craft.forEach(c=>{c.enabled=false;});
+ if(company)playerOrigins(s,orders);
  const contract=T.id==='millbrook'&&orders?.contract?.escort===true?orders.contract:null;
  const special=chapter||contract?g.SuccessionField?.create():null;
  const regional=chapter==='succession'&&Number.isSafeInteger(orders?.regional?.penalty)?orders.regional:null;
  const game={s,record,contract,regional,battleNotes:[],noteId:0,reserves:[],heroActive:!!(hero&&officer),scenario:'field',policy:'reactive',special,chapter,hero,investment,drilled,mode:'ready',objective:0,progress:0,bestHold:0,stance,prep:s.campaignPrep,limit:T.scene.limit+(s.campaignPrep==='charter'?18:0)+(contract?.time===9?9:0)-(regional?.penalty===8?8:0),nextAI:0,done:null,goals:(T.scene.goals||[{name:T.scene.goal,at:T.scene.target,hold:T.scene.hold}]).map(a=>({name:a.name,hold:a.hold,pt:T.p(a.at),r:a.at[2]*T.S})),id:T.id,team:'blue'};
  if(incident)game.incident=incident;
+ if(company)game.playerBreak={pending:null,seen:new Set(),results:[],yielded:[],next:1.2,bond:Number.isFinite(orders.companyBond)?orders.companyBond:5};
+ const early=!chapter&&(orders?.chapterOne===true||!!contract)&&['millbrook','oakenshield'].includes(T.id);
+ const policy=early?(T.id==='millbrook'?'venn':'road-levy'):chapter==='succession'?(orders?.regional?.owner==='grey'?'sable':'house'):chapter==='claim'?'crossing-levy':null;
+ if(policy){
+  const foes=s.squads.filter(q=>q.team==='red'),chief=foes.find(q=>q.id==='red-line');
+  if(early&&chief){
+   const wing=foes.find(q=>q.id===(T.id==='millbrook'?'red-horse':'red-pikes'));
+   for(const q of foes){
+    const limit=q===chief||q===wing?4:0;
+    q.units=q.units.slice(0,limit);q.n=q.units.length;q.departed=!limit;
+    if(limit){q.lightPatrol=true;q.roadCloth=q.role!=='cavalry';q.morale=68;if(q.role==='cavalry')q.fieldUrgency=.84;}
+   }
+   chief.name=T.id==='millbrook'?'Venn’s foragers':'Oakenshield road levy';
+   if(wing)wing.name=T.id==='millbrook'?'Tired outriders':'Hired road watch';
+   const officer=chief.units.find(u=>u.i===0);if(officer&&T.id==='millbrook')officer.name='Sergeant Venn';
+  }
+  if(policy==='crossing-levy')for(const q of foes){
+   q.swornGuard=q.role==='spears'||q.role==='cavalry';
+   q.name=q.swornGuard?'Sworn '+(q.role==='spears'?'Pike Guard':'Horse'):(q.role==='swords'?'Conscripted Road Levy':'Levy Bowmen');
+   q.roadCloth=!q.swornGuard;
+  }
+  const reputation=['spared','pressed'].includes(orders.roadReputation)?orders.roadReputation:null;
+  if(reputation==='pressed')for(const q of foes)if(!q.swornGuard&&!q.departed)q.morale=Math.min(100,q.morale+10);
+  game.roadParley={status:'ready',policy,reputation,leaderId:chief?.id,
+   counted:foes.filter(q=>!q.swornGuard&&!q.departed).map(q=>q.id),retreat:new Map(),startCount:foes.filter(q=>!q.swornGuard&&!q.departed).reduce((n,q)=>n+q.n,0),nextCheck:0};
+ }
+
  if(special)game.goals=special.goals;
  fieldBy.set(s,game);
  for(const q of s.squads){
-  const i=['line','pikes','bows','horse'].indexOf(q.id.split('-').at(-1));
+  const i=['line','pikes','bows','horse'].indexOf(q.fieldRole||q.id.split('-').at(-1));
   if(q.role==='archers')q.archerManual=true;
-  const f=formation[i];F.set(s,q,f);const start=closest(q,{x:q.x,y:q.y,z:0});q.x=start.x;q.y=start.y;
+  const f=q.roadCloth?'loose':formation[i];F.set(s,q,f);const start=closest(q,{x:q.x,y:q.y,z:0});q.x=start.x;q.y=start.y;
   const front=T.p(T.scene.look);q.face=q.wanted=Math.atan2(front.y-start.y,front.x-start.x);
   if(q.team==='blue'&&stance==='cautious'&&i===2)q.ammo+=16;
   if(q.team==='blue'&&stance==='aggressive'){q.morale=100;q.moveBoostUntil=10;q.fieldUrgency=1.16;}
   for(const [j,u] of q.units.entries()){
    const {forward,side}=F.local(q,j,q.n),cs=Math.cos(q.face),sn=Math.sin(q.face);
    const pt=closest(q,{x:q.x+forward*cs-side*sn,y:q.y+forward*sn+side*cs,z:0});
-   u.x=pt.x;u.y=pt.y;u.angle=q.face;
+   u.x=pt.x;u.y=pt.y;u.angle=q.face;u.roadStartingHP=u.hp;
   }
   B.issueOrder(s,q,{type:'HOLD',params:{facing:q.face}});
  }
@@ -133,7 +183,7 @@ function make(stance='cautious',prep='',orders={}){
  return game;
 }
 function mark(m,text,at){
- if((!m.contract&&!m.incident)||!at||!Number.isFinite(at.x)||!Number.isFinite(at.y))return;
+ if((!m.contract&&!m.incident&&!m.roadParley&&!m.playerBreak)||!at||!Number.isFinite(at.x)||!Number.isFinite(at.y))return;
  m.battleNotes.push({id:++m.noteId,text,x:at.x,y:at.y});
  if(m.battleNotes.length>3)m.battleNotes.shift();
 }
@@ -232,7 +282,7 @@ g.CampaignFieldBow={
  }
 };
 function enemyCommand(m){
- const s=m.s,goal=m.goals[m.objective],now=s.time,rivals=available(s,'red'),us=available(s,'blue');
+ const s=m.s,goal=m.goals[m.objective],now=s.time,rivals=available(s,'red').filter(q=>!m.roadParley?.retreat.has(q.id)),us=available(s,'blue');
  if(now<m.nextAI)return;m.nextAI=now+1.30;
  const visible=us.filter(a=>G.visible(s,a,a,'red'));
  const mission=g.SuccessionField?.priorities(m,visible,rivals);
@@ -306,8 +356,148 @@ function turnAtCrossing(m){
  m.record.ready=s.squads.filter(p=>p.team==='blue').reduce((n,p)=>n+p.n,0);
  mark(m,i.mode==='turn'?'The Longbows defied Rowan · hostile':'The Longbows walked out · no shots fired',pos);
 }
+function roadEscape(m,q){
+ const opposing=available(m.s,'blue');
+ const exits=[[1330,578],[1320,278],[1285,449],T.scene.red[3]].filter(Boolean);
+ for(const a of exits){
+  const end=closest(q,T.p(a));if(!end||d(q,end)<18||opposing.some(p=>d(p,end)<50))continue;
+  if(T.path(q,q,end)?.length)return end;
+ }
+ return null;
+}
+function roadSurvivors(m){
+ const p=m.roadParley;
+ return p.counted.map(id=>m.s.squads.find(q=>q.id===id)).filter(q=>q&&B.count(q)>0&&!q.departed);
+}
+function removeFleeing(q){
+ const survivors=B.count(q);
+ q.units=q.units.filter(u=>u.hp<=0);q.n=q.units.length;q.orders=[];q.departed=true;q.follow=null;q.moving=false;
+ return survivors;
+}
+function readRoadMorale(m){
+ const p=m.roadParley;if(!p||m.done)return;
+ for(const [id,end] of p.retreat){
+  const q=m.s.squads.find(a=>a.id===id);
+  if(!q||!B.count(q)||d(q,end)<23){if(q&&!q.departed)removeFleeing(q);p.retreat.delete(id);}
+ }
+ if(p.status!=='ready'||m.s.time<p.nextCheck||!available(m.s,'blue').length)return;
+ p.nextCheck=m.s.time+.45;
+ const rivals=roadSurvivors(m);if(!rivals.length)return;
+ const leader=m.s.squads.find(a=>a.id===p.leaderId)?.units.find(u=>u.i===0);
+ const leaderHP=leader?.roadStartingHP??C.health.officer;
+ const loss=(p.startCount-rivals.reduce((n,q)=>n+B.count(q),0))/Math.max(1,p.startCount);
+ const early=['venn','road-levy'].includes(p.policy), house=p.policy==='house', grey=p.policy==='sable';
+ const near=p.reputation==='spared'?-.05:p.reputation==='pressed'?.12:0;
+ const leverage=m.special?.type==='escort'?(m.special.wagon?.i>=6):m.special?.type==='dispatch'?m.objective>0:m.progress>=(m.goals[m.objective]?.hold??10)*.65;
+ const trigger=early?(loss>=.375||!leader||leader.hp<=leaderHP*.7):
+   house?(loss>=.575||!leader||leader.hp<=0):
+   grey?(loss>=.40+near||leverage):
+   (loss>=.48+near||leverage);
+ if(!trigger)return;
+ const positions=rivals.filter(q=>!p.retreat.has(q.id)).map(q=>[q,roadEscape(m,q)]);
+ const escape=positions.filter(([,dest])=>dest);
+ if(early||((grey||p.policy==='crossing-levy')&&p.reputation!=='pressed')){
+  if(escape.length!==rivals.length)return; // Cornered troops cannot promise a clear road.
+  p.status='offered';p.at=m.s.time;p.leaderAlive=!!(leader?.hp>0&&m.s.squads.find(q=>q.id===p.leaderId)?.rout!==true);
+  mark(m,'White cloth · the rival asks to withdraw',rivals[0]);
+  return;
+ }
+ if(!escape.length)return;
+ for(const [q,dest] of escape){
+  if(march(m,q,dest,'RETREAT'))p.retreat.set(q.id,dest);
+ }
+ if(p.retreat.size){mark(m,house?'The garrison falls back in order':grey?'The mercenaries cut their losses':'The levy breaks for the road',escape[0][0]);}
+ // Remain eligible for trapped files to withdraw if a path opens later.
+ p.nextCheck=m.s.time+1.25;
+}
+function answerRoadParley(m,reply){
+ const p=m.roadParley;
+ if(m.done||p?.status!=='offered'||!['spared','disarmed','guarded','pressed'].includes(reply))return false;
+ p.status=reply;p.survivors=roadSurvivors(m).reduce((n,q)=>n+B.count(q),0);
+ if(reply==='pressed'){
+  mark(m,'Terms refused. The rival fights on.',roadSurvivors(m)[0]);
+  return true;
+ }
+ const rivals=roadSurvivors(m);
+ const early=['venn','road-levy'].includes(p.policy);
+ for(const q of rivals)removeFleeing(q);
+ if(early){
+  m.s.projectiles.length=0; // The battle stops; only the escort remains.
+  if(reply==='guarded')for(const q of available(m.s,'blue'))carry(m.s,q,'HOLD',{facing:q.face});
+ }
+ mark(m,reply==='spared'?'Safe passage granted':reply==='disarmed'?'Patrol disarmed and released':'The patrol clears the road while your line holds',rivals[0]);
+ if(early&&!m.special)finish(m,'won','The hired watch cleared the road under terms');
+ return true;
+}
+function friendlyEscape(m,q){
+ const foe=available(m.s,'red');
+ const exits=[...T.scene.blue].reverse();
+ for(const end of exits){
+  const dest=closest(q,T.p(end));
+  if(dest&&d(q,dest)>24&&!foe.some(f=>d(f,dest)<36)&&T.path(q,q,dest)?.length)return dest;
+ }
+ return null;
+}
+function readPlayerBreak(m){
+ const b=m.playerBreak;if(!b||b.pending||m.done||m.s.time<b.next||m.roadParley?.status==='offered')return;
+ const s=m.s,us=available(s,'blue'),foes=available(s,'red');b.next=s.time+.38;
+ for(const q of us){
+  if(b.seen.has(q.id)||m.incident&&q.fieldRole==='bows')continue;
+  const origin=q.fieldOrigin??'core', base=({core:.60,hire:.40,loan:.30})[origin]??.60;
+  const limit=Math.max(.20,Math.min(.72,base+(b.bond-5)*.015+(q.morale<35?-.06:0)));
+  const downs=q.units.filter(u=>u.hp<=0).length, severe=q.units.filter(u=>u.hp<=0||u.hp<=(u.fieldMaxHp||C.health.soldier)*.40).length;
+  const flank=Boolean(q.contactRead?.flank||q.moraleFlankUntil>s.time);
+  const underPressure=foes.some(r=>d(q,r)<100);
+  const isolated=origin==='hire'&&underPressure&&!us.some(a=>a!==q&&a.fieldOrigin==='core'&&d(q,a)<117);
+  if(downs/Math.max(1,q.n)<limit&&!(origin==='core'&&severe>=2)&&!isolated&&!(origin==='loan'&&flank))continue;
+  const end=friendlyEscape(m,q),canYield=Boolean(end||underPressure&&m.roadParley?.reputation!=='pressed');
+  if(!end&&!canYield)continue;
+  const rook=us.some(a=>a.units.some(u=>u.name==='Rook'&&u.hp>0));
+  const lead=q.units.find(u=>u.i===0&&u.hp>0)??q.fieldDeputy;
+  b.pending={id:q.id,name:q.name,origin,end,canYield,flank,by:rook?'Rook':lead?.hp>0?lead.name:'Squad runner'};
+  b.seen.add(q.id);
+  return;
+ }
+}
+function answerPlayerBreak(m,reply){
+ const b=m.playerBreak,p=b?.pending,q=m.s.squads.find(a=>a.id===p?.id);
+ if(!q||!alive(q)||m.done||!['cover','yield','tighten','hold'].includes(reply))return false;
+ const s=m.s, allies=available(s,'blue'), yielded=[];
+ let notice=false;
+ if(reply==='cover'){
+  if(!p.end)return false;
+  const screen={x:q.x,y:q.y,z:0};
+  if(!march(m,q,p.end,'RETREAT'))return false;
+  const core=allies.filter(a=>a!==q&&a.fieldOrigin==='core').sort((a,c)=>d(a,q)-d(c,q))[0];
+  if(core){
+   const stand=closest(core,{x:(core.x+screen.x)/2,y:(core.y+screen.y)/2,z:0});
+   if(stand)march(m,core,stand,'MOVE');
+   if(F.eligible(core,'guard'))F.set(s,core,'guard');
+  }
+  q.morale=Math.min(100,q.morale+8);
+ }else if(reply==='yield'){
+  if(!p.canYield)return false;
+  for(const u of q.units.filter(u=>u.hp>0&&u.companySlot)){yielded.push(u.companySlot);b.yielded.push(fieldUnit(u));}
+  removeFleeing(q);q.fieldYielded=true;
+ }else if(reply==='tighten'){
+  for(const guard of allies){
+   if(F.eligible(guard,'guard'))F.set(s,guard,'guard');
+   else if(F.eligible(guard,'pike'))F.set(s,guard,'pike');
+   carry(s,guard,'HOLD',{facing:guard.face});guard.fieldUrgency=.74;guard.moveBoostUntil=s.time+5;
+   guard.morale=Math.min(100,guard.morale+8);
+  }
+ }else{
+  carry(s,q,'HOLD',{facing:q.face});
+  notice=q.morale<38||q.units.filter(u=>u.hp<=0).length>=q.n*.56;
+  q.morale=Math.max(0,notice?C.morale.breaks-1:q.morale-6);
+ }
+ mark(m,q.name+' · '+({cover:'Pullback covered',yield:'Left the field to regroup',tighten:'Line tightened',hold:notice?'Ordered to hold; breaking':'Ordered to hold'})[reply],q);
+ b.results.push({id:q.id,role:q.fieldRole??roleKey[q.role],reply,origin:p.origin,yielded,notice});
+ b.pending=null;b.next=s.time+2.4;
+ return true;
+}
 function next(m,dt){
- if(m.done||m.mode!=='running')return;
+ if(m.done||m.mode!=='running'||m.roadParley?.status==='offered'||m.playerBreak?.pending)return;
  const s=m.s;turnAtCrossing(m);enemyCommand(m);g.FieldArchers?.tick(m,archerApi);const goal=m.goals[m.objective];
  if(m.special?.type==='escort'){
   const w=m.special.wagon, aim=m.special.road[w.i];
@@ -335,6 +525,8 @@ function next(m,dt){
    if(curr.status==='done'&&q.orders.length===1)q.follow=null;
   }
  }
+ readRoadMorale(m);if(m.done||m.roadParley?.status==='offered')return;
+ readPlayerBreak(m);if(m.playerBreak?.pending)return;
  const us=available(s,'blue'),them=available(s,'red'),body=(qq)=>qq.reduce((a,q)=>a+q.units.filter(u=>u.hp>0&&d(u,goal.pt)<=goal.r).length,0);
  if(m.special){
   const priorStatus=m.special.wagon?.status, victory=g.SuccessionField.update(m,dt,us,them,msg);
@@ -367,8 +559,17 @@ function finish(m,outcome,reason){
  m.done={outcome,reason,elapsedSeconds:+m.s.time.toFixed(3),objectives:{stages:m.objective+(outcome==='won'?1:0),total:m.goals.length,
   bestHoldSeconds:+m.bestHold.toFixed(2),lastObjective:m.goals[m.objective].name,...(g.SuccessionField?.evidence(m)||{})},casualties:{company:fallen('blue'),rival:fallen('red')}};
  if(m.betrayal)m.done.betrayal={...m.betrayal};
- if(m.record.company)m.done.personnel=personnel(m.s);
+ if(['spared','disarmed','guarded','pressed'].includes(m.roadParley?.status)){
+  const p=m.roadParley;m.done.objectives.roadParley={reply:p.status,survivors:p.survivors,leaderAlive:p.leaderAlive,opponent:p.policy};
+ }
+
+ if(m.playerBreak){
+  if(m.s.squads.some(q=>q.fieldOrigin==='loan'))m.done.loanDeployed=true;
+  const rows=m.playerBreak.results.map(({id,...r})=>({...r,loanLost:r.origin==='loan'&&r.reply==='hold'&&!B.count(m.s.squads.find(q=>q.id===id))}));
+  if(rows.length)m.done.squadBreaks=rows;
+ }
+ if(m.record.company)m.done.personnel=personnel(m);
  m.mode='ended';m.s.mode='ended';m.s.won=outcome==='won';m.s.failed=!m.s.won;msg(m.s,reason+'.');
 }
-g.CampaignField={make,issue,next,march,available,describe,unitActions,commit,withdraw:m=>{if(!m.done&&m.mode==='running')finish(m,'lost','You ordered the company to withdraw');}};
+g.CampaignField={answerRoadParley,answerPlayerBreak,make,issue,next,march,available,describe,unitActions,commit,withdraw:m=>{if(!m.done&&m.mode==='running')finish(m,'lost','You ordered the company to withdraw');}};
 })(typeof window==='undefined'?globalThis:window);

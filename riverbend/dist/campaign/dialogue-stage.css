@@ -306,3 +306,8 @@
  .campaign-listener span{display:none}
  .campaign-listener img{width:29px;height:33px}
 }
+
+/* Reserve an actual gutter between the numbered key badge and the reply text. */
+#opening.living-dialogue .stage-replies .interview-choices>button{padding-inline-start:2.9rem}
+#opening.living-dialogue .stage-replies .interview-choices>button::before{left:.75rem;width:1.35rem}
+#opening.living-dialogue .interview-choice-tag{display:block;color:#e4c993;font-size:.73rem;line-height:1.25}

@@ -11,6 +11,7 @@ function read(m,campaign,after,settle,stamp){
  else if(o.mode==='dispatch')metrics.push(['Dispatch',o.dispatchExtracted?'Extracted':o.dispatchRecovered?'Recovered, not extracted':'Not recovered']);
  else if(o.mode==='linked')metrics.push(['Linked hold',Math.floor(o.linkedHoldSeconds)+' s']);
  else metrics.push(['Objectives secured',o.stages+' / '+o.total]);
+ if(o.roadParley)metrics.push(['Parley',({spared:'Safe passage',disarmed:'Disarmed and released · +1 supply on filing',guarded:'Held until clear',pressed:'Refused terms; fighting continued'})[o.roadParley.reply]||'No agreement']);
  let carry=campaign?'The campaign records this result when you return.':'Practice battle. No campaign rewards or injuries are recorded.';
  if(campaign&&after){
   carry+=' '+after.wounded+' severely injured; '+after.fallen+' permanently fallen.';

@@ -43,4 +43,23 @@ assert.match(run({...previous,pledge:'elara',opening:'patronage'},['conserve','h
 assert.match(run({...previous,married:false,bond:0},['conserve','reserve','compact'],'won').final.bond,/No alliance, marriage or successor/);
 const broke=C.start({silver:0,supply:0,trust:{}});
 assert.equal(C.decide(broke,'verify'),null);assert(C.decide(C.decide(broke,'conserve'),'reserve'),'empty treasury can still progress');
+const slim={silver:12,supply:3,renown:1,trust:{reedmark:0},road:{civic:5}};
+function narrow(prior,terms='compact'){
+ let state=C.start(prior);
+ for(const c of ['verify','reserve',terms])state=C.decide(state,c);
+ return C.accept(C.launch(state,id),{...result,outcome:'lost'});
+}
+const withoutGrey=narrow(slim);
+assert.equal(withoutGrey.final.title,'A truce on paper');
+const withGrey=narrow({...slim,road:{...slim.road,sableSpared:true}});
+assert.equal(withGrey.final.title,'Three signatures, one realm');
+assert.match(withGrey.final.rival,/I can’t speak to who signed that levy/);
+assert.deepEqual(withGrey.final.evidence,withoutGrey.final.evidence,'backing is not additional testimony');
+assert.equal(narrow({...slim,road:{...slim.road,sableSpared:true,sable:'closed'}}).final.title,'A truce on paper');
+assert.equal(narrow({...slim,road:{...slim.road,sableSpared:true}},'claim').final.greySupport,false);
+let orderTest=C.start({...slim,crisis:{posts:{ashenford:'grey'}},road:{ch1_parley_pressed:true,ch1_parley_spared:true}});
+for(const c of ['verify','reserve','compact'])orderTest=C.decide(orderTest,c);
+const order=C.launch(orderTest,id).pending;
+assert.equal(order.roadReputation,'pressed');
+assert.deepEqual(order.regional,{owner:'grey',penalty:0});
 console.log('PASS Crown Claim: carried pledges, cash and reserves, three real routes, loss/no-dead-end, council legitimacy, reload, and duplicate receipt protection');

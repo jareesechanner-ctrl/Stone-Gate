@@ -228,6 +228,10 @@ function audience(){
   const memory=approach.contract?.pct===100?' Iona remembers who brought in the grain.':approach.contract?.partial?' Iona recorded the installment, not a delivery.':'';
   p.append(el('p',lead+memory,'muted'));
  }
+ if(state.stage===0){
+  const venn=C.vennMemory(state);if(venn)p.append(el('p',venn,'muted'));
+ }
+ if(state.stage>0&&state.records.at(-1)?.sableSpared)p.append(el('p','The field report records that Sable’s people were allowed to leave with their wounded.','muted'));
  if(state.stage>0&&state.records.at(-1)?.dossier?.copy)p.append(el('p','Last report: '+state.records.at(-1).dossier.copy,'muted'));
  const spoken=crisis&&state.stage===0?'“When you left, I kept your seat at supper for a month,” Elara says. “Now Cael wants Father’s, and the people at Oakenshield would just like a road home.”':
   crisis&&state.stage===2?'“The council needs somebody who was there,” Iona says. “We can bring the evidence ourselves, or keep the crossroads open long enough for the witnesses to come to us.”':scene.text;

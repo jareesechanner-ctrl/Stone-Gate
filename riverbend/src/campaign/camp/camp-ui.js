@@ -67,8 +67,8 @@
     if(cost)b.append(el('small',cost,'cost'));
     return b;
   }
-  const statusOf=p=>p.state==='dead'||p.state==='fallen'?'fallen':p.state==='wounded'?'wounded':p.state==='departed'?'departed':'ready';
-  const states={ready:'Ready',wounded:'Severely injured',fallen:'Fallen',departed:'Departed'};
+  const statusOf=p=>p.state==='dead'||p.state==='fallen'?'fallen':p.state==='wounded'?'wounded':p.state==='departed'?'departed':p.state==='regrouping'?'regrouping':'ready';
+  const states={ready:'Ready',wounded:'Severely injured',fallen:'Fallen',departed:'Departed',regrouping:'Regrouping'};
   function personPortrait(person){
     // Only reuse a portrait for its own character. Other names get a role seal.
     const owner=String(person.name||'').trim().toLowerCase().split(/\s/)[0];
@@ -124,6 +124,12 @@
     }
     return holder;
   }
+  function reformActions(squad,view,key){
+    return [[1,0,'regroup-energy','Spend energy'],[0,1,'regroup-coin','Pay camp coin']].map(([energy,coin,type,label])=>choice({
+      label:label+' to reform '+squad.label,details:squad.count+' regrouping. Any wounded still need treatment.',
+      cost:budget(energy,coin),disabled:isBlocked(view,energy,coin),act:()=>run(type,squad.id,key==='profile'?'profile':'train'),key:type+'-'+key+'-'+squad.id
+    }));
+  }
   function drawProfile(person,view,box=$('profile'),includeTalk=true){box.replaceChildren();box.hidden=!person;if(!person)return;
     const state=statusOf(person),head=el('div',undefined,'profile-head'),identity=el('div');
     const name=el('h3',person.name);if(box===$('profile'))name.id='activeMember';name.tabIndex=-1;
@@ -139,6 +145,12 @@
     if(state==='wounded')box.append(el('p','Not fit to march. Treatment returns them to duty; waiting here does not.','spoken'));
     if(person.history?.length&&state==='wounded')box.append(el('p',person.history.at(-1),'muted'));
     const actions=el('div',undefined,'choices');
+    if(state==='regrouping'){
+      box.append(el('p','Off the field until their squad reforms. They are still part of the company.','spoken'));
+      const origin=person.id===person.slot+':0'?'core':'hire';
+      const squad=view.regrouping?.find(g=>g.id===person.slot.split(':')[0]+':'+origin);
+      if(squad)actions.append(...reformActions(squad,view,'profile'));
+    }
     if(includeTalk&&person.conversations?.length)box.append(drawTalk(person,view));
     if(state==='wounded'){
       actions.append(choice({label:'Tend wound',details:'Return them to duty. Treatment does not reset their injury streak.',cost:budget(1,1),
@@ -152,13 +164,13 @@
     const living=people.filter(p=>!['fallen','departed'].includes(statusOf(p)));
     const fallen=people.filter(p=>statusOf(p)==='fallen');
     const wounded=living.filter(p=>statusOf(p)==='wounded');
-    const count=living.length-wounded.length;
-    $('rosterCounts').textContent=count+' ready · '+wounded.length+' wounded · '+fallen.length+' fallen'+(departed.length?' · '+departed.length+' departed':'');
+    const count=living.filter(p=>statusOf(p)==='ready').length,regrouping=living.filter(p=>statusOf(p)==='regrouping').length;
+    $('rosterCounts').textContent=count+' ready · '+wounded.length+' wounded · '+fallen.length+' fallen'+(regrouping?' · '+regrouping+' regrouping':'')+(departed.length?' · '+departed.length+' departed':'');
     const squadRows={line:'Ward Infantry',pikes:'Pike Guard',bows:'Longbows',horse:'Light Horse'};
     $('squadReadiness')?.replaceChildren(...Object.entries(squadRows).map(([key,label])=>{
       const members=people.filter(p=>p.slot?.startsWith(key+':'));
       const n=code=>members.filter(p=>statusOf(p)===code).length;
-      return el('li',label+': '+n('ready')+' ready · '+n('wounded')+' wounded · '+n('fallen')+' fallen'+(n('departed')?' · '+n('departed')+' departed':''));
+      return el('li',label+': '+n('ready')+' ready · '+n('wounded')+' wounded · '+n('fallen')+' fallen'+(n('regrouping')?' · '+n('regrouping')+' regrouping':'')+(n('departed')?' · '+n('departed')+' departed':''));
     }));
     const fire=$('quietFireText');
     if(fire){
@@ -197,6 +209,7 @@
     const holder=$('campActions');holder.replaceChildren();
     holder.append(choice({label:'Train the company',details:view.drill>=4?'The company has mastered this drill.':'Run formation drills and improve discipline in the field.',cost:budget(2,1),
       disabled:view.drill>=4||isBlocked(view,2,1),act:()=>run('train',undefined,'train'),key:'train'}));
+    for(const squad of view.regrouping||[])holder.append(...reformActions(squad,view,'camp'));
     for(const v of view.vacancies||[]){
       holder.append(choice({label:'Recruit '+v.label,details:'Fill this place in the line. The original member remains on the memorial.',cost:budget(1,3),
         disabled:isBlocked(view,1,3),act:()=>run('recruit',v.slot,'profile'),key:'recruit-'+v.slot}));
