@@ -58,7 +58,7 @@
    hero:pick(p?.hero,['mara','edwin']),investment:pick(p?.investment,['train','hire'],p?.trained?'train':null),
    trained:!!p?.trained,bond:count(p?.bond,0,3),married:!!p?.married,
    pledge:pick(p?.pledge,['free','elara','cael'],'free'),opening:pick(p?.opening,['rescue','patronage']),
-   region:p?.crisis?{...p.crisis.posts}:null,sourceRun:p?.records?.[2]?.runId??null,priorReport:inheritedReport(p),earlierToll:p?.previous?.[0]?.contract?.asked===true?'harl':null,patronageResult:p?.patronageResult??null,carried:(p?.records||[]).slice(0,3).map(v=>({map:v.map,outcome:v.outcome})),decisions:{},pending:null,records:[],final:null,map:'ashenford'};
+   ...(p?.road?{road:{...p.road}}:{}),region:p?.crisis?{...p.crisis.posts}:null,sourceRun:p?.records?.[2]?.runId??null,priorReport:inheritedReport(p),earlierToll:p?.previous?.[0]?.contract?.asked===true?'harl':null,patronageResult:p?.patronageResult??null,carried:(p?.records||[]).slice(0,3).map(v=>({map:v.map,outcome:v.outcome})),decisions:{},pending:null,records:[],final:null,map:'ashenford'};
  }
  function current(s){
   const book=books[s.stage];if(!book||s.stage!==0||!s.priorReport)return book??null;
@@ -101,6 +101,25 @@
  }
  function url(p){return p&&idOK(p.runId)&&sites[p.map]?'../../campaign-field/index.html?'+new URLSearchParams({map:p.map,run:p.runId,chapter:'claim'}):null;}
  function retreat(s){return s.stage===3&&s.pending?{...s,pending:null}:null;}
+ // Evidence describes what was filed, never who gave an order unless the record establishes that.
+ function hearingEvidence(s,r=null){
+  const witness=s.road?.witness;
+  const testimony={present:'The Oakenshield toll-clerk described the riders he saw. He could not say who sent them.',
+   disclosed:'Hal read the toll-clerk’s statement and recorded the guild payment beside it. The account stays on file, with that limitation.',
+   dismissed:'Rowan set the toll-clerk’s statement aside. The council did not count it as testimony.'}[witness];
+  const kind=s.priorReport?.kind;
+  const brought=s.records?.[0]?.dispatchExtracted===true||r?.objectives?.dispatchExtracted===true;
+  const left=s.records?.[0]?.dispatchExtracted===false||r?.objectives?.dispatchExtracted===false;
+  const document=brought?'The final dispatch was carried out and entered on the record. It does not by itself name who authorized the levy.':
+    kind==='dispatch'?'The earlier Ashenford dispatch is on file. It does not by itself name who authorized the levy.':
+    left||kind==='not-extracted'||kind==='dispatch-missing'?'No Ashenford dispatch was filed. The council cannot quote what it never received.':null;
+  const checked=s.decisions?.intel?.id==='verify';
+  const lines=[testimony,document].filter(Boolean);
+  if(!lines.length)lines.push('No outside witness statement or recovered dispatch is recorded here.');
+  lines.push(checked?'Iona admitted the checked toll records as corroboration. They do not prove who gave the original order.':
+    'Iona would not certify who gave the order. Any agreement the houses reached rested on terms they were willing to sign, not on that accusation.');
+  return lines;
+ }
  function verdict(s,r){
   const won=r.outcome==='won',scope=s.decisions.terms.id;
   const verified=s.decisions.intel.id==='verify';
@@ -109,7 +128,9 @@
   const loyal=s.pledge==='free'||scope===s.pledge||scope==='compact';
   const arrival=s.opening==='rescue'?2:s.opening==='patronage'&&s.pledge!=='free'?(loyal?1:-2):0;
   // A win helps, but an unpopular claim still needs public proof or allies.
-  const backing=favor+(won?2:0)+(verified?2:0)+(loyal?1:-2)+arrival;
+  const civic=s.road?.civic;
+  const standing=Number.isFinite(civic)?(civic>=8?1:civic<=2?-1:0):0;
+  const backing=favor+(won?2:0)+(verified?2:0)+(loyal?1:-2)+arrival+standing;
   let title,text;
   if(scope==='claim'&&backing>=8){
     title='Rowan takes the oath';
@@ -149,7 +170,7 @@
   const audit='Field report: '+(won?'objective won':'objective lost')+' in '+Math.round(r.elapsedSeconds)+' seconds'+(returned?' · '+returned+' stage'+(returned===1?'':'s')+' secured':'')+'.';
   const immediate='You spent '+(s.decisions.intel.cost+s.decisions.pay.cost)+' silver and '+s.decisions.pay.supply+' supply before this fight. '+(verified?'The guide report counted as corroboration.':'You didn’t pay to verify the toll records; no guide report could back that account.');
   const feedback='The battle added '+(won?'8 silver, 1 supply and 2 renown':'3 silver and no renown')+' to the company. The verdict used the trust and renown you brought into the fight, plus '+(won?'a victory':'no victory bonus')+'. Pay can buy readiness; readiness can earn more pay; neither buys loyalty outright.';
-  return {title,text,callback,bond,rival,rivalSpeaker,audit,backing,immediate,feedback,lesson:'What did you give up: better information, a better-prepared company, or your own claim? Would you accept that same trade if the battlefield result were reversed?'};
+  return {title,text,callback,bond,rival,rivalSpeaker,audit,backing,immediate,feedback,evidence:hearingEvidence(s,r),lesson:'What did you give up: better information, a better-prepared company, or your own claim? Would you accept that same trade if the battlefield result were reversed?'};
  }
  function accept(s,r){
   if(s.stage!==3||!s.pending||!r||r.runId!==s.pending.runId||r.map!==s.pending.map||
@@ -157,8 +178,8 @@
   if(s.region&&r.objectives?.mode&&r.objectives.mode!==({millbrook:'escort',oakenshield:'linked',ashenford:'dispatch'})[s.pending.map])return null;
   const won=r.outcome==='won',payout=won?8:3;
   return {...s,stage:4,pending:null,silver:s.silver+payout,supply:s.supply+(won?1:0),renown:s.renown+(won?2:0),
-   records:[{runId:r.runId,map:r.map,outcome:r.outcome,elapsedSeconds:r.elapsedSeconds,payout,reason:typeof r.reason==='string'?r.reason.slice(0,130):'Field dispatch filed.'}],
+   records:[{runId:r.runId,map:r.map,outcome:r.outcome,elapsedSeconds:r.elapsedSeconds,payout,...(typeof r.objectives?.dispatchExtracted==='boolean'?{dispatchExtracted:r.objectives.dispatchExtracted}:{}),reason:typeof r.reason==='string'?r.reason.slice(0,130):'Field dispatch filed.'}],
    final:verdict(s,r)};
  }
- return {SAVE,PREVIOUS,key,idOK,sites,books,previous,start,read,current,affordable,decide,setMap,prep,launch,url,retreat,accept,newerLedger};
+ return {SAVE,PREVIOUS,key,idOK,sites,books,previous,start,read,current,affordable,decide,setMap,prep,launch,url,retreat,accept,newerLedger,hearingEvidence};
 });

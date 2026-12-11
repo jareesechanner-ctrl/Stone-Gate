@@ -10,9 +10,10 @@
 <script defer src="../campaign/camp/company.js"></script>
 <script defer src="../campaign/millbrook.js"></script>
 <script defer src="./debrief.js"></script>
-<script defer src="./receipt.js"></script>
+<script defer src="../campaign/camp/daily-echo.js"></script><script defer src="./receipt.js"></script>
 <script defer src="./field-guide.js"></script>
-<script defer src="./field.js"></script>
+<script defer src="./fallback-report.js"></script><script defer src="./field.js"></script>
+<link rel="stylesheet" href="../campaign/battle-dialogue.css">
 </head>
 <body>
 <header><a href="../campaign/" id="leave">Campaign map</a><div class="name"><div class="kicker" id="theatre">THE SHORT KINGS · CAMPAIGN</div><h1 id="title">Campaign battlefield</h1></div><div class="tools"><button type="button" id="start">Begin</button><button type="button" id="planFirst">Plan first</button><button type="button" id="pause" disabled>Pause</button><label>Speed <select id="speed" aria-label="Battle speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div></header>
@@ -33,7 +34,7 @@
  <div class="details"><strong id="selected">Select a squad</strong><small id="squadState"></small></div>
  <div class="actions primaryOrders" role="group" aria-label="Map orders"><button data-order="Move" aria-pressed="true">Move</button><button data-order="Attack" aria-pressed="false">Attack</button><button data-order="Advance" aria-pressed="false">Advance</button></div>
  <p id="mapHint" class="mapHint">Tap ground to move. Tap a visible rival to attack.</p>
- <div class="actions supportOrders" role="group" aria-label="Squad support orders"><button data-order="Hold">Hold</button><button data-order="Retreat">Fall back</button><button data-order="Rally">Rally</button><button data-order="Escort caravan" hidden>Escort wagon</button></div>
+ <div class="actions supportOrders" role="group" aria-label="Squad support orders"><button data-order="Hold">Hold</button><button data-order="Retreat">Fall back</button><button data-order="Rally">Rally</button><button data-order="Escort caravan" hidden>Escort wagon</button><button id="markReserve" hidden>Mark as reserve</button></div>
  <div id="fieldReserves" class="actions" aria-label="Company reserves" hidden></div>
  <label class="formation">Formation <select aria-label="Formation" id="formation"></select></label>
  <div class="skillTitle"><strong>Squad skills</strong><small id="skillStatus"></small></div><div class="actions" id="skills" aria-label="Squad skills"></div>
@@ -57,4 +58,5 @@
 </dialog>
 <dialog id="withdraw" aria-labelledby="withdrawTitle"><div class="kicker">FIELD DISPATCH</div><h2 id="withdrawTitle">Withdraw the company?</h2><p id="withdrawCopy">Abandoning the objective counts as a defeat. You can carry your survivors forward into the campaign or stay and fight.</p><button id="withdrawNow">Withdraw</button><button id="fightOn">Stay and fight</button></dialog>
 <noscript>This battlefield requires JavaScript.</noscript>
+<dialog id="fallbackScroll" class="battle-dialogue" aria-labelledby="fallbackHeading"><header class="bd-header"><div><div class="bd-kicker">Riverbend · Field Dispatch</div><h2 id="fallbackHeading" tabindex="-1">Late at the fallback point</h2></div><span class="bd-kicker bd-paused">Paused · Battle</span></header><div class="bd-stage"><figure class="bd-art" style="--bd-setting:url('../campaign/assets/locations/rain-road.webp')" aria-hidden="true"><img class="bd-cutout" src="../campaign/assets/locations/dispatch-captain.webp" alt=""><img id="fallbackPortrait" src="../campaign/camp/portraits/rook.webp" alt="" hidden></figure><section class="bd-controls" aria-label="Your orders"><div class="bd-kicker">Your orders · Select a reply</div><div id="fallbackChoices" class="bd-cards"></div><p id="fallbackStatus" role="status"></p><details id="fallbackStrategy"><summary>Strategy note · Opportunity cost</summary><p>Sending your reserve to cover the gap means it can’t reinforce somewhere else. Like putting your only spare cashier on a busy register: the line moves, but no one is left to handle the delivery.</p></details></section></div><div class="bd-ribbon"><div class="bd-speaker"><b id="fallbackSpeaker"></b><small>Field report</small></div><div class="bd-paper"><div><blockquote id="fallbackWords" class="bd-words"></blockquote></div><div class="bd-rowan"><img alt="" src="../campaign/succession/portraits/rowan.webp"><span><small>Commanding</small>Rowan</span></div></div></div></dialog>
 </body></html>

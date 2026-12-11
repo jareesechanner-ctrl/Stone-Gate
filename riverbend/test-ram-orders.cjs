@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict'),root={};
-for(const [,s] of fs.readFileSync('dist/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)){
+for(const [,s] of fs.readFileSync('dist/Break-the-Line-Hold-Riverbend.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)){
  new Function('window','module','require',s)(root,undefined,undefined);if(root.StoneOrders)break;
 }
 const O=root.StoneOrders,B=root.StoneBattle,C=root.RiverCaptain;

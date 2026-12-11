@@ -1,0 +1,7 @@
+.road-echo{display:flex;align-items:center;gap:.55rem 1rem;flex-wrap:wrap;padding:.55rem clamp(.75rem,2.6vw,2.35rem);background:#24231b;border-bottom:1px solid #776143;color:#eee3cc}
+.road-echo[hidden]{display:none}.road-echo-copy{flex:1 1 17rem;min-width:0}.road-echo-copy p{margin:.18rem 0;font:.98rem/1.35 Georgia,serif}
+.road-echo-copy b{font:750 .67rem/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.11em;color:#efc179}
+.road-echo-copy small{color:#e6d5af;font:.75rem/1.4 system-ui,sans-serif}
+.road-echo-actions{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.road-echo .loc-button{min-height:37px}.road-echo .loc-button[disabled]{opacity:.6}
+@media(max-width:560px){.road-echo{gap:.28rem .6rem}.road-echo .loc-button{min-height:42px}.road-echo-copy p{font-size:.92rem}}

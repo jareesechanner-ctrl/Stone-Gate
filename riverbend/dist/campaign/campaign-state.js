@@ -177,7 +177,7 @@
     return next.decision&&!canChoose(next,next.decision)?s:next;
   }
   function launch(s,map,runId){
-    if(!levels[s.stage]?.includes(map)||map==='gate'||s.pending||!validId(runId)||s.records.some(x=>x.runId===runId))return null;
+    if(s.road?.contract==='declined'||(map==='millbrook'&&s.road?.millbrookDeclined)||!levels[s.stage]?.includes(map)||map==='gate'||s.pending||!validId(runId)||s.records.some(x=>x.runId===runId))return null;
     const p=plans[s.plan], frontier=map!=='riverbend', cost=frontier?p.cost:0;
     // Legacy callers with no decision get the first affordable choice. The live
     // hub requires the captain to select a reply before continuing.
@@ -189,7 +189,7 @@
       pending:{map,runId,stance:frontier?p.stance:'cautious',spent:cost,prep,forecast:s.forecast,delta}};
   }
   function launchMillbrook(s,runId,company){
-    if(!validId(runId)||s.records.some(x=>x.runId===runId))return null;
+    if(s.road?.contract==='declined'||s.road?.millbrookDeclined||!validId(runId)||s.records.some(x=>x.runId===runId))return null;
     const deal=M.plan(s,company);if(!deal)return null;
     return {...s,pending:{map:'millbrook',runId,stance:'cautious',spent:0,delta:{silver:0,supply:0,renown:0},prep:deal.prep,contract:deal}};
   }

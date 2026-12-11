@@ -1,8 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
-const bundle=fs.readFileSync('dist/index.html','utf8');
-let previous;
-if(process.env.RIVERBEND_BASELINE_HTML)previous=fs.readFileSync(process.env.RIVERBEND_BASELINE_HTML,'utf8');
-else try{previous=execFileSync('git',['show','4bc5b6c:dist/index.html'],{encoding:'utf8',maxBuffer:16*1024*1024,stdio:['ignore','pipe','ignore']});}catch{}
+const bundle=fs.readFileSync('dist/Break-the-Line-Hold-Riverbend.html','utf8');
+const previous=execFileSync('git',['show','4bc5b6c:dist/Break-the-Line-Hold-Riverbend.html'],{encoding:'utf8',maxBuffer:16*1024*1024});
 function read(html){
  const root={},doc={currentScript:{src:'http://example.test/short-kings-signatures.js'}};
  class Image{constructor(){this.complete=true;this.naturalWidth=1;}addEventListener(){}}
@@ -14,7 +12,7 @@ function read(html){
  run(fs.readFileSync('src/render-rig-motion.js','utf8'));
  return root;
 }
-const r=read(bundle), prior=previous?read(previous):null, state={time:0};
+const r=read(bundle), prior=read(previous), state={time:0};
 function fighter(role,team='red',extra={}){
  const u={i:2,hp:18,cd:1,x:0,y:0,z:0,angle:0,disorder:0,...extra},
  q={role,team,face:0,formation:'line',units:[u]};
@@ -69,7 +67,6 @@ assert.equal(r.RiverPresentation.flight(arrow,1,11,7,undefined,4.6).x,90);
 console.log('PASS nock → release → recovery, protected arrow vs miss, pike thrust, recoil, and distinct ordinary/special poses (two teams × eight facings)');
 
 r.FieldArchers=actualArchers;
-if(prior){
 for(const scenario of ['defense','assault']){
  function replay(root,render){
   const O=root.StoneOrders,game=O.create({scenario});
@@ -86,4 +83,3 @@ for(const scenario of ['defense','assault']){
  assert.deepEqual(replay(r,true),replay(prior,false),scenario+' baseline unchanged');
 }
 console.log('PASS Hold and Assault baseline parity, including rendered cues, health, roster positions, hero events and gates');
-}else console.log('SKIP prior-build parity: set RIVERBEND_BASELINE_HTML to the tested prior Hold build.');

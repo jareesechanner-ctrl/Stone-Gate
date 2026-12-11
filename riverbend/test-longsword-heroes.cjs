@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),root={};
-const data=fs.readFileSync('dist/index.html','utf8');
+const data=fs.readFileSync('dist/Break-the-Line-Hold-Riverbend.html','utf8');
 for(const [,s] of data.matchAll(/<script>([\s\S]*?)<\/script>/g)){
  new Function('window','module','require',s)(root,undefined,undefined);if(root.StoneOrders)break;
 }

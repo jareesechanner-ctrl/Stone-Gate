@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>The Price of a Crown · Chapter II</title><link rel="stylesheet" href="succession.css"><link rel="stylesheet" href="../dialogue-stage.css"><script defer src="crisis.js"></script><script defer src="../camp/company.js"></script><script defer src="succession-state.js"></script><script defer src="town-jobs.js"></script><script defer src="succession.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>The Price of a Crown · Chapter II</title><link rel="stylesheet" href="succession.css"><link rel="stylesheet" href="../dialogue-stage.css"><script defer src="crisis.js"></script><script defer src="../camp/company.js"></script><script defer src="succession-state.js"></script><script defer src="town-jobs.js"></script><link rel="stylesheet" href="../road.css"><script defer src="../road-ledger.js"></script><script defer src="../road-ui.js"></script><script defer src="../loyalty.js"></script><script defer src="../loyalty-ui.js"></script><link rel="stylesheet" href="../ink-wax.css"><script defer src="../ink-wax.js"></script><script defer src="../camp/private-beats.js"></script><script defer src="../scenery.js"></script><script defer src="../local-briefing.js"></script><script defer src="../camp/daily-echo.js"></script><script defer src="succession.js"></script></head>
 <body>
-<header class="mast"><a href="../">Chapter I · War table</a><span>HOUSES OF RIVERBEND</span><nav aria-label="Campaign links"><a id="companyCamp" href="../camp/?chapter=succession">Company camp</a> <a href="#ledger">Ledger</a></nav></header>
+<header class="mast"><a href="../">Chapter I · War table</a><span>HOUSES OF RIVERBEND</span><nav aria-label="Campaign links"><a href="#roadPanel" data-road-link hidden>Road &amp; Company</a> <a id="companyCamp" href="../camp/?chapter=succession">Company camp</a> <a href="#ledger">Ledger</a> <button id="openInkWax" class="ink-wax-trigger" type="button">Ink &amp; Wax Ledger</button> <a id="locationBrowse" href="../camp/?chapter=succession&amp;view=map">Locations</a></nav></header>
 <main>
+<section id="locationBriefing" class="road-panel" aria-label="Location briefing" hidden></section>
  <section class="intro"><div><div class="label">THE CAPTAIN FOR HIRE · CHAPTER II</div><h1>The Price of a Crown</h1><p>Two siblings claim the seal. The company still has to make payroll.</p></div><dl id="purse" aria-label="Company resources"></dl></section>
  <p id="notice" class="notice" role="status" hidden></p>
  <div class="grid">
@@ -13,7 +14,8 @@
   </section>
   <article class="panel succession-stage" id="audience" aria-live="polite"></article>
  </div>
- <section class="panel logs" id="ledger" aria-labelledby="ledgerTitle"><span class="label">Company record</span><h2 id="ledgerTitle">Dispatch ledger</h2><ol id="records"></ol></section>
+<section id="smithyScene" class="panel" aria-label="Roadside conversation" hidden></section>
+<section id="loyaltyPanel" class="road-panel" aria-label="Squad loyalty" hidden></section><section id="roadPanel" class="road-panel" aria-label="Campaign encounters" hidden></section> <section class="panel logs" id="ledger" aria-labelledby="ledgerTitle"><span class="label">Company record</span><h2 id="ledgerTitle">Dispatch ledger</h2><ol id="records"></ol></section>
 </main>
 <noscript>Enable JavaScript to choose a reply and launch a battle.</noscript>
 </body></html>

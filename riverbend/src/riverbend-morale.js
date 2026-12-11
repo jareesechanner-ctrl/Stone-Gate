@@ -11,7 +11,8 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=x=>Math.min(100,Math.max(0,x));
 const leader=q=>{
  const c=q.units?.find(u=>u.i===0||u.leader);
- return c?.hp>=.4*(c.maxhp??c.maxHp??officerHP)?1:c?.hp>0?.78:.5;
+ if(!c||!(c.hp>0))return .5;
+ return c.hp>=.4*(c.maxhp??c.maxHp??officerHP)?1:.78;
 };
 const alive=(q,api)=>q&&!q.rout&&!q.routed&&q.morale>=moraleBreak&&
  (api.count?.(q)??q.units?.filter(u=>u.hp>0).length??q.n??0)>0;

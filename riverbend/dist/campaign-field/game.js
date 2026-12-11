@@ -19,7 +19,7 @@ const available=(s,team)=>s.squads.filter(q=>q.team===team&&alive(q));
 const msg=(s,line)=>B.say(s,line);
 const closest=(q,pt)=>T.media(q,pt.x,pt.y)?pt:T.closest(q,pt);
 const describe=(s,q)=>q.rout?'Routed':q.brokenFormation?'Reforming':q.contactRead?.engaged?'Fighting':q.follow?.label||title[q.orders[0]?.type]||'Waiting';
-const states=new Set(['ready','wounded','dead']);
+const states=new Set(['ready','wounded','dead','departed']);
 const level=n=>Number.isFinite(n)?Math.max(0,Math.min(6,n)):0;
 function deployCompany(s,company,{hire,charter}){
  const prior=new Map();
@@ -34,13 +34,17 @@ function deployCompany(s,company,{hire,charter}){
   const indexes=new Set(q.units.map(u=>u.i));
   for(const slot of prior.keys())if(slot.startsWith(role+':'))indexes.add(Number(slot.at(-1)));
   if(extra)indexes.add(6);
+  if(company?.departedRoles?.includes(role)){
+   q.rosterTotal=indexes.size;q.campWounded=0;q.campDead=0;q.departed=true;q.units=[];q.n=0;
+   records.unavailable+=indexes.size;continue;
+  }
   const template=q.units.at(-1),actual=[];
   q.rosterTotal=indexes.size;q.campWounded=0;q.campDead=0;
   q.fieldTrust=trust;q.fieldDrill=drill;
   for(const i of [...indexes].sort((a,b)=>a-b)){
    const slot=role+':'+i,existing=prior.get(slot);
-   if(existing?.state==='dead'||existing?.state==='wounded'){
-    if(existing.state==='dead')q.campDead++;else q.campWounded++;
+   if(existing&&existing.state!=='ready'){
+    if(existing.state==='dead')q.campDead++;else if(existing.state==='wounded')q.campWounded++;
     records.unavailable++;continue;
    }
    const known=q.units.find(u=>u.i===i);
@@ -74,6 +78,8 @@ function make(stance='cautious',prep='',orders={}){
  const company=Array.isArray(orders?.company?.roster)?orders.company:null;
  s.campaignPrep=['guides','charter'].includes(prep)?prep:'';
  const record=deployCompany(s,company,{hire:investment==='hire',charter:s.campaignPrep==='charter'});
+ const incident=chapter==='succession'&&company&&['desert','turn'].includes(orders?.betrayal?.mode)
+  &&['Sable','Cael’s quartermaster'].includes(orders.betrayal.rival)&&Array.isArray(orders.betrayal.members)?orders.betrayal:null;
  const ward=s.squads.find(a=>a.id==='blue-line'),officer=ward.units.find(u=>u.i===0);
  if(hero&&officer){
   ward.fieldHero=hero;
@@ -86,6 +92,7 @@ function make(stance='cautious',prep='',orders={}){
  const special=chapter||contract?g.SuccessionField?.create():null;
  const regional=chapter==='succession'&&Number.isSafeInteger(orders?.regional?.penalty)?orders.regional:null;
  const game={s,record,contract,regional,battleNotes:[],noteId:0,reserves:[],heroActive:!!(hero&&officer),scenario:'field',policy:'reactive',special,chapter,hero,investment,drilled,mode:'ready',objective:0,progress:0,bestHold:0,stance,prep:s.campaignPrep,limit:T.scene.limit+(s.campaignPrep==='charter'?18:0)+(contract?.time===9?9:0)-(regional?.penalty===8?8:0),nextAI:0,done:null,goals:(T.scene.goals||[{name:T.scene.goal,at:T.scene.target,hold:T.scene.hold}]).map(a=>({name:a.name,hold:a.hold,pt:T.p(a.at),r:a.at[2]*T.S})),id:T.id,team:'blue'};
+ if(incident)game.incident=incident;
  if(special)game.goals=special.goals;
  fieldBy.set(s,game);
  for(const q of s.squads){
@@ -126,7 +133,7 @@ function make(stance='cautious',prep='',orders={}){
  return game;
 }
 function mark(m,text,at){
- if(!m.contract||!at||!Number.isFinite(at.x)||!Number.isFinite(at.y))return;
+ if((!m.contract&&!m.incident)||!at||!Number.isFinite(at.x)||!Number.isFinite(at.y))return;
  m.battleNotes.push({id:++m.noteId,text,x:at.x,y:at.y});
  if(m.battleNotes.length>3)m.battleNotes.shift();
 }
@@ -156,7 +163,7 @@ function march(m,q,goal,type='MOVE',target=null){
  if(first)for(let i=1;i<path.length;i++)carry(s,q,type,{key:'field',...path[i],pace:rate},true);
  return first;
 }
-function issue(m,id,action,pt){
+function nativeIssue(m,id,action,pt){
  const s=m.s,q=s.squads.find(a=>a.team==='blue'&&a.id===id);
  const fail=(line)=>{msg(s,line);return false;};
  if(!alive(q)||m.done)return false;
@@ -195,6 +202,15 @@ function issue(m,id,action,pt){
   return ok;
  }
  return false;
+}
+function issue(m,id,action,pt){
+ const done=nativeIssue(m,id,action,pt);
+ if(done&&['Move','Retreat','Advance','Hold','Attack','Escort caravan'].includes(action)&&m.report){
+  const q=m.s.squads.find(a=>a.id===id);
+  if(m.report.reserve===id)m.report.reserve=null;
+  g.RiverFallback?.track(m.report,m.s,q,action,q.follow?.goal,q.follow?.path,B.pace(q));
+ }
+ return done;
 }
 const archerApi={
  available:alive,dist:d,norm:(x,y)=>{const n=Math.hypot(x,y)||1;return [x/n,y/n];},
@@ -264,9 +280,35 @@ function enemyCommand(m){
   }
  }
 }
+function turnAtCrossing(m){
+ if(!m.incident||m.betrayal||m.s.time<2)return;
+ const s=m.s,q=s.squads.find(g=>g.id==='blue-bows'), i=m.incident;
+ if(!q?.units?.some(u=>u.hp>0)||!q.units.some(u=>i.members.some(p=>p.slot===u.companySlot&&p.name===u.name)))return;
+ const pos={x:q.x,y:q.y};
+ m.betrayal={mode:i.mode,rival:i.rival,resolved:true,supplyLost:i.mode==='turn'?1:0};
+ if(i.mode==='desert'){
+  q.units=[];q.n=0;q.orders=[];q.follow=null;q.departed=true;
+  msg(s,'The Longbows crossed to '+i.rival+' and left the field. They did not fire.');
+ }else{
+  const horse=s.squads.find(p=>p.id==='blue-horse');
+  if(horse?.units?.some(u=>u.hp>0)){horse.morale=Math.max(15,horse.morale-18);horse.moveBoostUntil=0;horse.fieldUrgency=1;}
+  const held=q.units, count=q.n;
+  const enemy={...q,id:'red-turncoat-bows',name:'Defected Longbows',team:'red',units:held,n:count,orders:[],path:[],travel:null,
+   follow:null,engaging:null,coveredUntil:0,moving:false,archerManual:false,bowVolley:null,bowAim:null,fieldTrust:0,fieldDrill:0};
+  enemy.ammo=Math.max(0,enemy.ammo-count);
+  q.units=[];q.n=0;q.orders=[];q.follow=null;q.departed=true;
+  s.squads.push(enemy);
+  const aim=horse??s.squads.find(p=>p.id==='blue-line')??pos;
+  B.issueOrder(s,enemy,{type:'HOLD',params:{facing:Math.atan2(aim.y-enemy.y,aim.x-enemy.x)}});
+  m.turnCue={at:s.time,from:pos,to:{x:aim.x,y:aim.y}};
+  msg(s,'The Longbows fired on the baggage and changed sides. Supplies damaged.');
+ }
+ m.record.ready=s.squads.filter(p=>p.team==='blue').reduce((n,p)=>n+p.n,0);
+ mark(m,i.mode==='turn'?'The Longbows defied Rowan · hostile':'The Longbows walked out · no shots fired',pos);
+}
 function next(m,dt){
  if(m.done||m.mode!=='running')return;
- const s=m.s;enemyCommand(m);g.FieldArchers?.tick(m,archerApi);const goal=m.goals[m.objective];
+ const s=m.s;turnAtCrossing(m);enemyCommand(m);g.FieldArchers?.tick(m,archerApi);const goal=m.goals[m.objective];
  if(m.special?.type==='escort'){
   const w=m.special.wagon, aim=m.special.road[w.i];
   for(const q of available(s,'blue'))if(q.fieldEscort&&aim&&!q.contactRead?.engaged&&s.time>=(q.fieldEscortAt||0)){
@@ -324,6 +366,7 @@ function finish(m,outcome,reason){
  const fallen=team=>m.s.squads.filter(q=>q.team===team).reduce((n,q)=>n+q.units.filter(u=>u.hp<=0).length,0);
  m.done={outcome,reason,elapsedSeconds:+m.s.time.toFixed(3),objectives:{stages:m.objective+(outcome==='won'?1:0),total:m.goals.length,
   bestHoldSeconds:+m.bestHold.toFixed(2),lastObjective:m.goals[m.objective].name,...(g.SuccessionField?.evidence(m)||{})},casualties:{company:fallen('blue'),rival:fallen('red')}};
+ if(m.betrayal)m.done.betrayal={...m.betrayal};
  if(m.record.company)m.done.personnel=personnel(m.s);
  m.mode='ended';m.s.mode='ended';m.s.won=outcome==='won';m.s.failed=!m.s.won;msg(m.s,reason+'.');
 }

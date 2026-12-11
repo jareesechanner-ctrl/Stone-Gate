@@ -28,3 +28,10 @@ The later chapters include linked zone control, a supply wagon escort, and dispa
 ## Build and check
 Requires Python 3.9+ with Pillow and Node.js 20+ for tests.
 Run `python3 build.py` from this directory, then `for f in test-*.cjs; do node "$f" || exit; done`. Source art credits are in `src/ASSET-CREDITS.txt` and `src/STITCH-ASSET-INDEX.md`.
+
+## Riverbend release check
+
+- Open **Hold Riverbend** or **Assault Riverbend** directly from `dist/`; the old `index.html` link still works and retains its query string.
+- **Nessa · Road word** appears under the camp or town HUD in eligible Chapter I–II scenes. A deeper report costs one camp coin, no energy, and goes in the company journal. A dead or departed Nessa does not pass her contacts on to a substitute. See [the supplied design and shipping notes](src/campaign/NESSA-DAILY-ECHO-SPEC.md).
+- Check the real three-chapter campaign with `node test-release-playthrough.cjs`. It plays the native battle engines, files their real receipts, and checks the council verdict. Check the daily report edge cases with `node src/campaign/camp/test-daily-echo.cjs`.
+- Run `python3 build.py` from this folder using Python with Pillow. Source art is retained for rebuilding. The published build loads siege atlases as cacheable images rather than embedding them in the startup scripts.

@@ -11,8 +11,9 @@
   const knows=m=>m.scouted||m.evidence;
   function offer(s,m,company){
     const earned=m.evidence||m.asked||marker(company)||(company?.trust>=2&&company?.ready>=16)||s.renown>=2;
-    if(m.day<=2&&earned)return 'open';
-    if(m.day>2&&(m.evidence||marker(company)||(company?.trust>=2&&company?.ready>=16)||s.renown>=2))return 'counter';
+    const day=m.day+Math.max(0,Number(s.road?.days)||0);
+    if(day<=2&&earned)return 'open';
+    if(day>2&&(m.evidence||marker(company)||(company?.trust>=2&&company?.ready>=16)||s.renown>=2))return 'counter';
     return 'recovery';
   }
   const marker=company=>company?.drill>=1&&company?.ready>=18;

@@ -243,3 +243,66 @@
  max-width:none;aspect-ratio:auto;height:clamp(5.6rem,10vw,8rem);object-position:center 24%;
 }
 @media(max-width:760px){.war-table.roam-with-dialogue{grid-template-columns:minmax(0,1fr)}}
+
+/* Real campaign panels share the same location art as their interactive hubs. */
+.dialogue-stage.scene-grounded{
+ background:linear-gradient(100deg,#14191591 0%,#141915de 61%,#141915f5),var(--river-scene) center/cover;
+}
+.scene-grounded:not(.dialogue-stage){
+ background-image:linear-gradient(105deg,#151915e8,#151915d9 53%,#1519158f),var(--river-scene);
+ background-position:center;background-size:cover;
+}
+.scene-plate{display:block;width:100%;height:clamp(5rem,18vw,11rem);object-fit:cover;object-position:50% 52%;border-radius:.38rem;border:1px solid #4a4232;margin:.3rem 0 .65rem}
+
+/* Campaign dialogue uses the same grammar as field reports, but never covers
+   the war table or changes which decisions are available. */
+#opening.living-dialogue .stage-layout,.roam-with-dialogue #millbrookContract.living-dialogue:not([data-scene=muster]) .stage-layout,#millbrookContract.living-dialogue:not([data-scene=muster]) .stage-layout{
+ grid-template-columns:minmax(12rem,.78fr) minmax(0,1.22fr);
+ grid-template-areas:"heading heading" "figure replies" "line line" "extras extras";
+ align-items:end;column-gap:clamp(12px,2.5vw,34px);row-gap:12px
+}
+#opening.living-dialogue,.living-dialogue#millbrookContract{
+ background:linear-gradient(90deg,#17191d20,#16181c96 42%,#16181cf2 91%),var(--stage-backdrop,#241f17) center/cover;border-color:#947448
+}
+#opening.living-dialogue .stage-heading,.living-dialogue .stage-heading{background:none}
+#opening.living-dialogue .portrait-rail{grid-area:figure}
+#opening.living-dialogue .stage-portrait,.roam-with-dialogue #millbrookContract.living-dialogue .stage-portrait,#millbrookContract.living-dialogue .stage-portrait{
+ background:radial-gradient(ellipse,#a1774d38,transparent 70%);border:0;box-shadow:none;
+ width:min(100%,22rem);height:clamp(11rem,24vw,21rem);min-height:0;aspect-ratio:auto;max-width:none;justify-self:center;
+}
+#opening.living-dialogue .stage-portrait img,.roam-with-dialogue #millbrookContract.living-dialogue .stage-portrait img,#millbrookContract.living-dialogue .stage-portrait img{
+ width:100%;height:100%;object-fit:cover;object-position:center 20%;mask-image:radial-gradient(ellipse at 50% 42%,#000 34%,#000d 57%,transparent 76%)
+}
+#millbrookContract.living-dialogue .stage-portrait img.scene-cutout{object-fit:contain;object-position:bottom;mask-image:linear-gradient(#000 82%,transparent)}
+#opening.living-dialogue .stage-portrait figcaption,.living-dialogue .stage-portrait figcaption{display:none}
+#opening.living-dialogue .scene-rail{margin:.4rem auto 0;max-width:22rem}
+.living-dialogue .stage-replies{padding:clamp(9px,1.5vw,16px);border:1px solid #7a6750;border-radius:6px;background:#16181ce8}
+.living-dialogue .stage-replies button:not(.action-primary){background:#23262b;border-color:#775e40}
+.living-dialogue .stage-replies button:not(.action-primary):hover:not(:disabled){background:#3a3026}
+.living-dialogue .stage-replies :is(.dialogue-replies,.interview-choices){counter-reset:campaign-choice}
+.living-dialogue .stage-replies :is(.dialogue-replies,.interview-choices)>button{counter-increment:campaign-choice;position:relative;padding-left:2.4rem}
+.living-dialogue .stage-replies :is(.dialogue-replies,.interview-choices)>button:before{content:counter(campaign-choice);position:absolute;left:.62rem;top:.65rem;background:#595038;color:#ffe0a0;border:1px solid #b48e54;border-radius:3px;min-width:1.12rem;text-align:center;font:700 .72rem/1.25rem ui-monospace,monospace}
+.dialogue-stage.living-dialogue .stage-line{padding:0;margin:4px 0 0;background:none;border:0;box-shadow:none}
+.campaign-ribbon{position:relative;min-width:0}
+.campaign-nameplate{position:relative;z-index:1;display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin:0 0 -6px 10px;padding:4px 11px;border:1px solid #b28b52;border-radius:3px;background:#16181c;color:#f5d391;max-width:calc(100% - 1rem)}
+.campaign-nameplate strong{font:700 15px/1.2 Georgia,serif;text-transform:uppercase;letter-spacing:.04em}
+.campaign-nameplate small,.campaign-listener small{font:700 10px/1.25 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:#d4c6ac}
+.campaign-paper{display:flex;align-items:center;gap:12px;justify-content:space-between;min-width:0;background:linear-gradient(110deg,#efe4cb,#dac7a4);color:#261c12;border:1px solid #bd955b;border-radius:5px;padding:14px clamp(9px,1.6vw,17px) 10px}
+.campaign-paper :is(.dialogue-voice,.scene-quote,.quote,.interview-talk){margin:0;padding:0;color:#261c12;background:none;border:0;font:clamp(1.02rem,2vw,1.37rem)/1.34 Georgia,serif}
+.dialogue-stage.living-dialogue .campaign-paper .dialogue-voice,.council-ribbon .campaign-paper .scene-quote,.council-ribbon .campaign-paper .quote{margin:0;padding:0;color:#261c12;background:none;border:0;font:clamp(1.02rem,2vw,1.37rem)/1.34 Georgia,serif}
+#opening .campaign-paper .interview-talk li.current{color:#261c12;background:none;padding:0;border:0}
+#opening .campaign-paper .speaker-line{display:none}
+.campaign-listener{flex:none;display:flex;align-items:center;gap:.45rem;padding-left:.55rem;border-left:1px solid #8a704c;line-height:1.1}
+.campaign-listener img{width:36px;height:42px;object-fit:cover;border:1px solid #67513a;border-radius:3px}
+.campaign-listener small,.campaign-listener strong{display:block;color:#3c2c1c}
+.council-ribbon{align-items:end}
+.council-ribbon .campaign-ribbon,.council-ribbon>div:last-child{min-width:0;flex:1}
+.living-dialogue .stage-extra{margin-top:.3rem}
+@media(max-width:690px){
+ #opening.living-dialogue .stage-layout,.roam-with-dialogue #millbrookContract.living-dialogue:not([data-scene=muster]) .stage-layout,#millbrookContract.living-dialogue:not([data-scene=muster]) .stage-layout{grid-template-columns:1fr;grid-template-areas:"heading" "figure" "line" "replies" "extras";row-gap:8px}
+ #opening.living-dialogue .stage-portrait,.roam-with-dialogue #millbrookContract.living-dialogue .stage-portrait,#millbrookContract.living-dialogue .stage-portrait{height:7rem;width:100%}
+ #opening.living-dialogue .scene-rail{display:none}
+ .campaign-paper{gap:6px}
+ .campaign-listener span{display:none}
+ .campaign-listener img{width:29px;height:33px}
+}

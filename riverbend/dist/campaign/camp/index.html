@@ -8,16 +8,16 @@
   <title>Company Camp · Houses of Riverbend</title>
   <link rel="stylesheet" href="camp.css">
   <link rel="stylesheet" href="../dialogue-stage.css">
-  <script defer src="company.js"></script>
-  <script defer src="camp-ui.js"></script>
-</head>
+  <script defer src="conversations.js"></script><script defer src="company.js"></script>
+  <link rel="stylesheet" href="../road.css"><script defer src="../road-ledger.js"></script><script defer src="../loyalty.js"></script><script defer src="../loyalty-ui.js"></script><script defer src="private-beats.js"></script><link rel="stylesheet" href="location-scene.css"><script defer src="../ink-wax.js"></script><script defer src="location-data.js"></script><script defer src="location-scene.js"></script>
+<link rel="stylesheet" href="daily-echo.css"><script defer src="daily-echo.js"></script><script defer src="../scenery.js"></script><script defer src="camp-ui.js"></script></head>
 <body>
   <header class="mast">
     <a class="back" id="chapterBack" href="../">Back to Chapter I</a>
     <div><span aria-hidden="true">♜</span> Houses of Riverbend</div>
   </header>
   <main class="layout">
-    <header class="intro">
+    <header class="intro" id="locationHud">
       <div class="intro-copy"><p class="eyebrow" id="day">Camp</p><h1>By Rowan’s Fire</h1><p id="brief">The company makes camp between expeditions.</p></div>
       <div class="seals" aria-label="Camp resources">
         <dl class="seal"><dt>Energy</dt><dd id="energy">–</dd></dl>
@@ -26,6 +26,7 @@
         <dl class="seal"><dt>Trust</dt><dd id="trust">–</dd></dl>
       </div>
     </header>
+    <div id="locationScene"></div>
     <p id="notice" class="notice" role="status" tabindex="-1" hidden></p>
     <p id="lock" class="lock" hidden>An expedition is open. Finish or withdraw it before making camp decisions.</p>
     <div id="camp" class="camp" hidden>
@@ -50,7 +51,7 @@
       <section class="panel" aria-labelledby="privateTitle">
         <p class="eyebrow">Off duty · No energy cost</p>
         <h2 id="privateTitle">A place at the fire</h2>
-        <details id="quietFire"><summary>Sit down with the company</summary><p id="quietFireText"></p></details>
+        <details id="quietFire"><summary>Sit down with the company</summary><p id="quietFireText"></p></details><div id="privateBeats"></div>
       </section>
       <section class="panel journal" aria-labelledby="journalTitle">
         <div class="section-heading"><div><p class="eyebrow">What the company carries</p><h2 id="journalTitle">Camp journal</h2></div><span class="heading-mark" aria-hidden="true">◆</span></div>
@@ -63,6 +64,6 @@
       </section>
     </div>
     <noscript><p class="notice">Enable JavaScript to manage the company.</p></noscript>
-  </main>
+  <section id="loyaltyPanel" class="road-panel" aria-label="Squad loyalty" hidden></section></main>
 </body>
 </html>

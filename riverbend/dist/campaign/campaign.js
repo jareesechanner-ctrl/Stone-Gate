@@ -1,9 +1,11 @@
 (function () {
   'use strict';
-  const C=window.RiverbendCampaign, M=window.MillbrookContract, $=id=>document.getElementById(id);
+  const R=window.RiverRoad, C=window.RiverbendCampaign, M=window.MillbrookContract, $=id=>document.getElementById(id);
   let storage=null;
   try {storage=window.localStorage;storage.setItem(C.SAVE+'.probe','1');storage.removeItem(C.SAVE+'.probe');} catch {storage=null;}
   let state=C.read(storage?.getItem(C.SAVE)), selected=state.pending?.map||(state.stage===2&&state.millbrook?.step==='debrief'&&!state.millbrook.afterRead?'millbrook':null)||C.levels[state.stage]?.[0]||state.records.at(-1)?.map||'gate';
+  const sceneFocus=new URLSearchParams(location.search).get('sceneFocus');
+  if(!state.pending&&Object.hasOwn(C.sites,sceneFocus)&&!['locked','future','bypassed'].includes(C.status(state,sceneFocus)))selected=sceneFocus;
   const labels={open:'Available',complete:'Mustered',won:'Victory',lost:'Loss',waiting:'Finish current battle',locked:'Not yet reachable',bypassed:'Road not taken',future:'Future chapter','in-progress':'Battle open'};
   const symbols={open:'●',complete:'✓',won:'✓',lost:'×',waiting:'•',locked:'•',bypassed:'•',future:'◇','in-progress':'◆'};
   const arcs=['Muster', 'The approach', 'Hold Riverbend', 'The frontier', 'Chapter complete'];
@@ -42,14 +44,11 @@
   }
   function focusBrief(id){
     selected=id;render();
-    if(matchMedia('(max-width:680px)').matches){
-      $('briefTitle').focus({preventScroll:true});$('brief').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
-    }
   }
   const mapParts={}, listParts={};
   for(const [id,d] of Object.entries(C.sites)){
-    const mark=el('button',undefined,'pin');mark.type='button';mark.style.left=d.x+'%';mark.style.top=d.y+'%';
-    const marker=el('span',undefined,'marker');marker.setAttribute('aria-hidden','true');mark.append(marker);
+    const mark=el('button',undefined,'pin');mark.type='button';mark.dataset.place=id;mark.style.left=d.x+'%';mark.style.top=d.y+'%';
+    const marker=el('span',undefined,'marker');marker.setAttribute('aria-hidden','true');mark.append(marker,el('span',d.name,'war-pin-label'));
     mark.onclick=()=>focusBrief(id);$('mapPins').append(mark);mapParts[id]=[mark,marker];
     const pick=el('button',d.name,'place');pick.type='button';const sub=el('span');pick.append(sub);
     pick.onclick=()=>focusBrief(id);$('locationList').append(pick);listParts[id]=[pick,sub];
@@ -79,6 +78,57 @@
       // Show a traveled route only when both of its nodes were actually visited.
       line.setAttribute('class',finished(p)&&finished(q)?'done':finished(p)&&['open','in-progress'].includes(q)?'open':'');
     }
+  }
+  const townKeys={millbrook:'millbrook_town',oakenshield:'oakenshield_town'};
+  const townArt={gate:'gate-town',millbrook:'millbrook-town',oakenshield:'oakenshield-town',riverbend:'riverbend',frostcrag:'frostcrag-town',ashenford:'ashenford-town',ironpeak:'ironpeak-town',halcyon:'halcyon-town',sunscar:'sunscar-town'};
+  const openBriefing=()=>{
+    const dest=$('briefTitle').getClientRects().length?$('briefTitle'):$('brief');
+    if(dest===$('brief'))dest.tabIndex=-1;
+    dest.focus({preventScroll:true});
+    $('brief').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  };
+  $('warToggle').onclick=()=>{
+    const hidden=$('warStage').classList.toggle('tracker-off');
+    $('warToggle').textContent=hidden?'Show Quests':'Hide Quests';
+    $('warToggle').setAttribute('aria-expanded',String(!hidden));
+  };
+  $('warLedger').onclick=()=>{
+    $('openInkWax').click();
+    document.querySelector('dialog.ink-wax[open]')?.addEventListener('close',()=>$('warLedger').focus(),{once:true});
+  };
+  $('warOrders').onclick=()=>{
+    const launch=$('actionGroup').querySelector('.action-primary:not(:disabled)');
+    if($('warOrders').dataset.launch==='yes'&&launch)launch.click();else openBriefing();
+  };
+  function drawWarTable(declined=false){
+    const d=C.sites[selected],status=C.status(state,selected);
+    const co=window.RiverCompany.read(storage?.getItem(window.RiverCompany.SAVE));
+    const fit=co.roster.filter(p=>p.state==='ready').length;
+    $('warDay').textContent='Camp day '+co.day;$('warRoster').textContent=fit+' ready';
+    $('warSilver').textContent=state.silver;$('warSupply').textContent=state.supply;$('warRenown').textContent=state.renown;
+    $('warGoalTitle').textContent=declined?'Find another commission':['Muster your company','Secure the supply route','Hold Riverbend','Open the last road','Chapter complete'][state.stage];
+    $('warGoal').textContent=state.stage>=4&&!declined?'Your dispatch ledger holds the record of Chapter I.':$('chapterPurposeText').textContent;
+    const steps=[['Muster at Gate Ward',state.stage>0],['Resolve the approach road',state.records.some(r=>['millbrook','oakenshield'].includes(r.map))],['Resolve the siege at Riverbend',state.records.some(r=>r.map==='riverbend')],['Resolve a frontier expedition',state.records.some(r=>['frostcrag','ashenford'].includes(r.map))]];
+    $('warSteps').replaceChildren(...(declined?[]:steps).map(([copy,done],i)=>{
+      const li=el('li',copy);li.dataset.step=done?'done':i===state.stage?'next':'later';return li;
+    }));
+    const live=(declined?[]:C.levels[state.stage]??[]).filter(id=>!['bypassed','locked','future'].includes(C.status(state,id)));
+    $('warQuests').replaceChildren(...live.map(id=>{
+      const q=button('',()=>focusBrief(id));q.append(el('strong',C.sites[id].name),el('span',labels[C.status(state,id)]));q.setAttribute('aria-pressed',String(id===selected));return q;
+    }));
+    const alert=$('warAlert');
+    alert.textContent=state.pending?'Expedition underway · '+C.sites[state.pending.map].name:declined?'Iona’s commission is closed.':status==='bypassed'?'Road closed · You chose a different approach.':'';
+    alert.hidden=!alert.textContent;
+    $('warDestinationArt').src='./assets/locations/'+townArt[selected]+'.webp';
+    $('warDestinationStatus').textContent=d.terrain+' · '+labels[status];
+    $('warDestinationName').textContent=declined?'Sable’s overflow road':d.name;
+    $('warDestinationCopy').textContent=declined?'A smaller job opens a different path into the succession.':d.blurb;
+    $('warTown').hidden=status==='bypassed';
+    $('warTown').href='./camp/?chapter=one&place='+(townKeys[selected]||selected);
+    const review=$('warOrders');
+    const canMarch=!declined&&((status==='open'&&!$('actionGroup').querySelector('.action-primary')?.disabled&&!!$('actionGroup').querySelector('button.action-primary'))||status==='in-progress'&&!!$('actionGroup').querySelector('a.action-primary'));
+    review.dataset.launch=canMarch?'yes':'no';
+    review.textContent=canMarch?(status==='in-progress'?'Reopen Battle':'March Here'):'Open Briefing';
   }
   function summary(rec){
     return '+'+rec.silver+' silver'+(rec.renown?' · +'+rec.renown+' renown':'')+(rec.supply?' · +'+rec.supply+' supply':'')+' · '+time(rec.elapsedSeconds);
@@ -143,6 +193,10 @@
     }else row.append(el('b',speaker),el('p',text));return row;
   }
   let replayOpeningAt=null;
+  function openingSpeaker(name,role){
+    $('openingPaperName').textContent=name;$('openingPaperRole').textContent=role;
+    $('openingListener').hidden=/rowan/i.test(name);
+  }
   function drawOpening(){
     const view=C.openingView(state);
     const replay=replayOpeningAt!==null, beat=replay?C.prologue[replayOpeningAt]:null;
@@ -151,6 +205,7 @@
     $('opening').hidden=!visible;$('warTable').hidden=visible;$('campaignJournal').hidden=visible;
     $('openSceneLog').hidden=$('openRealmMap').hidden=!visible;
     if(!visible)return false;
+    window.RiverScenery?.backdrop($('opening'),before?'camp':'hiring-hall');
     $('railRoad').toggleAttribute('aria-current',!!before);$('railIona').toggleAttribute('aria-current',!before);
     $(before?'railRoad':'railIona').setAttribute('aria-current','step');
     $('openingSetting').textContent=before?'Gate Ward · Before the interview':view.setting;
@@ -162,7 +217,7 @@
     $('openingChoices').setAttribute('aria-label',before?'Continue the opening scene':'Choose Rowan’s reply');
     if(before){
       $('openingPortrait').src=before.portrait;
-      $('openingPortraitName').textContent=before.speaker;
+      $('openingPortraitName').textContent=before.speaker;openingSpeaker(before.speaker,/rook/i.test(before.speaker)?'Ward sergeant':'Gate Ward');
       $('openingTranscript').replaceChildren(openingLine(before.speaker,before.line,true));
       $('openingPrompt').textContent='The Captain for Hire';
       $('openingTerms').textContent='';
@@ -193,7 +248,7 @@
     const quote=view.replies.length?words:lines[0][1]+' '+words;
     talk.append(openingLine(speaker,quote,true));
     $('openingPortrait').src='succession/portraits/'+(speaker==='Captain Rowan'?'rowan':'iona')+'.webp';
-    $('openingPortraitName').textContent=speaker;$('openingPrompt').textContent=acknowledgeOpening?'Continue the conversation':view.complete?'Your agreement':'Rowan’s reply';
+    $('openingPortraitName').textContent=speaker;openingSpeaker(speaker,/rowan/i.test(speaker)?'Company captain':'Riverbend’s factor');$('openingPrompt').textContent=acknowledgeOpening?'Continue the conversation':view.complete?'Your agreement':'Rowan’s reply';
     const choices=$('openingChoices');choices.replaceChildren();
     $('openingTerms').textContent=view.complete&&!acknowledgeOpening?'Signed terms: '+deltaText(view.delta)+'.':'';
     const log=$('openingHistory');
@@ -206,12 +261,19 @@
     if(view.complete){
       const sign=button('Sign the contract',()=>{
         readLive();const next=C.signOpening(state);if(next===state)return;
-        if(save(next)){
+        if(save(R?.chapterOne(next,'signed')??next)){
           selected=C.levels[state.stage][0];say('Reedmark hired your company. The approach to Riverbend is now open.');
           render();$('mapTitle').setAttribute('tabindex','-1');$('mapTitle').focus();
         }
       });
       sign.disabled=!storage;choices.append(sign);
+      if(R){
+        const walk=button('Walk away from Iona’s commission',()=>{
+          readLive();if(!C.openingView(state)?.complete)return;
+          if(save(R.chapterOne(C.muster(state),'declined'))){selected='gate';render();$('briefTitle').focus();}
+        },'quiet');
+        walk.disabled=!storage;choices.append(walk);
+      }
     }else{
       for(const choice of view.question.options){
         const reply=button('',()=>{
@@ -245,6 +307,7 @@
   function drawAudience(visible){
     const card=$('audience');card.hidden=!visible;if(!visible)return;
     const a=C.audience(state);
+    window.RiverScenery?.backdrop(card,window.RiverScenery.mapArt[selected]??'hiring-hall');
     const label='Strategic model: '+a.model;
     $('audienceName').textContent=a.speaker;$('audienceMark').textContent=a.mark;$('audienceSeat').textContent=a.seat;
     $('audienceFace').hidden=state.stage!==1;$('audienceMark').hidden=state.stage===1;
@@ -272,7 +335,7 @@
   function companyStatus(){
     try{
       const c=window.RiverCompany.read(storage?.getItem(window.RiverCompany.SAVE));
-      return {trust:c.trust,drill:c.drill,ready:c.roster.filter(p=>p.state==='ready').length,people:window.RiverCompany.view(c).people,absent:c.roster.filter(p=>p.state==='dead').map(p=>p.name)};
+      return {trust:c.trust,drill:c.drill,ready:c.roster.filter(p=>p.state==='ready').length,people:window.RiverCompany.view(c).people,absent:c.roster.filter(p=>['dead','departed'].includes(p.state)).map(p=>p.name)};
     }catch{return {trust:0,drill:0,ready:25};}
   }
   function drawMillbrook(show){
@@ -283,6 +346,11 @@
       if(save(next)){state=next;return true;}return false;
     },choose:id=>{
       if(id==='oakenshield'||id==='debrief-next'){
+        if(id==='oakenshield'&&storage&&R){
+          readLive();
+          const road=R.read(state);
+          if(!save({...state,road:{...road,millbrookDeclined:true}}))return;
+        }
         if(id==='debrief-next'&&storage){readLive();if(state.millbrook)save({...state,millbrook:{...state.millbrook,afterRead:true}});}
         focusBrief(id==='oakenshield'?'oakenshield':'riverbend');return;
       }
@@ -305,6 +373,16 @@
     if(rec)follow.append(el('p',rec.description),el('p',summary(rec),'muted'));
     else if(status==='future')follow.append(el('p','Plotted as a future destination. No battle is available here yet.','muted'));
     else if(status==='bypassed')follow.append(el('p','You chose the other road. Restart the chapter to take this route.','muted'));
+    if(status!=='bypassed'){
+      const town={millbrook:'millbrook_town',oakenshield:'oakenshield_town'}[selected]??selected;
+      const visit=el('a','View the illustrated town','quiet');visit.href='./camp/?chapter=one&place='+town;follow.append(visit);
+      const keep={gate:'gate_castle',riverbend:'riverbend_castle',ironpeak:'ironpeak_castle',sunscar:'sunscar_castle'}[selected];
+      if(keep){const castle=el('a','View the castle','quiet');castle.href='./camp/?chapter=one&place='+keep;follow.append(castle);}
+    }
+    if(status==='open'&&['millbrook','oakenshield'].includes(selected)){
+      const company=window.RiverCompany.read(storage?.getItem(window.RiverCompany.SAVE)),E=window.RiverDailyEcho;
+      if(E?.knows(company,selected==='millbrook'?'venn_no_written_order':'knows_sable_took_river',state,1,'one'))follow.append(el('p',selected==='millbrook'?'Nessa’s road word: Venn’s badge is not a written order. Ask what Iona’s clerk actually saw.':'Nessa’s road word: Sable took the river. The Oakenshield route overlay will start open.','dialogue-facts'));
+    }
     if(selected==='riverbend'){
       const docs=el('a','Study the supplied Riverbend road and terrain references');docs.href='./reference/';follow.append(docs);
       if(status==='open')$('briefText').textContent='Hold the inner keep until relief arrives.';
@@ -314,7 +392,8 @@
       const choice=C.choiceFor(state,state.pending.prep);
       if(choice)follow.append(el('p','Audience reply: '+choice.label+'. '+choice.effect));
     }
-    const contractScene=selected==='millbrook'&&(status==='open'||!!rec?.contract);
+    const declinedMill=R?.read(state).millbrookDeclined===true||state.millbrook?.step==='declined';
+    const contractScene=selected==='millbrook'&&(status==='open'||!!rec?.contract)&&(!declinedMill||!!rec?.contract);
     drawAudience(status==='open'&&selected!=='gate'&&!contractScene);openPosture();
     drawMillbrook(contractScene);
     $('warTable').classList.toggle('roam-with-dialogue',contractScene);
@@ -323,6 +402,11 @@
       $('prepPanel').hidden=true;$('briefText').textContent='';
       if(rec)follow.replaceChildren();
       if(!recEnd)return;
+    }
+    if(selected==='millbrook'&&status==='open'&&declinedMill){
+      follow.append(el('p','You closed the Millbrook bid. Iona’s larger commission remains in force.','muted'));
+      controls.append(button('Look at Oakenshield',()=>focusBrief('oakenshield'),'quiet'));
+      return;
     }
     if(status==='in-progress'){
       const a=el('a','Reopen battle','action-primary');a.href=C.gameUrl(state.pending);
@@ -347,17 +431,43 @@
     }
     if(!storage)controls.querySelectorAll('button').forEach(b=>{if(!b.classList.contains('quiet'))b.disabled=true;});
   }
+  window.RiverInkWax?.install($('openInkWax'),()=>state,1);
   function render(){
     $('campLink').hidden=state.stage===0;
     $('silver').textContent=state.silver;$('supply').textContent=state.supply;$('renown').textContent=state.renown;
     $('arc').textContent=arcs[state.stage]+' · '+state.records.length+'/3 battles';
     $('reset').disabled=!state.stage||!storage;
     document.body.classList.toggle('in-interview',!!C.openingView(state)||replayOpeningAt!==null);
+    const roadPanel=$('roadPanel');
+    if(roadPanel)roadPanel.hidden=true;
+    document.querySelectorAll('[data-road-link]').forEach(link=>link.hidden=true);
     if(drawOpening())return;
+    if(R?.read(state).contract==='declined'){
+      drawMap();
+      $('chapterPurpose').hidden=false;
+      $('chapterPurposeText').textContent='You turned down Iona’s commission. Sable can take the grain job; her broker offers you overflow work instead.';
+      $('terrain').textContent='Outside the hiring room';
+      $('briefTitle').textContent='A job under a different name';
+      $('briefText').textContent='No commission or battle result was recorded. Take the smaller job and enter the succession without Iona’s backing.';
+      $('followUp').replaceChildren();
+      $('actionGroup').replaceChildren();
+      const sequel=el('a','Take Sable’s overflow road to Chapter II','action-primary');
+      sequel.href='./succession/?crisis=1';
+      $('actionGroup').append(sequel);
+      drawAudience(false);drawMillbrook(false);$('prepPanel').hidden=true;$('showCampaignMap').hidden=true;drawWarTable(true);
+      return;
+    }
     $('chapterPurpose').hidden=state.stage<1||state.stage>=4;
     $('chapterPurposeText').textContent=state.stage===1?'Secure a supply route to Riverbend.':state.stage===2?'Keep Riverbend’s inner keep in friendly hands until relief.':
       state.records.at(-1)?.outcome==='won'?'Open a last road so Riverbend isn’t cut off again.':'Open a road home for the retreat.';
-    drawMap();drawBrief();drawRecords();
+    drawMap();drawBrief();drawWarTable();drawRecords();
+    if(R&&state.stage>=1){
+      const company=()=>window.RiverCompany.read(storage?.getItem(window.RiverCompany.SAVE));
+      window.RiverRoadUI?.panel(roadPanel,state,1,company(),(id,choice)=>{
+        readLive();const next=R.choose(state,1,company(),id,choice);
+        if(next!==state&&save(next)){render();say('Road decision recorded.');}
+      });
+    }
   }
   $('openSceneLog').onclick=()=>$('sceneLog').showModal();
   $('openRealmMap').onclick=()=>$('sceneMap').showModal();

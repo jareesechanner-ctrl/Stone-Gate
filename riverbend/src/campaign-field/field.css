@@ -90,3 +90,11 @@ body>header{background:#182226;border-color:#394a52}
 .result-actions button{margin:0;min-height:2.75rem}
 #resultError{margin:.5rem 1.15rem;color:#ffe0c2}
 @media(max-width:680px){.command-console{gap:.48rem}.result-metrics{padding:.55rem .7rem}.result-section{margin:0 .75rem}.result-metrics>div{padding:.4rem}.result-actions{padding:.55rem .75rem .75rem}}
+#fallbackScroll{width:min(34rem,calc(100vw - 1rem));max-height:calc(100dvh - 1rem);overflow:auto;background:#252b23;color:#f6ead1;border:1px solid #c3a375;border-radius:10px;padding:1rem;box-sizing:border-box}
+#fallbackScroll::backdrop{background:#0b100cd4}
+#fallbackScroll h2{margin:.3rem 0}
+#fallbackScroll .report-kicker{font-size:.72rem;letter-spacing:.16em;color:#edc99b}
+#fallbackScroll blockquote{border-left:.2rem solid #c3a375;margin:.5rem 0;padding:.4rem .7rem}
+#fallbackScroll .report-choices{display:grid;gap:.45rem}
+#fallbackScroll .report-choices button{display:grid;text-align:left;gap:.15rem;min-height:44px}
+#fallbackScroll .report-choices small{color:#e6ca9e}

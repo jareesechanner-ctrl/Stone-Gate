@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict'),root={};
-const code=[...fs.readFileSync('dist/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+const code=[...fs.readFileSync('dist/Break-the-Line-Hold-Riverbend.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
 for(const s of code){
  new Function('window','module','require',s)(root,undefined,undefined);
  if(root.StoneOrders)break;

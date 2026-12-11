@@ -8,14 +8,15 @@
 <link rel="stylesheet" href="./claim.css">
 <link rel="stylesheet" href="../dialogue-stage.css">
 <script defer src="../camp/company.js"></script><script defer src="./claim-state.js"></script>
-<script defer src="./claim.js"></script>
-</head>
+<link rel="stylesheet" href="../road.css"><script defer src="../road-ledger.js"></script><script defer src="../road-ui.js"></script>
+<link rel="stylesheet" href="../ink-wax.css"><script defer src="../ink-wax.js"></script><script defer src="../scenery.js"></script><script defer src="../local-briefing.js"></script><script defer src="../camp/daily-echo.js"></script><script defer src="./claim.js"></script></head>
 <body>
 <header class="masthead">
   <div class="brand"><span class="brandmark">♛</span><span>Short Kings<small>The Riverbend campaign</small></span></div>
-  <nav aria-label="Campaign links"><a id="claimCamp" class="return" href="../camp/?chapter=claim">Company camp</a> <a id="returnCouncil" class="return" href="../succession/">Back to Chapter II</a></nav>
+  <nav aria-label="Campaign links"><a href="#roadPanel" data-road-link hidden>Road &amp; Company</a> <a id="claimCamp" class="return" href="../camp/?chapter=claim">Company camp</a> <a id="returnCouncil" class="return" href="../succession/">Back to Chapter II</a> <button id="openInkWax" class="ink-wax-trigger" type="button">Ink &amp; Wax Ledger</button> <a id="locationBrowse" href="../camp/?chapter=claim&amp;view=map">Locations</a></nav>
 </header>
 <main class="layout">
+<section id="locationBriefing" class="road-panel" aria-label="Location briefing" hidden></section>
   <section class="intro">
     <div><p class="eyebrow">Chapter III · The council’s last road</p>
       <h1>The Crown at the Crossing</h1>
@@ -50,7 +51,7 @@
    <div id="ledger"></div>
   </section>
   <footer class="claim-footer"><a href="../">Campaign map</a><button class="quiet" id="restart" hidden>Restart Chapter III</button></footer>
-</main>
+<section id="roadPanel" class="road-panel" aria-label="Campaign encounters" hidden></section></main>
 <dialog id="restart-dialog" aria-labelledby="restart-title"><h2 id="restart-title">Restart Chapter III?</h2><p>This clears this chapter only. Earlier chapters stay intact.</p><div class="inline-actions"><button class="quiet" id="cancel">Keep this run</button><button class="action-primary" id="reset">Restart chapter</button></div></dialog>
 </body>
 </html>

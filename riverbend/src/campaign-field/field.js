@@ -22,10 +22,12 @@ const prep=['guides','charter'].includes(active?.prep)?active.prep:'';
 const posture=(active?.stance??qs.get('stance'))==='aggressive'?'aggressive':'cautious',im=new Image(),canvas=by('field'),cx=canvas.getContext('2d'),view={heading:'N',slope:1,skew:0,billboard:[1,0,0,1,0,0],projectVector:(x,y)=>({x,y})};
 const W=T.W,H=T.H,DW=canvas.width/W,DH=canvas.height/H;
 im.src='art/'+T.id+'.webp';
-let zoom=1, camX=W/2,camY=H/2,routes=prep==='guides',orderMode='Move',last=0,owed=0,reported=false,dirty=0, marks=new WeakMap();
+let zoom=1, camX=W/2,camY=H/2,routes=prep==='guides'||active?.riverWarning===true,orderMode='Move',last=0,owed=0,reported=false,dirty=0, marks=new WeakMap();
+const Fallback=window.RiverFallback, fallbackUI=by('fallbackScroll');
+const report=()=>Fallback?.make(storage,run,active?.company?.rookSpeakUp);
 let m=S.make(posture,prep,active??{}),selection='blue-line',paused=false,formKey='',skillKey='';
 const firstDeployment=()=>S.available(m.s,'blue')[0]?.id??'blue-line';
-selection=firstDeployment();
+selection=firstDeployment();m.report=report();
 const ranks=document.createElement('details');
 ranks.className='briefing';ranks.innerHTML='<summary>Deployed soldiers</summary><p id="deployedRanks" class="brief"></p>';
 document.querySelector('.field-manual').append(ranks);ranks.hidden=!m.record.company;
@@ -69,6 +71,7 @@ function setup(){
   m.special?.type==='dispatch'?'Secure the bridge landing, seize the dispatch with foot soldiers, then walk the carrier back to the west-road extraction circle.':'';
  text('brief',(note||T.scene.note)+' '+(posture==='aggressive'?'Forced march: a short opening movement boost.':'Cautious stance: Longbows carry extra arrows.'));
  const prepNotes=[
+  active?.riverWarning?'Nessa’s river warning · approach routes shown from the start.':'' ,
   prep==='guides'?'Local guides · routes charted, wider scouting through brush.':
    prep==='charter'?m.record.charter?'War charter · +1 contract pikeman available and +18 seconds.':'War charter · +18 seconds. The original contract pikeman is unavailable.':'',
   m.heroActive?(m.hero==='mara'?'Mara’s counsel · Ward Infantry take 20% less frontal melee damage while their Shield Wall is settled.':'Edwin’s counsel · Ward Infantry recover 18% faster in the first 12 seconds of melee.'):
@@ -189,16 +192,17 @@ by('leave').onclick=e=>{
 by('fightOn').onclick=()=>{by('withdraw').close();paused=false;sync();};
 by('withdraw').addEventListener('cancel',e=>{e.preventDefault();by('fightOn').click();});
 by('withdrawNow').onclick=()=>{by('withdraw').close();S.withdraw(m);sync();};
-by('retry').onclick=()=>{m=S.make(posture,prep,active??{});selection=firstDeployment();paused=false;reported=false;eventKey=reserveKey='!';marks=new WeakMap();orderMode='Move';owed=0;by('result').close();sync();};
+by('retry').onclick=()=>{m=S.make(posture,prep,active??{});m.report=report();selection=firstDeployment();paused=false;reported=false;eventKey=reserveKey='!';marks=new WeakMap();orderMode='Move';owed=0;by('result').close();sync();};
 by('result').addEventListener('cancel',e=>e.preventDefault());
 by('save').onclick=()=>{
  if(!m.done)return;
+ if(m.report?.results.length)m.done.fallbackReports=m.report.results.slice(0,8);
  const status=run?receipt.save(storage,run,T.id,m.done):'trial';
  if(status==='error'){by('resultError').hidden=false;text('resultError','Couldn’t safely save this result. Check browser storage.');return;}
  location.href=returnPath+returnParams+(['saved','existing'].includes(status)?(returnParams?'&':'?')+'result='+encodeURIComponent(run):'');
 };
 document.addEventListener('keydown',e=>{
- if(e.repeat||['BUTTON','SELECT','A'].includes(document.activeElement.tagName)||m.done)return;
+ if(e.repeat||fallbackUI.open||['BUTTON','SELECT','A'].includes(document.activeElement.tagName)||m.done)return;
  if(e.code==='Space'){e.preventDefault();if(m.mode==='ready')by('start').click();else by('pause').click();}
  if(/^[1-4]$/.test(e.key)){selection=m.s.squads.filter(q=>q.team==='blue')[Number(e.key)-1].id;sync();}
  if(e.key.toLowerCase()==='h'&&chosen()){S.issue(m,selection,'Hold');sync();}
@@ -296,6 +300,16 @@ function paint(now){
   cx.fillStyle=q===sel?'#fff0b4':color[q.team];cx.font='bold 10px system-ui';cx.textAlign='center';cx.fillText(B.count(q).toString(),0,-1);
   cx.restore();
  }
+ if(m.turnCue&&s.time-m.turnCue.at<.85){
+  const a=m.turnCue, k=clamp((s.time-a.at)/.85,0,1);
+  cx.save();cx.lineWidth=2;cx.strokeStyle='rgba(255,200,118,.88)';
+  for(let j=0;j<5;j++){
+   const f=(v)=>({x:a.from.x+(a.to.x-a.from.x)*v,y:a.from.y+(a.to.y-a.from.y)*v-Math.sin(Math.PI*v)*(12+j*4)+j*2});
+   const u=f(Math.max(0,k-.12)),v=f(k);
+   cx.beginPath();cx.moveTo(u.x,u.y);cx.lineTo(v.x,v.y);cx.stroke();
+  }
+  cx.restore();
+ }
  for(const a of s.projectiles){
   if(a.tx===undefined||a.ty===undefined)continue;
   const paint=window.RiverPresentation,t=a.time/a.life;
@@ -334,9 +348,13 @@ function sync(){
  text('nextOrder',guide.hint);by('findObjective').hidden=!guide.point;if(guide.point)text('findObjective',guide.label);
  text('installment',pay);by('installment').hidden=!pay;showFieldNotes(q);
  by('objectivePlan').hidden=!special||!by('objectivePlan').textContent;
+ if(q?.departed){selection=firstDeployment();formKey='';skillKey='';}
  const empty=!S.available(s,'blue').length;
  by('start').disabled=m.mode!=='ready'||empty;by('planFirst').disabled=by('start').disabled;by('planFirst').hidden=m.mode!=='ready';
- by('pause').disabled=m.mode!=='running';text('pause',paused?'Resume':'Pause');
+ const reserveButton=by('markReserve');reserveButton.hidden=!m.report?.active;
+ reserveButton.disabled=!q||!!m.done||!Fallback?.available(q)||q.moving||q.contactRead?.engaged||q.fieldEscort;
+ text('markReserve',q&&m.report?.reserve===q.id?'Clear reserve':'Mark as reserve');reserveButton.setAttribute('aria-pressed',String(!!q&&m.report?.reserve===q.id));
+ by('pause').disabled=m.mode!=='running'||fallbackUI.open;text('pause',paused?'Resume':'Pause');
  by('routes').setAttribute('aria-pressed',String(routes));text('routes',routes?'Hide paths':'Show paths');
  text('selected',q?.name||'Select a squad');
  text('squadState',q?S.describe(s,q)+' · Morale '+Math.floor(q.morale)+(q.fieldDeputy?.hp>0?' · Acting lead: '+q.fieldDeputy.name:'')+(q.role==='archers'?' · '+q.ammo+' arrows':''):'');
@@ -346,7 +364,7 @@ function sync(){
  text('mapHint',({Move:'Tap ground to move. Tap a visible rival to attack.',Attack:'Tap a visible rival to order a direct attack.',Advance:'Tap ground to advance and engage enemies along the way.'})[orderMode]);
  for(const b of artButtons())b.setAttribute('aria-pressed',String(display===b.dataset.art));
  for(const el of by('roster').querySelectorAll('button')){
-  const a=s.squads.find(q=>q.id===el.dataset.id),label=B.count(a)+' / '+a.n+(a.rout?' · Routed':a.campWounded||a.campDead?' · '+(a.campWounded+a.campDead)+' unavailable':'');
+  const a=s.squads.find(q=>q.id===el.dataset.id),label=a.departed?'Departed':B.count(a)+' / '+a.n+(a.rout?' · Routed':a.campWounded||a.campDead?' · '+(a.campWounded+a.campDead)+' unavailable':'');
   el.setAttribute('aria-pressed',String(a===q));el.disabled=!B.count(a)||a.rout;
   if(el.lastChild.textContent!==label)el.lastChild.textContent=label;
  }
@@ -388,10 +406,50 @@ function sync(){
   text('resultCarry',d.carry);by('resultError').hidden=true;by('result').showModal();
  }
 }
+function displayFallback(event){
+ if(!event||fallbackUI.open||by('withdraw').open||by('result').open)return;
+ paused=true;owed=0;
+ by('fallbackPortrait').hidden=event.who.name!=='Rook';
+ fallbackUI.querySelector('.bd-cutout').toggleAttribute('hidden',event.who.name==='Rook');
+ text('fallbackSpeaker',event.who.name);text('fallbackWords','“'+event.line+'”');text('fallbackStatus','');
+ const q=m.s.squads.find(p=>p.id===event.id), spare=Fallback.reserve(m.report,m,q=>T.media(q,event.goal.x,event.goal.y)&&T.path(q,q,event.goal)?.length);
+ const rows=[
+  ['reserve','Pragmatic · Send the reserve','Send '+(spare?.name??'the reserve')+' to their mark. Hold it until we know more.','Commits the named reserve here. It won’t be free to cover another position.',!spare],
+  ['hold','Principled · Hold where they are','Stop pulling '+event.name+' across the field. Hold the ground they’re on.','Replaces their move with Hold. The fallback point remains uncovered.',false],
+  ['direct','Take direct control','','Selects '+event.name+' and centers the camera. No new order. The map stays paused.',false],
+  ['keep','Keep the existing order','','Dismiss the scroll and resume the current orders.',false]
+ ];
+ by('fallbackStrategy').open=false;by('fallbackStrategy').hidden=!spare;
+ by('fallbackChoices').replaceChildren(...rows.map(([id,label,line,cost,disabled],index)=>{
+  const b=document.createElement('button');b.type='button';b.disabled=disabled;
+  const [tone,action]=label.includes(' · ')?label.split(' · '):[id==='keep'?'Guarded':'Direct',label];
+  b.dataset.tone=tone.toLowerCase();const tag=document.createElement('span');tag.className='bd-tag';tag.textContent=(index+1)+' · '+tone;
+  const a=document.createElement('strong');a.textContent=action;b.append(tag,a);
+  if(line){const l=document.createElement('span');l.className='bd-effect';l.textContent='“'+line+'”';b.append(l);}
+  const c=document.createElement('small');c.textContent=disabled?'No marked reserve is free and able to reach the point.':cost;b.append(c);
+  b.onclick=()=>{
+   if(!Fallback.answer(m.report,m,id,(q,order,p)=>S.issue(m,q.id,order,p))){text('fallbackStatus','That order isn’t available. Choose another reply.');return;}
+   fallbackUI.close();paused=id==='direct';
+   if(id==='direct'&&q){selection=q.id;setZoom(Math.max(zoom,1.45),q.x,q.y);}
+   canvas.focus({preventScroll:true});sync();
+  };
+  return b;
+ }));
+ fallbackUI.showModal();by('fallbackHeading').focus({preventScroll:true});sync();
+}
+fallbackUI.addEventListener('cancel',e=>e.preventDefault());
+by('markReserve').onclick=()=>{
+ const q=chosen();if(!q||!m.report)return;
+ m.report.reserve=m.report.reserve===q.id?null:q.id;sync();
+};
 function frame(now){
  if(last&&m.mode==='running'&&!paused){
   owed+=Math.min(.1,(now-last)/1000)*Number(by('speed').value);
-  let i=0;while(owed>=1/45&&i++<10&&!m.done){S.next(m,1/45);owed-=1/45;}
+  let i=0;while(owed>=1/45&&i++<10&&!m.done){
+   S.next(m,1/45);owed-=1/45;
+   const incoming=Fallback?.observe(m.report,m,line=>B.say(m.s,line));
+   if(incoming){displayFallback(incoming);break;}
+  }
  }else owed=0;
  last=now;if(now-dirty>125){sync();dirty=now;}paint(now);requestAnimationFrame(frame);
 }

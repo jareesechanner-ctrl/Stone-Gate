@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const C=window.Succession,J=window.RiverTownJobs,W=window.RiverCrisis,query=new URL(location.href).searchParams;
+const L=window.RiverLoyalty,R=window.RiverRoad,C=window.Succession,J=window.RiverTownJobs,W=window.RiverCrisis,query=new URL(location.href).searchParams;
 const trial=query.get('crisis')==='1', liveSave=trial?W.SAVE:C.SAVE, here=location.pathname+(trial?'?crisis=1':'');
 const $=id=>document.getElementById(id);
 const el=(tag,copy,style)=>{const n=document.createElement(tag);if(copy!=null)n.textContent=copy;if(style)n.className=style;return n;};
@@ -24,11 +24,15 @@ function receive(){
  if(id!==state.pending.runId)return;
  try{
   const record=JSON.parse(store.getItem(C.receipt(id))||'null'), accepted=C.accept(state,record),next=accepted&&(J?.resolve(accepted)??accepted);
-  if(next&&save(next)){store.removeItem(C.receipt(id));history.replaceState(null,'',here);note('Dispatch recorded. The company moves forward.');}
+  if(next){
+   // A finalized field receipt applies the consequence once; no departure on a preview.
+   const final=L?.resolve(next,state.pending,record)??next;
+   if(save(final)){reconcileDeparture();store.removeItem(C.receipt(id));history.replaceState(null,'',here);note('Dispatch recorded. The company moves forward.');}
+  }
   else if(query.has('result'))note('There is no matching finished report. Reopen your expedition if needed.');
  }catch{note('The battle report could not be read.');}
 }
-if(trial)$('companyCamp').href='../camp/?chapter=crisis';
+if(trial){$('companyCamp').href='../camp/?chapter=crisis';if($('locationBrowse'))$('locationBrowse').href='../camp/?chapter=crisis&view=map';}
 receive();
 function change(fn){if(save(fn(state)))render();}
 function button(label,fn,disabled=false,primary=false){
@@ -87,6 +91,7 @@ function company(){
  p.append(d);
  if(J){
   const v=J.view(state),board=disclosure('town');board.append(el('summary','Town jobs & non-combat hires'));
+  const placePlate=window.RiverScenery?.plate('granary-office');if(placePlate)board.append(placePlate);
   for(const person of v.people||[]){
    const row=el('div',null,'group');row.append(el('p',person.name+' · '+person.role));
    if(!person.hired)row.append(button('Hire '+person.name+' · '+person.cost+' silver',()=>change(s=>J.hire(s,person.id)??s),!!state.pending||C.done(state)||state.silver<person.cost));
@@ -107,7 +112,7 @@ function log(){
   const li=el('li'),d=disclosure('report-'+r.runId);
   li.append(el('strong',C.names[r.map]+' · '+(r.outcome==='won'?'Victory':'Defeat')),el('p',r.choice+' · '+r.pay+' silver earned','muted'));
   if(r.dossier?.copy)li.append(el('p',r.dossier.copy));
-  for(const event of r.events)li.append(el('p',event));
+  for(const event of (r.events??[]))li.append(el('p',event));
   d.append(el('summary',r.lesson.model+' · Reflect on the outcome'));
   if(r.lesson.prediction)d.append(el('p','Your forecast: '+r.lesson.prediction));
   d.append(el('p','Observed: '+r.lesson.evidence),el('p',r.lesson.question));
@@ -150,11 +155,40 @@ function diplomacy(p){
  }
 }
 function uuid(){return crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');}
+function reconcileDeparture(){
+ const d=state?.loyalty?.departure;
+ if(d&&!window.RiverCompany?.applyDeparture(store,d)){note('The departure is on record. Reload the ledger before marching.');return false;}
+ return true;
+}
+function party(){return window.RiverCompany?.read(store?.getItem(window.RiverCompany.SAVE));}
+function review(){
+ if(!state||!L)return;
+ reconcileDeparture();
+ const next=L.review(state,party());
+ if(next!==state)save(next);
+}
 function audience(){
  const p=$('audience');p.replaceChildren();
+ const backdrop=state?.road?.ending==='dead'?'shuttered-yard':state?.road?.ending||['alone','subordinate'].includes(state?.road?.party)?'ashes':
+  !state?'gate-castle':state.stage===0?'gate-castle':state.stage===1?'riverbend':'council-hall';
+ window.RiverScenery?.backdrop(p,backdrop);
+ if(state&&R&&(R.read(state).ending||R.ctx(state,2,party()).alone)){
+  p.append(el('span','COMPANY RECORD','label'),el('h2',R.read(state).ending?'The road ends here':'No company to muster'),
+   el('p',R.read(state).ending?'Your current run is closed. The outcome is in Road & Company.':'Choose paid subordinate work, a local introduction, or retirement in Road & Company. No army will be assigned.'));
+  if(R.read(state).ending)p.append(button('Archive this run and start Chapter II again',()=>{
+   if(!window.confirm('Archive this ending and begin a new Chapter II run? The shared company’s wounds and memorial stay.'))return;
+   try{store.setItem(liveSave+'.last-ending',JSON.stringify(state));if(save(C.fresh(state.previous||state.road?.contract==='declined'?chapterOne:null,trial)))render();}
+   catch{note('The ending could not be archived. Nothing was replaced.');}
+  },!store));
+  return;
+ }
  if(!state){
   p.append(el('span','The succession','label'),el('h2','A client becomes a claimant'),portrait('rowan'),
    el('p','Your father’s seat is empty, but Rowan’s name means more at a pay table than in a throne room. The campaign begins with a company, a contract, and two siblings who each say the realm has already chosen.'));
+  if(chapterOne?.road?.contract==='declined')p.append(button('Take Sable’s overflow job',()=>{
+    const n=C.fresh(chapterOne,trial);
+    if(save({...n,silver:Math.min(n.silver,8)}))render();
+  },!store,true));
   if(C.importable(chapterOne))p.append(button('Continue from your Chapter I campaign',()=>{if(save(C.fresh(chapterOne,trial)))render();},!store,true));
   p.append(button(C.importable(chapterOne)?'Start Chapter II without importing':'Start Chapter II with a fresh company',()=>{if(save(C.fresh(null,trial)))render();},!store));
   if(trial)p.append(el('p','This crisis keeps a separate chapter save. Your company roster is shared; finish any active expedition before marching.','muted'));
@@ -185,7 +219,7 @@ function audience(){
  const scene=C.scenes[state.stage],map=battleMap(),crisis=state.crisis;
  const sceneTitle=crisis&&state.stage===2?'The Road to the Witnesses':scene.title;
  p.append(el('span','ACT '+(state.stage+1)+' / 3','label'),el('h2',sceneTitle));
- const exchange=el('div',null,'council-exchange');
+ const exchange=el('div',null,'council-exchange council-ribbon');
  exchange.append(portrait(scene.speaker));p.append(exchange);
  if(state.stage===0&&state.previous){
   const [approach,hold]=state.previous;
@@ -197,7 +231,8 @@ function audience(){
  if(state.stage>0&&state.records.at(-1)?.dossier?.copy)p.append(el('p','Last report: '+state.records.at(-1).dossier.copy,'muted'));
  const spoken=crisis&&state.stage===0?'“When you left, I kept your seat at supper for a month,” Elara says. “Now Cael wants Father’s, and the people at Oakenshield would just like a road home.”':
   crisis&&state.stage===2?'“The council needs somebody who was there,” Iona says. “We can bring the evidence ourselves, or keep the crossroads open long enough for the witnesses to come to us.”':scene.text;
- exchange.append(el('p',spoken,'scene-quote'));
+ const words=el('p',spoken,'scene-quote');
+ exchange.append(window.RiverScenery?.speakerPlate(words,C.cast[scene.speaker]?.[0]||scene.speaker,{role:'Succession audience',noListener:scene.speaker==='rowan'})??words);
  if(crisis&&state.stage===0&&!crisis.signal){
   p.append(el('p','Choose whose message to carry. It affects the houses’ first moves, but is not a final oath.'));
   const replies=el('div',null,'choices');
@@ -239,11 +274,55 @@ function audience(){
  lab.append(select);model.append(lab);p.append(model);
  const go=button(state.choice?'March to '+C.names[map]:'Choose a commission first',()=>{
   if(trial&&window.RiverCompany?.locked(store)){note('Finish or withdraw your other expedition before this company marches again.');return;}
+  if(!reconcileDeparture())return;
+  review();
+  const l=L?.raw(state);
+  if(l?.warning&&!l.decision){note('The Longbows’ warning needs an answer before the crossing.');$('loyaltyPanel')?.scrollIntoView({block:'start'});return;}
+  if(l?.named&&!l.named.settled){note('Settle the camp leaders’ notice before marching.');$('loyaltyPanel')?.scrollIntoView({block:'start'});return;}
   const next=C.launch(state,uuid());if(!next)return;
-  if(save(next))location.assign(C.gameUrl(state.pending));
+  const betrayal=L?.expedition(state,party());
+  if(save(betrayal?{...next,pending:{...next.pending,betrayal}}:next))location.assign(C.gameUrl(state.pending));
  },!state.choice||!C.canChoose(state,state.choice),true);go.classList.add('after');p.append(go);
 }
-function render(){drawPurse();drawMap();regional();company();audience();log();}
+window.RiverInkWax?.install($('openInkWax'),()=>state,2);
+function drawSmithy(){
+ const dest=$('smithyScene'),P=window.RiverPrivateBeats;
+ if(!dest||!P)return;
+ const scene=P.roadScene(P.context(store,trial?'crisis':'succession',party(),state));
+ const wasOpen=dest.querySelector('details')?.open;
+ dest.hidden=!scene;dest.replaceChildren();
+ if(!scene)return;
+ const detail=el('details');detail.open=!!wasOpen;
+ detail.append(el('summary',scene.title));
+ const plate=window.RiverScenery?.plate('smithy');if(plate)detail.append(plate);
+ detail.append(el('p',scene.setup,'muted'));
+ for(const line of scene.lines){
+  const p=el('p');p.append(el('strong',line.who+': '),document.createTextNode('“'+line.text+'”'));detail.append(p);
+ }
+ dest.append(detail);
+}
+function render(){
+ window.RiverLocalBrief?.render($('locationBriefing'),{state,active:state&&state.stage<3&&!state.road?.ending?battleMap():null,
+  records:[...(state?.previous??[]),...(state?.records??[])],nativeURL:'#audience',controlsLabel:'Go to this expedition’s orders'});
+ drawSmithy();
+ review();drawPurse();drawMap();regional();company();audience();log();
+ if(L)window.RiverLoyaltyUI?.draw($('loyaltyPanel'),state,party(),(kind,id)=>{
+   const latest=C.load(store?.getItem(liveSave));if(!latest)return;
+   const next=kind==='archer'?L.decide(latest,party(),id):L.named(latest,party(),id);
+   if(next!==latest&&save(next)){reconcileDeparture();render();note('The company recorded your answer.');}
+ });
+ if(R)window.RiverRoadUI?.panel($('roadPanel'),state,2,party(),(id,choice)=>{
+  const latest=C.load(store?.getItem(liveSave))??state;
+  const next=R.choose(latest,2,party(),id,choice);
+  if(next!==latest&&save(next)){render();note('Road decision recorded.');}
+ },key=>{const next=R.solo(state,key);if(next!==state&&save(next))render();});
+}
+window.addEventListener('pageshow',()=>{
+ const next=store&&C.load(store.getItem(liveSave));if(next&&next!==state){state=next;receive();render();}
+});
+window.addEventListener('storage',e=>{
+ if(e.key===liveSave){const next=C.load(store?.getItem(liveSave));if(next){state=next;render();}}
+});
 render();
 if(!store)note('This campaign needs browser storage to save choices. Your other chapters haven’t been changed.');
 })();

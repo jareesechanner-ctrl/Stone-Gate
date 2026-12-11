@@ -11,7 +11,9 @@ function active(storage,id,map){
   if(p?.runId===id&&p.map===map){
    const company=root.RiverCompany?.profile(storage);
    const extra=chapter.endsWith('-crisis')?{chapter:chapter.split('-')[0],crisis:true}:chapter==='one'?{}:{chapter};
-   return company?{...p,...extra,company}:{...p,...extra};
+   const E=root.RiverDailyEcho,C=root.RiverCompany;
+   const riverWarning=chapter==='one'&&map==='oakenshield'&&E&&C&&E.knows(C.read(storage.getItem(C.SAVE)),'knows_sable_took_river',s,1,'one');
+   return {...p,...extra,...(company?{company}:{}),...(riverWarning?{riverWarning:true}:{})};
   }
  }catch{/* one unreadable save cannot invalidate another chapter */}
  return null;

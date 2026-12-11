@@ -20,7 +20,7 @@ const keep=new Map(),storage={getItem:k=>keep.get(k)??null,setItem:(k,v)=>keep.s
 let locked=false;
 const issued=[],events={};
 const view={day:4,energy:3,coin:4,trust:2,drill:0,brief:'The path has a toll.',log:['Asta fell on the field.'],
- people:[{id:'mara',name:'Rook',role:'Vanguard',slot:'shield',state:'ready',portrait:'portraits/rook.webp',trust:2,line:'I keep the watch.',topics:[{id:'mara:listen',label:'Ask about the road',answered:false},{id:'mara:ask',label:'Ask about her fears',answered:false}]},
+ people:[{id:'mara',name:'Rook',role:'Vanguard',slot:'shield',state:'ready',portrait:'portraits/rook.webp',trust:2,line:'I keep the watch.',conversations:[{id:'listen',title:'The quiet bank',setup:'Rook sets down a stone.',answered:false,model:['Value of information','Ask what would change the order.','Check the budget before bidding.'],replies:[{id:'principled',tone:'Principled',line:'Which bank stays shallow?',energy:1,coin:0,applied:{trust:1,company:0}}]}]},
   {id:'edwin',name:'Isel',role:'Archer',slot:'bow',state:'wounded',portrait:'portraits/isel.webp',topics:[]},
   {id:'asta',name:'Asta',role:'Pikeman',slot:'pike',state:'dead',portrait:'portraits/rook.webp',topics:[]}],
  encounter:{title:'A light at the hedge',text:'You hear a traveler knocking.',options:[{id:'listen',label:'Listen',details:'A warning.',cost:1}]},
@@ -30,7 +30,7 @@ const C={SAVE:'company-test',fresh:()=>structuredClone(view),read:r=>r?JSON.pars
   issued.push(o);
   if(o.type==='train')return {ok:false,message:'The ground is too wet.'};
   s.energy-=1;
-  if(o.type==='talk'){s.people[0].topics.find(t=>t.id===o.id).answered=true;s.people[0].reply='I know where the bank is shallow.';}
+  if(o.type==='reply'){assert.equal(o.id,'mara:listen:principled');const t=s.people[0].conversations[0];t.answered=true;t.memory={line:t.replies[0].line,tone:'Principled',copy:'I know where the bank is shallow.',energy:1,coin:0,trust:1,company:0};}
   if(o.type==='treat'){s.people[1].state='ready';s.coin-=1;}
   if(o.type==='encounter')s.encounter=null;
   return {ok:true,state:s,message:'Recorded.'};
@@ -45,9 +45,10 @@ assert.deepEqual(tree(nodes.profile).filter(n=>n.tag==='img').map(n=>n.src),['po
 assert.match(text(nodes.journal),/Asta fell/);
 assert.equal(byAction('train').disabled,false);
 byAction('train').onclick();assert.match(nodes.notice.textContent,/wet/);assert.equal(JSON.parse(keep.get(C.SAVE)).energy,3,'failed actions must not spend');
-byAction('talk-mara:listen').onclick();
+assert.match(text(nodes.profile),/Which bank stays shallow/);assert.match(text(nodes.profile),/Principled.*1 energy.*personal trust/);assert.match(text(nodes.profile),/Strategy note · Value of information/);
+byAction('reply-mara:listen:principled').onclick();
 assert.equal(JSON.parse(keep.get(C.SAVE)).energy,2);
-assert(byAction('talk-mara:listen').disabled);
+assert.equal(byAction('reply-mara:listen:principled'),undefined);
 assert.match(text(nodes.profile),/shallow/);
 nodes.roster.children[1].onclick();
 assert.match(text(nodes.profile),/Tend wound/);

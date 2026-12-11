@@ -15,7 +15,7 @@ for name in ('campaign','campaign-field'):
  destination.mkdir(parents=True,exist_ok=True)
  for path in sorted(source.rglob('*')):
   rel=path.relative_to(source)
-  if path.is_file() and path.suffix.lower() in runtime and not any(x.startswith('.') or x in {'tests','test','__pycache__'} for x in rel.parts) and not path.name.startswith('test-'):
+  if path.is_file() and path.suffix.lower() in runtime and not any(x.startswith('.') or x in {'tests','test','__pycache__'} for x in rel.parts) and not path.name.startswith('test-') and path.name!='README.txt':
    out=destination/rel
    out.parent.mkdir(parents=True,exist_ok=True)
    shutil.copyfile(path,out)

@@ -1146,7 +1146,8 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=x=>Math.min(100,Math.max(0,x));
 const leader=q=>{
  const c=q.units?.find(u=>u.i===0||u.leader);
- return c?.hp>=.4*(c.maxhp??c.maxHp??officerHP)?1:c?.hp>0?.78:.5;
+ if(!c||!(c.hp>0))return .5;
+ return c.hp>=.4*(c.maxhp??c.maxHp??officerHP)?1:.78;
 };
 const alive=(q,api)=>q&&!q.rout&&!q.routed&&q.morale>=moraleBreak&&
  (api.count?.(q)??q.units?.filter(u=>u.hp>0).length??q.n??0)>0;
@@ -5654,17 +5655,17 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
 /* Authored Short Kings rigs, rendered from eight angles. Visual state only. */
 (()=>{
  const A=window.ShortKingsAtlas,L=window.ShortKingsLongswordAtlas,S=window.ShortKingsSignatures,P=window.RiverPresentation;
- const createPages=a=>(a.urls||[a.url]).map(src=>{const image=new Image();image.src=src;return image;});
- const pages=createPages(A), longPages=L?createPages(L):[], signaturePages=S?createPages(S):[];
+ const createPages=(a,optional=false)=>(a.urls||[a.url]).map(src=>{const image=new Image();image.decoding='async';if(optional)image.fetchPriority='low';image.src=src;return image;});
+ const pages=createPages(A), longPages=L?createPages(L,true):[], signaturePages=S?createPages(S,true):[];
  const allPages=pages.concat(longPages); // Optional signature art never stalls the base roster.
  const img={get complete(){return allPages.every(p=>p.complete);},addEventListener(...args){for(const p of allPages)p.addEventListener(...args);}};
  const roles={archers:'archers',spears:'spears',cavalry:'cavalry'};
  const clip=new WeakMap(), K=.232, TAU=2*Math.PI;
  const pagesReady=p=>p.every(i=>i.complete&&i.naturalWidth);
- const loaded=()=>pagesReady(allPages);
+ const loaded=()=>pagesReady(pages);
  const wrap=t=>(t%1+1)%1;
- function frameFor(q,u,t,stride,gait,view,s,motion){
-  const long=u.longSword===true&&!!L, set=long?L.frames:A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
+ function frameFor(q,u,t,stride,gait,view,s,motion,allowLong=true){
+  const long=allowLong&&u.longSword===true&&!!L, set=long?L.frames:A.frames[roles[q.role]||(u.i===0?'officer':'infantry')];
   const p=window.RiverAngleArt.readPose(q,u,t,{moving:stride>4.2},s);
   const wallReady=shieldWallReady(s,q,u);
   const wallFront=wallReady&&shieldFront(q).includes(u);
@@ -5787,8 +5788,8 @@ if(typeof module!=='undefined')module.exports=root.RiverPresentation;
   return {index:(special?S.frames:set)[key][phase][dir][q.team==='blue'?1:0], key, phase, angle, dir, contact, down, downSince:k.downSince, locked, bashAge, blockAge, attackAt:k.attackAt, move:paletteMove?.id,moveAge:age,long,special,hitProgress:hurt?p.progress:null,hitFacing:hurt?p.aim:null};
  }
  function draw(ctx,q,u,x,y,t,stride,gait,view,s,motion){
-  if(!pagesReady(pages)||u.longSword===true&&L&&!pagesReady(longPages))return false;
-  const f=frameFor(q,u,t,stride,gait,view,s,motion),horse=q.role==='cavalry',v=view.projectVector(Math.cos(f.angle),Math.sin(f.angle));
+  if(!pagesReady(pages))return false;
+  const f=frameFor(q,u,t,stride,gait,view,s,motion,pagesReady(longPages)),horse=q.role==='cavalry',v=view.projectVector(Math.cos(f.angle),Math.sin(f.angle));
   ctx.save();ctx.translate(x,y);ctx.transform(...view.billboard);
   if(!f.down){
    ctx.fillStyle='#151f1a71';ctx.beginPath();

@@ -1,13 +1,13 @@
 (function(){
  'use strict';
- const C=window.CrownClaim, crisis=new URLSearchParams(location.search).get('crisis')==='1', saveKey=crisis?'riverbend.campaign.claim.crisis.v1':C.SAVE, $=id=>document.getElementById(id);
+ const R=window.RiverRoad,C=window.CrownClaim, crisis=new URLSearchParams(location.search).get('crisis')==='1', saveKey=crisis?'riverbend.campaign.claim.crisis.v1':C.SAVE, $=id=>document.getElementById(id);
  let storage;
  try{storage=window.localStorage;storage.getItem(saveKey);}catch{}
  let s=storage?C.read(storage,crisis):null;
  const create=(tag,copy,css)=>{const elt=document.createElement(tag);if(copy)elt.textContent=copy;if(css)elt.className=css;return elt;};
  const notice=copy=>{$('notice').hidden=!copy;$('notice').textContent=copy||'';};
  const root=$('content');
- if(crisis){$('claimCamp').href='../camp/?chapter=claim-crisis';$('returnCouncil').href='../succession/?crisis=1';}
+ if(crisis){if($('locationBrowse'))$('locationBrowse').href='../camp/?chapter=claim-crisis&view=map';$('claimCamp').href='../camp/?chapter=claim-crisis';$('returnCouncil').href='../succession/?crisis=1';}
  function link(copy,url,css='quiet'){const a=create('a',copy,css);a.href=url;return a;}
  function button(copy,act,css='quiet'){const b=create('button',copy,css);b.type='button';b.addEventListener('click',act);return b;}
  function put(next){try{storage.setItem(saveKey,JSON.stringify(next));s=next;return true;}catch{notice('Campaign progress could not be written in this browser.');return false;}}
@@ -25,8 +25,9 @@
  }
  function diplomat(p,speaker,quote,seal){
    const face=create('div',null,'diplomat'),words=create('div');
-   words.append(create('strong',speaker,'quote-label'),create('p',quote,'quote'));
-   face.append(portrait(p,seal),words);root.append(face);
+   const line=create('p',quote,'quote');
+   words.append(window.RiverScenery?.speakerPlate(line,speaker,{role:'Council record',noListener:p==='rowan'})??line);
+   face.classList.add('council-ribbon');face.append(portrait(p,seal),words);root.append(face);
  }
  function block(head,copy,css='lesson-card'){
    const el=create('div',null,css);el.append(create('strong',head),create('p',copy));return el;
@@ -80,6 +81,11 @@
     b.append(create('b',c.title),create('span',c.text),create('small',choiceLabel(c)+(C.affordable(s,c)?'':' · Not enough in the company’s stores')));
     b.disabled=!C.affordable(s,c);choices.append(b);
    }
+   if(R&&book.id==='terms'){
+    const leave=create('details',null,'scene-reference');
+    leave.append(create('summary','Walk away without a compact'),create('p','Rowan leaves the succession to the others. This closes the run without a final battle. It does not broker shared rule.'),button('Confirm withdrawal from the council',()=>{live();const next=R.walk(s);if(next!==s)change(next);}));
+    choices.append(leave);
+   }
    root.append(choices,notes);
  }
  function newId(){return crypto.randomUUID?.()??('claim-'+Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>x.toString(16).padStart(2,'0')).join(''));}
@@ -111,6 +117,9 @@
   heading(f.title);root.append(create('p',f.text,'brief-copy'));
   if(f.rivalSpeaker===true)diplomat('sable','Captain Sable',f.rival,'⚑');
   else root.append(create('p',f.rivalSpeaker===false?f.rival:'The field report is one piece of the council’s record.','muted'));
+  const evidence=create('section',null,'analysis-card');evidence.append(create('h3','What the council could put on record'));
+  for(const line of f.evidence??C.hearingEvidence(s))evidence.append(create('p',line));
+  root.append(evidence);
   root.append(block('A choice carried forward',f.callback,'witness'),block('Iona’s position',f.bond,'witness'),block('Field dispatch',f.audit,'analysis-card'),
    block('First-order effect',f.immediate,'analysis-card'),block('The feedback loop',f.feedback,'analysis-card'),
    block('Opportunity cost',f.lesson,'lesson-card'));
@@ -131,12 +140,37 @@
   },'quiet');
   swap.disabled=!!s.pending;d.append(swap);root.prepend(d);
  }
+ window.RiverInkWax?.install($('openInkWax'),()=>s,3);
  function render(focus=false){
   root.replaceChildren();resources();roads();
+  window.RiverLocalBrief?.render($('locationBriefing'),{state:s,active:s?.stage===3&&!s.road?.ending?s.map:null,
+   records:[...(s?.carried??[]),...(s?.records??[])],nativeURL:'#content',
+   controlsLabel:'Go to the Crossing orders',
+   instruction:s?.stage<3?'Read this briefing now. You can choose the final expedition after the audiences.':null});
+  window.RiverScenery?.backdrop(root,s?.stage===3?(window.RiverScenery.mapArt[s.map]??'crossing'):'council-hall');
+  if(R){
+   const company=()=>window.RiverCompany.read(storage?.getItem(window.RiverCompany.SAVE));
+   window.RiverRoadUI?.panel($('roadPanel'),s,3,company(),(id,choice)=>{
+    live();const next=R.choose(s,3,company(),id,choice);if(next!==s)change(next);
+   });
+  }
   $('subtitle').textContent=s?'You can win a road without winning a realm.':'Decide who will rule, what it costs, and what survives the fight.';
   $('beat').textContent=!s?'The succession dossier':s.stage<3?'Audience '+(s.stage+1)+' of 3':s.stage===3?'The final dispatch':'The council record';
+  if(s&&R?.read(s).ending){
+   heading('Rowan leaves the council to others');
+   for(const line of R.read(s).epilogue??[])root.append(create('p',line,'brief-copy'));
+   if(focus)$('scene-title').focus();
+   return;
+  }
   if(!s){
    const carry=storage&&C.previous(storage,crisis);
+   let earlier=null;
+   try{earlier=JSON.parse(storage?.getItem(crisis?'riverbend.campaign.succession.crisis.v1':C.PREVIOUS)||'null');}catch{}
+   if(earlier?.road?.ending==='dead'||earlier?.road?.ending==='retired'||earlier?.road?.party==='subordinate'){
+    heading('Rowan is not standing for the council');
+    root.append(create('p','This campaign already took a different road. Read its outcome in the Chapter II ledger.'),link('Return to Chapter II','../succession/'+(crisis?'?crisis=1':'')));
+    return;
+   }
    heading(carry?'A hearing at the crossing':'Begin at the council');
    diplomat('rowan','Captain Rowan',carry?'What we promised on the road is waiting for us in the council chamber.':'The crown is disputed. Elara lays claim to the seal, Cael to the army, and the houses are watching the company I raised.','♜');
    root.append(create('p',carry?'Continue with your Chapter II resources, pledges, and campaign history.':'No completed Chapter II ledger was found here. A standalone muster begins with a modest purse, no prior pledges, and no imported companion.','brief-copy'));

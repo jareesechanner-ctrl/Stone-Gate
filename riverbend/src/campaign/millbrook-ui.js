@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const M=root.MillbrookContract;
-const portraits={Iona:'succession/portraits/iona.webp',Rowan:'succession/portraits/rowan.webp',Rook:'camp/portraits/rook.webp',Nessa:'camp/portraits/nessa.webp',Sable:'succession/portraits/sable.webp'};
+const portraits={Iona:'succession/portraits/iona.webp',Rowan:'succession/portraits/rowan.webp',Rook:'camp/portraits/rook.webp',Nessa:'camp/portraits/nessa.webp',Sable:'succession/portraits/sable.webp',Ferrymaster:'assets/locations/residents/ferrymaster.webp','Wagon driver':'assets/locations/residents/driver.webp'};
 function scene(s,company){
  const m=M.read(s.millbrook), absent=company?.absent??[];
  const rival='Sable has the main bid.';
@@ -129,23 +129,24 @@ function draw(box,{state,company,enabled,choose,assign,el,button}){
  const layout=el('div',undefined,'stage-layout'), heading=el('header',undefined,'stage-heading');
  heading.append(badge,title.querySelector('h3'));
  const figure=el('figure',undefined,'stage-portrait'), image= head.querySelector('img');
- if(image)figure.append(image);
+ if(image){figure.append(image);if(!portraits[a.name].includes('/portraits/'))image.classList.add('scene-cutout');}
  else {const seal=el('span','◇','portrait-seal');seal.setAttribute('aria-hidden','true');figure.append(seal);}
  figure.append(el('figcaption',a.name));
  const line=el('div',undefined,'stage-line'), replies=el('div',undefined,'stage-replies'), extra=el('div',undefined,'stage-extra');
- line.append(voice);
+ line.append(root.RiverScenery?.speakerPlate(voice,a.name,{role:a.name==='Iona'?'Riverbend’s factor':'Millbrook contract',noListener:a.name==='Rowan'})??voice);
  replies.append(el('p',m.step==='muster'?'Your orders':'Rowan’s reply','stage-replies-label'),list);
  for(const node of [...box.children]){
   if(node===head)continue;
-  if(node.classList.contains('dialogue-facts')&&m.step!=='muster')line.append(node);
+  if(node.classList.contains('dialogue-facts')&&m.step!=='muster')replies.insertBefore(node,list);
   else extra.append(node);
  }
  if(m.step==='muster')layout.append(heading,figure,line,extra,replies);
  else layout.append(heading,figure,line,replies,extra);
- box.classList.add('dialogue-stage');
+ box.classList.add('dialogue-stage','living-dialogue');
  box.classList.toggle('stage-chamber',m.step==='letter'||m.step==='terms'||m.step==='debrief');
  box.classList.toggle('stage-millbrook',!(m.step==='letter'||m.step==='terms'||m.step==='debrief'));
  box.dataset.scene=m.step;
+ root.RiverScenery?.backdrop(box,({letter:'hiring-hall',road:'rain-road',ferry:'ferry',arrival:'millbrook-town',terms:'millbrook-town',ready:'millbrook-town',muster:'training',declined:'millbrook-town',debrief:'millbrook'})[m.step]??'millbrook');
  box.replaceChildren(layout);
 }
 root.MillbrookUI={draw};

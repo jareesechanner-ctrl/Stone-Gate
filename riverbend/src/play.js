@@ -993,17 +993,15 @@ $('#duelView').onclick=()=>{
 /* Optional close-up. It is only a second rendering of the confirmed field clash. */
 const CHAMP=window.RiverChampions;
 const challengeUI=document.createElement('dialog'),duelLens=document.createElement('aside'),practiceUI=document.createElement('dialog');
-challengeUI.id='championsScroll';challengeUI.setAttribute('aria-labelledby','championsHeading');
-challengeUI.innerHTML=`<div class="dispatch-kicker">RIVERBEND · PARLEY · BATTLE PAUSED</div>
- <h2 id="championsHeading" tabindex="-1">Champion’s Challenge</h2>
- <p id="championsLetter"></p>
+challengeUI.id='championsScroll';challengeUI.className='battle-dialogue';challengeUI.setAttribute('aria-labelledby','championsHeading');
+challengeUI.innerHTML=`<header class="bd-header"><div><div class="bd-kicker">Riverbend · Parley</div><h2 id="championsHeading" tabindex="-1">Champion’s Challenge</h2></div><span class="bd-kicker bd-paused">Paused · Battle</span></header><div class="bd-stage"><figure class="bd-art" style="--bd-setting:url('./campaign/assets/locations/riverbend-castle.webp')" aria-hidden="true"><img class="bd-cutout" src="./campaign/assets/locations/dispatch-captain.webp" alt=""></figure><section class="bd-controls" aria-label="Parley terms">
  <div id="championsTerms"><label for="championsPick">Send your champion</label><select id="championsPick"></select>
  <div class="challenge-stake"><strong>Terms offered: withdrawal</strong><p>First to three clean touches wins. The losing army withdraws and the battle ends immediately. Positions and objectives stay as they are. No battlefield wounds are dealt in the bout.</p><button id="championsAccept" type="button">Accept · Fight for Riverbend</button></div>
  <div class="challenge-stake"><strong>Counteroffer: honor only</strong><p>The rival agrees to fight for morale instead. The losing army drops 12 morale; the siege resumes on the same tick.</p><button id="championsCounter" type="button">Counter · Fight for morale</button></div>
- <button id="championsDecline" type="button">Decline · Resume siege</button></div>
+ <button id="championsDecline" type="button">Decline · Resume siege</button></div></section></div>
  <section id="championsBout" hidden><canvas id="championsStage" width="544" height="246" aria-label="Champion bout preview"></canvas>
  <p id="championsScore" role="status"></p><button id="championsFinish" type="button">Skip to result</button></section>
- <p id="championsError" role="alert" hidden></p>`;
+ <div class="bd-ribbon"><div class="bd-speaker"><b id="championsSpeaker"></b><small>Champion’s challenge</small></div><div class="bd-paper"><div><p id="championsLetter" class="bd-words"></p></div><div class="bd-rowan"><img alt="" src="./campaign/succession/portraits/rowan.webp"><span><small>Commanding</small>Rowan</span></div></div></div><p id="championsError" role="alert" hidden></p>`;
 duelLens.id='championsLens';duelLens.hidden=true;duelLens.setAttribute('aria-label','Live champion duel close-up');
 duelLens.innerHTML=`<div><strong id="championsLensTitle"></strong><button id="championsSkip" type="button">Skip close-up</button></div>
  <canvas id="championsLiveStage" width="360" height="142" aria-hidden="true"></canvas><p id="championsLensRead"></p>`;
@@ -1111,6 +1109,7 @@ function championsSync(){
  const bout=c.stage==='bout';
  $('#championsTerms').hidden=bout;$('#championsBout').hidden=!bout;
  $('#championsHeading').textContent=bout?'Trial of Champions':'Champion’s Challenge';
+ $('#championsSpeaker').textContent=bout?c.rival.name:'Rival command';
  $('#championsLetter').textContent=bout?
   c.bout.ours.name+' faces '+c.rival.name+'. '+(c.terms==='withdraw'?'The losing army withdraws.':'The losing army loses 12 morale.'):
   'The rival commander sends '+c.rival.name+' under a flag of truce. The siege has stalled. Will you answer with a champion of your own?';
@@ -1734,7 +1733,9 @@ function captainSync(){
  paused=true;
  if(captainRendered===msg.id&&dialog.open)return;
  captainRendered=msg.id;
- $('#captainWhen').textContent=msg.from+' · Observed '+clock(msg.observedAt)+' · Received '+clock(msg.deliveredAt)+' ('+Math.max(0,msg.deliveredAt-msg.observedAt).toFixed(1)+'s old)';
+ $('#captainSpeaker').textContent=msg.from;
+ $('#captainForecast').open=false;
+ $('#captainWhen').textContent='Observed '+clock(msg.observedAt)+' · Received '+clock(msg.deliveredAt)+' ('+Math.max(0,msg.deliveredAt-msg.observedAt).toFixed(1)+'s old)';
  $('#captainLetter').textContent=msg.message;
  $('#captainKnowledge').textContent=msg.knowledge;
  $('#captainTravel').textContent='On reply the battle resumes. Orders take '+state.orderDelay+'s to arrive; riding takes '+state.rideDelay+'s. The captain holds to the last orders until then.';
@@ -1752,7 +1753,10 @@ function captainSync(){
  }));
  $('#captainChoices').replaceChildren(...msg.options.map((v,i)=>{
   const b=fdButton('',()=>choose(v.id)),title=document.createElement('strong'),body=document.createElement('span');
-  title.textContent=(i+1)+'. '+v.title;body.textContent=v.body+(v.available?'':' Not available with the current squads.');b.append(title,body);b.disabled=!v.available;return b;
+  const tag=document.createElement('span'), tones={scout:'Guarded',reinforce:'Pragmatic',fork:'Sharp',reform:'Principled'};
+  tag.className='bd-tag';tag.textContent=(i+1)+' · '+(tones[v.id]||'Order');
+  b.dataset.tone=(tones[v.id]||'').toLowerCase();title.className='bd-line';title.textContent=v.title;
+  body.className='bd-effect';body.textContent=v.body+(v.available?'':' Not available with the current squads.');b.append(tag,title,body);b.disabled=!v.available;return b;
  }));
  $('#captainJoin').onclick=()=>choose('ride');
  if(!dialog.open)dialog.showModal();
@@ -1810,10 +1814,14 @@ window.stoneFlags=()=>flags.map(f=>({...f}));
 window.stoneSelection=()=>[...group];
 window.stoneLayers=()=>({slots:{...layerSlots},facing:layerAngle*Math.PI/4,mounted:mountedLayer&&{...mountedLayer},speed:CFG.time.speeds[speed]});
 window.stoneWaypoints=()=>waypoints().map(m=>({squad:m.squad,index:m.index,x:m.point[0],y:m.point[1],movable:m.movable}));
+let lastCanvasPaint=-Infinity;
 function loop(now){const elapsed=(now-last)/1000;last=now;if(!paused&&s.mode==='battle'){O.advance(session,elapsed,CFG.time.speeds[speed],(state,dt)=>{rigTick(state,dt);return !window.RiverCaptain.pending(state)&&!CHAMP?.pending(state);});if(window.RiverCaptain.pending(s)||challengeLocked()){paused=true;sync();}drawFraction=Math.max(0,Math.min(1,.5+session.owed/O.TICK));}else drawFraction=1;if(duelFollow&&!fdPick&&!pan&&!aim&&!drag&&!slide){
  const d=readDuel();
  if(d?.id===duelFollow)view.centre((d.u.x+d.v.x)/2,(d.u.y+d.v.y)/2);
  else duelFollow=null;
- }else if(heroFollow&&heroFocus?.u.hp>0&&!fdPick&&!pan&&!aim&&!drag&&!slide)view.centre(heroFocus.u.x,heroFocus.u.y);render();paintLive(now);paintBout(now);paintPractice(now);if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
+ }else if(heroFollow&&heroFocus?.u.hp>0&&!fdPick&&!pan&&!aim&&!drag&&!slide)view.centre(heroFocus.u.x,heroFocus.u.y);
+ // Keep order previews and camera responsive while idle without redrawing the town at 60+ Hz.
+ if((s.mode==='battle'&&!paused)||drag||slide||pan||aim||fdGesture||now-lastCanvasPaint>=40){render();lastCanvasPaint=now;}
+ paintLive(now);paintBout(now);paintPractice(now);if(now-dirty>165){sync();dirty=now;}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 })();

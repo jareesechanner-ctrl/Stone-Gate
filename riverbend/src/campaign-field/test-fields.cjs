@@ -233,3 +233,27 @@ console.log('PASS actual native hits create wound/death receipts; muster, drill/
  assert(!quiet.done.personnel.some(p=>['Nessa','Isel'].includes(p.name)));
  console.log('PASS real escort keeps reserves off field, commits once at muster, and files only actual deployments');
 }
+
+for(const mode of ['desert','turn']){
+ const {CampaignField:A}=load('ashenford');
+ const company={roster:[
+  ...Array.from({length:6},(_,j)=>({slot:'bows:'+j,name:'Bow '+j,state:'ready'})),
+  {slot:'horse:0',name:'Tarin',state:'ready'}
+ ]};
+ const betrayal={mode,rival:'Sable',members:company.roster.filter(p=>p.slot.startsWith('bows:'))};
+ const game=A.make('cautious','',{chapter:'succession',company,betrayal});
+ const squad=game.s.squads.find(q=>q.id==='blue-bows');
+ assert.equal(squad.units.length,6);
+ game.mode='running';
+ for(let j=0;j<45*4;j++)A.next(game,1/45);
+ assert.equal(squad.units.length,0);
+ assert.equal(game.s.squads.filter(q=>q.id==='red-turncoat-bows').length,mode==='turn'?1:0);
+ if(mode==='turn')assert.equal(game.s.squads.find(q=>q.id==='red-turncoat-bows').team,'red');
+ assert.equal(A.issue(game,'blue-bows','Hold'),false);
+ A.withdraw(game);
+ assert.equal(game.done.betrayal.mode,mode);
+ assert(!game.done.personnel.some(p=>p.slot.startsWith('bows:')));
+}
+const absent=load('oakenshield').CampaignField.make('cautious','',{chapter:'succession',company:{roster:[],departedRoles:['bows']},investment:'hire'});
+assert.equal(absent.s.squads.find(q=>q.id==='blue-bows').n,0);
+console.log('Betrayal changes the live roster, never counts as fallen, no phantom replacement archers');

@@ -36,11 +36,12 @@ const cap=(x,d=0)=>nn(x)?Math.min(999,x):d;
 function importable(a){return a?.version===1&&a.stage===4&&a.records?.length===3&&['millbrook','oakenshield'].includes(a.records[0]?.map)&&a.records[1]?.map==='riverbend'&&['frostcrag','ashenford'].includes(a.records[2]?.map);}
 function fresh(previous,crisis=false){
  const linked=importable(previous);
+ const road=globalThis.RiverRoad?.carry(linked||previous?.road?.contract==='declined'?previous:null);
  const record=linked?previous.records.map(r=>({map:r.map,outcome:r.outcome,choice:r.lesson?.label||null,keep:r.objectives?.keepCaptured===true,contract:r.contract?{pct:r.contract.pct,partial:r.contract.partial===true,asked:r.contract.asked===true}:null})):null;
  return {version:1,stage:0,silver:linked?cap(previous.silver,12):12,supply:linked?cap(previous.supply,3):3,
   renown:linked?cap(previous.renown):0,trust:{greenwatch:0,emberheart:0,reedmark:0},
   hero:null,investment:null,trained:false,bond:0,married:false,pledge:'free',opening:null,
-  joined:null,choice:null,forecast:null,contract:null,previous:record,records:[],pending:null,relationship:null,...(crisis?{crisis:W.fresh(linked?previous:null)}:{})};
+  joined:null,choice:null,forecast:null,contract:null,previous:record,records:[],pending:null,relationship:null,...(road?{road}:{}),...(crisis?{crisis:W.fresh(linked?previous:null)}:{})};
 }
 function load(x){try{const s=JSON.parse(x);return s?.version===1&&nn(s.stage)&&s.stage<=3&&s.records?.length===s.stage&&nn(s.silver)&&nn(s.supply)&&nn(s.renown)&&s.trust&&(!s.crisis||W.valid(s.crisis)&&s.crisis.day===s.stage)&&(!s.pending||token(s.pending.runId)&&s.pending.map===(s.crisis?W.route(s):maps[s.stage]))?s:null;}catch{return null;}}
 const done=s=>s?.version===1&&s.stage===3&&s.records?.length===3;
@@ -115,7 +116,7 @@ function regional(s,map){
  return owner?{owner,penalty:hostile?8:0}:null;
 }
 function launch(s,runId){
- if(s.pending||s.crisis&&!s.crisis.signal||!token(runId)||s.records.some(r=>r.runId===runId))return null;
+ if(s.road?.ending||['alone','subordinate'].includes(s.road?.party)||s.pending||s.crisis&&!s.crisis.signal||!token(runId)||s.records.some(r=>r.runId===runId))return null;
  const t=terms(s);if(!t)return null;
  const {prep,notices,...next}=t;
  if(s.crisis?.pact&&s.stage===2){next.supply++;notices.push('Reedmark honors the river compact. One reserve supply is released.');}

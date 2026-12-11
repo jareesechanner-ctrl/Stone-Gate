@@ -28,3 +28,9 @@ Chapters II–III cast:
   Original AI-generated portrait atlas made for this project from written character
   directions, cropped to evenly sized gameplay portraits. The atlas depicts the
   playable cast; it is not a replacement for the existing Short Kings battle sprites.
+
+Dispatch captain: original generated portrait, made for Riverbend. Used as an anonymous speaker, not as a replacement for named character portraits.
+
+War-table map: label-free retouch of the supplied Riverbend realm art; retain original terrain/route registration.
+
+Settlement residents: original generated six-role transparent illustration atlas, sliced and encoded to WebP. Ambient people are decorative and not roster or witness state.

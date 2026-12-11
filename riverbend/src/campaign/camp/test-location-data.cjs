@@ -1,0 +1,58 @@
+const assert=require('node:assert/strict'),L=require('./location-data.js'),C=require('./company.js');
+const fresh=C.view(C.fresh(1));
+const root='riverbend.campaign.';
+const data=new Map(), store={getItem:k=>data.get(k)??null};
+const set=(k,v)=>data.set(root+k+'.v1',JSON.stringify(v));
+const get=(place,company=fresh,mode='one')=>L.projection(store,mode,company,place);
+const chapter=require('../campaign-state.js');
+assert(Object.keys(chapter.sites).every(id=>Object.hasOwn(L.towns,id)));
+assert.equal(Object.keys(L.towns).length,11);
+assert.deepEqual(Object.keys(L.castles),['gate','riverbend','ironpeak','sunscar']);
+const allPlacenames=new Set();
+for(const [key,location] of Object.entries(L.places)){
+ assert(!allPlacenames.has(location.name));allPlacenames.add(location.name);
+ if(location.parent)assert(L.places[location.parent]?.xy,key);
+ for(const spot of location.hotspots)for(const act of spot.actions){
+   if(act.startsWith('visit:'))assert(L.places[act.slice(6)],act);
+ }
+}
+for(const [from,to] of L.roads)assert(L.places[from]?.xy&&L.places[to]?.xy);
+assert.equal(get('ironpeak_castle').place,'ironpeak_castle');
+assert.equal(get('ironpeak_castle').access.ironpeak_castle,'ahead');
+assert.deepEqual(L.occupants(get('ironpeak_castle'),{occupants:['Iona','Rook']}),[]);
+assert.equal(get('training').access.training,'open');
+assert.equal(L.places.training.backdropAsset(get('training')),'training');
+assert(get('training').people.some(p=>p.name==='Rook'));
+let x=get('camp');assert.equal(x.current,'camp');assert.equal(x.people.length,25);
+assert.deepEqual(L.occupants(x,L.places.camp.hotspots[0]).map(p=>p.name),['Rook','Nessa','Bram']);
+assert.equal(L.places.camp.backdropAsset(x),'camp');
+const rosterAbsent=fresh.people.map(p=>p.name==='Nessa'?{...p,state:'departed'}:p.name==='Rook'?{...p,state:'dead'}:p);
+x=get('camp',{...fresh,people:rosterAbsent});
+assert.deepEqual(L.occupants(x,L.places.camp.hotspots[0]).map(p=>p.name),['Bram']);
+x=get('camp',{...fresh,people:rosterAbsent.map(p=>({...p,state:'departed'}))});
+assert.equal(L.places.camp.backdropAsset(x),'ashes');assert.equal(x.access.training,'closed');assert.deepEqual(L.occupants(x,L.places.camp.hotspots[0]),[]);
+x=get('camp',{...fresh,people:fresh.people.slice(0,6)});assert.equal(L.places.camp.backdropAsset(x),'camp-depleted');
+set('chapter-one',{stage:2,records:[{map:'millbrook',outcome:'won',contract:{pct:100}}],road:{contract:'signed'}});
+x=get('riverbend');assert.equal(x.place,'riverbend');assert.equal(x.current,'riverbend');assert.equal(L.places.riverbend.backdropAsset(x),'riverbend-full');
+assert.equal(x.access.oakenshield,'closed');assert.equal(x.access.lower_bend_ferry,'open');
+assert.equal(get('oakenshield').place,'camp','closed roads cannot be entered by query');
+set('chapter-one',{stage:3,records:[{map:'oakenshield',outcome:'won'}],road:{contract:'signed',millbrookDeclined:true,ferry:'burned',witness:'dismissed'}});
+x=get('oakenshield');assert.equal(x.access.millbrook,'closed');assert.equal(x.access.lower_bend_ferry,'closed');
+assert.equal(L.places.oakenshield.backdropAsset(x),'oakenshield-secured');assert.deepEqual(L.occupants(x,L.places.oakenshield.hotspots[0]),[]);
+set('succession.crisis',{stage:2,road:{contract:'declined',iona_alive:false,ferry:'burned',parley:'closed'}});
+x=get('riverbend',fresh,'crisis');assert.equal(L.places.riverbend.backdropAsset(x),'riverbend-sable');assert.equal(x.crisis,true);
+assert(!L.occupants(x,L.places.riverbend.hotspots[0]).some(p=>p.name==='Iona'));
+set('claim.crisis',{stage:1,road:{contract:'signed',parley:'closed',witness:'present'}});
+x=get('the_crossing',fresh,'claim-crisis');assert.equal(x.current,'the_crossing');assert.equal(x.place,x.current);
+assert.deepEqual(L.occupants(x,L.places.the_crossing.hotspots[1]),[]);
+assert.equal(L.occupants(x,L.places.the_crossing.hotspots[2])[0].name,'Toll-clerk');
+console.log('PASS settlement/keep coverage, no locked occupants, training, occupancy, roster scale, actual grain receipts, burnt ferry, permanently closed roads and current position');
+set('chapter-one',{stage:0,records:[]});
+assert.deepEqual(L.occupants(get('millbrook_town'),L.places.millbrook_town.hotspots[0]),[],'scenic preview must not open town dialogue');
+set('chapter-one',{stage:1,records:[],road:{contract:'signed'}});
+assert.equal(L.occupants(get('millbrook_town'),L.places.millbrook_town.hotspots[0])[0].id,'miller');
+set('chapter-one',{stage:2,records:[],road:{contract:'signed'}});
+assert.equal(L.occupants(get('riverbend'),L.places.riverbend.hotspots[1])[0].id,'yardkeeper');
+set('chapter-one',{stage:2,records:[],road:{contract:'signed',ending:'retired'}});
+assert.deepEqual(L.occupants(get('riverbend'),L.places.riverbend.hotspots[1]),[],'an ended campaign never offers resident conversation');
+console.log('PASS the new local speakers open only at reachable, active locations');

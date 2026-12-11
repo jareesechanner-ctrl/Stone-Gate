@@ -1,5 +1,5 @@
 /* Measured company life. Shared across campaign chapters, not standalone skirmishes. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RiverCompany=api;})(globalThis,()=>{
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./conversations.js'));else root.RiverCompany=factory(root.RiverCampLines);})(globalThis,Lines=>{
 'use strict';
 const SAVE='riverbend.campaign.company.v1', MAX_ENERGY=3;
 const chapters=['chapter-one','succession','claim','succession.crisis','claim.crisis'].map(k=>'riverbend.campaign.'+k+'.v1');
@@ -42,12 +42,30 @@ function locked(storage){
  return chapters.some(key=>{try{return Boolean(JSON.parse(storage.getItem(key)||'null')?.pending?.runId);}catch{return false;}});
 }
 const clamp=(n,max=9)=>Math.max(0,Math.min(max,n));
-const active=s=>s.roster.filter(r=>r.state!=='dead');
+const active=s=>s.roster.filter(r=>r.state==='ready'||r.state==='wounded');
 const roleFor=slot=>groups[slot.split(':')[0]]?.[0]||'Company';
 function log(s,message){return {...s,log:[message,...s.log].slice(0,24)};}
+function depart(s,d){
+ if(!d?.names?.length&&!d?.roles?.length)return s;
+ const names=new Set(d.names??[]),roles=new Set(d.roles??[]);
+ const group=new Set(s.departedRoles??[]);
+ const roster=s.roster.map(p=>{
+  if(p.state!=='ready'&&p.state!=='wounded')return p;
+  if(!names.has(p.id)&&!roles.has(p.slot.split(':')[0]))return p;
+  return {...p,state:'departed',history:[...p.history,d.reason||'Left the company.']};
+ });
+ for(const role of roles)group.add(role);
+ if(roster.every((p,i)=>p===s.roster[i])&&group.size===(s.departedRoles??[]).length)return s;
+ return log({...s,roster,departedRoles:[...group]},d.reason||'The company recorded a departure.');
+}
+function applyDeparture(storage,d){
+ if(!d)return true;
+ if(!storage)return false;
+ try {const s=read(storage.getItem(SAVE)),n=depart(s,d);if(n!==s)storage.setItem(SAVE,JSON.stringify(n));return true;}catch{return false;}
+}
 function vacancy(s){
  const live=new Set(active(s).map(p=>p.slot));
- return [...new Set(s.roster.filter(p=>p.state==='dead'&&!live.has(p.slot)).map(p=>p.slot))].map(slot=>({slot,label:roleFor(slot)}));
+ return [...new Set(s.roster.filter(p=>p.state==='dead'&&!live.has(p.slot)&&!s.departedRoles?.includes(p.slot.split(':')[0])).map(p=>p.slot))].map(slot=>({slot,label:roleFor(slot)}));
 }
 function feasible(s, energy, coin){return s.energy>=energy&&s.coin>=coin;}
 function join(s,slot,emergency=false){
@@ -100,11 +118,13 @@ function filed(s,report){
  if(report.map==='riverbend'&&Number.isSafeInteger(report.garrison?.fallen)&&report.garrison.fallen>0)
   notices.push('The Riverbend garrison lost '+report.garrison.fallen+' defenders; they served separately from Rowan’s marching company.');
  const pay=report.outcome==='won'?3:1;
+ const callback=Array.isArray(report.fallbackReports)&&report.fallbackReports.find(r=>r.speaker==='Rook'&&r.callback===true&&['reserve','hold','direct'].includes(r.choice));
+ if(callback)notices.push('Rook brought an overdue fallback report, as he and Rowan discussed at camp.');
  let n={...s,day,energy:MAX_ENERGY,coin:s.coin+pay,trust:clamp(s.trust-Math.min(2,deaths)),topics:{},encounter:roll(s.salt,day),roster,
-  records:[...s.records,report.runId],log:[where(report.map)+' dispatch filed. Camp received '+pay+' coin; 3 energy restored.',...notices,...s.log].slice(0,24)};
+  ...(callback?{fieldTalk:{callback:true,runId:report.runId}}:{}),records:[...s.records,report.runId],log:[where(report.map)+' dispatch filed. Camp received '+pay+' coin; 3 energy restored.',...notices,...s.log].slice(0,24)};
  // An otherwise completely unplayable company may borrow two real recruits;
  // never revive a casualty or refill a worn company automatically.
- if(n.roster.filter(p=>p.state==='ready').length<2){
+ if(!(n.departedRoles?.length||n.roster.some(p=>p.state==='departed'))&&n.roster.filter(p=>p.state==='ready').length<2){
   for(const v of vacancy(n).slice(0,2-n.roster.filter(p=>p.state==='ready').length))n=join(n,v.slot,true);
   const short=2-n.roster.filter(p=>p.state==='ready').length;
   if(short>0){
@@ -125,7 +145,7 @@ function profile(storage){
   let raw=storage.getItem(SAVE);
   if(!raw){const s=fresh();raw=JSON.stringify(s);storage.setItem(SAVE,raw);}
   const s=read(raw);
-  return {roster:active(s).concat(s.roster.filter(p=>p.state==='dead'&&!active(s).some(a=>a.slot===p.slot))).map(p=>({slot:p.slot,name:p.name,state:p.state,injuryStreak:streak(p)})),trust:s.trust,drill:s.drill};
+  return {roster:active(s).concat(s.roster.filter(p=>['dead','departed'].includes(p.state)&&!active(s).some(a=>a.slot===p.slot))).map(p=>({slot:p.slot,name:p.name,state:p.state,injuryStreak:streak(p)})),trust:s.trust,drill:s.drill,departedRoles:s.departedRoles??[],rookSpeakUp:!s.fieldTalk?.callback&&active(s).some(p=>p.name==='Rook'&&p.dialogue?.some(d=>d.topic==='ask'&&d.option==='principled'))};
  }catch{return null;}
 }
 function actions(p){
@@ -133,6 +153,20 @@ function actions(p){
  return {line:a?.line||p.name+' sits by the company fire, listening to the watches change.',
   past:a?.past||'I signed on so my family wouldn’t have to live off the next harvest alone. I don’t say that much around the pay table.',
   worry:a?.worry||'When the road looks finished, tell us what we’re saving and where we’ll meet. A clear order means more than a grand speech.'};
+}
+function previews(s,p){
+ if(!Lines||!active(s).includes(p))return [];
+ const memories=p.dialogue??[];
+ return Lines.lineFor(p).filter(topic=>topic.id!=='follow'||memories.some(m=>m.topic==='ask'||m.topic==='listen')).map(topic=>{
+  const memory=memories.find(r=>r.topic===topic.id);
+  const model=topic.model&&Lines.models[topic.model]||null;
+  const replies=topic.replies.map(r=>{
+   const trust=clamp((p.trust??0)+r.trust,2)-(p.trust??0);
+   const company=clamp(s.trust+r.company)-s.trust;
+   return {...r,applied:{trust,company},affordable:feasible(s,r.energy,r.coin),atLimit:trust!==r.trust,companyAtLimit:company!==r.company};
+  });
+  return {...topic,model,memory,answered:!!memory,replies};
+ });
 }
 function act(s,a){
  const fail=message=>({state:s,message,ok:false});
@@ -143,9 +177,25 @@ function act(s,a){
   if(!feasible(s,2,1))return fail('Drill requires 2 energy and 1 camp coin.');
   return success({...s,energy:s.energy-2,coin:s.coin-1,drill:s.drill+1},'The company drilled together. Their field discipline improved.');
  }
+ if(a.type==='reply'){
+  const t=a.id?.match(/^(.*):(listen|ask|follow):(principled|pragmatic|guarded|sharp)$/);
+  if(!t)return fail('Choose one of Rowan’s spoken replies.');
+  const [,id,topic,pick]=t,p=active(s).find(v=>v.id===id);
+  if(!p)return fail('That company member is gone.');
+  const scene=previews(s,p).find(k=>k.id===topic);
+  if(!scene||scene.answered)return fail('This conversation is not available or has already been recorded.');
+  const r=scene.replies.find(k=>k.id===pick);
+  if(!r?.affordable)return fail('Not enough camp energy or coin for that reply.');
+  const {trust,company}=r.applied, key=p.id+':'+topic;
+  const memory={topic,option:r.id,tone:r.tone,line:r.line,copy:r.reply,energy:r.energy,coin:r.coin,trust,company};
+  const next={...s,energy:s.energy-r.energy,coin:s.coin-r.coin,trust:s.trust+company,topics:{...s.topics,[key]:true},
+   roster:s.roster.map(v=>v===p?{...p,trust:(p.trust??0)+trust,dialogue:[...(p.dialogue??[]),memory]}:v)};
+  const result=[trust?(trust>0?'+':'−')+Math.abs(trust)+' personal trust':'Personal trust unchanged',company?(company>0?'+':'−')+Math.abs(company)+' company trust':'company trust unchanged'];
+  return success(next,'Spoke with '+p.name+' ('+r.tone.toLowerCase()+'). '+result.join('; ')+'.');
+ }
  if(a.type==='talk'){
   const requested=a.id?.match(/^(.*):(listen|ask)$/),id=requested?.[1]??a.id, topic=requested?.[2]??'listen';
-  const p=s.roster.find(v=>v.id===id&&v.state!=='dead');
+  const p=active(s).find(v=>v.id===id);
   if(!p)return fail('That company member is gone.');
   const key=p.id+':'+topic;
   if(s.topics[key])return fail('You have already discussed that with '+p.name+' today.');
@@ -183,9 +233,9 @@ function view(s){
  return {day:s.day,energy:s.energy,coin:s.coin,trust:s.trust,drill:s.drill,brief:'Three energy per camp day. Returning from a battle refreshes your energy and adds camp coin. Camp coin is separate from contract silver.',
   people:s.roster.map(p=>{const a=actions(p),c=spotlight[p.name];
    return {...p,injuryStreak:streak(p),role:c?.h||p.role,portrait:c?.portrait||null,line:a.line,reply:p.dialogue?.at(-1)?.copy||null,
-    topics:[{id:p.id+':listen',label:'Ask about home',answered:!!p.dialogue?.some(r=>r.topic==='listen')},{id:p.id+':ask',label:'Ask what worries them',answered:!!p.dialogue?.some(r=>r.topic==='ask')}]};
+    conversations:previews(s,p)};
   }),encounter:e?{...e,options:e.options.map(o=>({...o,ready:feasible(s,o.cost,o.coin||0)&&(!o.heal||s.roster.some(p=>p.state==='wounded'))}))}:null,
   vacancies:vacancy(s),log:s.log};
 }
-return {SAVE,MAX_ENERGY,INJURY_LIMIT,read,fresh,view,act,profile,file,filed,aftermath,locked};
+return {SAVE,MAX_ENERGY,INJURY_LIMIT,depart,applyDeparture,read,fresh,view,act,profile,file,filed,aftermath,locked};
 });
