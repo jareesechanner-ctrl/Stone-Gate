@@ -472,7 +472,7 @@ function issue(m,id,action,pt){
  const q=m.s.squads.find(a=>a.id===id);
  if(done&&moveOrders.has(action)){
   clearAssignment(m,q);
-  q.fieldTactic=null;q.fieldStrict=action!=='Advance'&&action!=='Delegate';
+  q.fieldTactic=null;q.fieldDisengageUntil=0;q.fieldStrict=action!=='Advance'&&action!=='Delegate';
   q.fieldIntent=action==='Advance'?{mode:'flexible',goal:{...q.follow.goal}}:action==='Delegate'?{mode:'delegated'}:null;
   q.fieldCheck=0;
   if(action==='Regroup here'){q.fieldRegroup=true;q.fieldRegroupGoal=pt;}
@@ -552,6 +552,37 @@ function physicalCover(m,q,fire,goal){
 function inChargeLanes(s,q,p,enemies){
  return enemies.some(e=>d(p,e)<53&&pikesFacing(s,e,p));
 }
+function safeRide(s,q,p,foes,radius=35){
+ return [0.3,0.6,1].every(k=>{
+  const c=point(q.x+(p.x-q.x)*k,q.y+(p.y-q.y)*k);
+  return foes.every(e=>d(c,e)>radius&&!pikesFacingWithin(s,e,c));
+ });
+}
+function pikesFacingWithin(s,e,p){
+ return d(e,p)<58&&pikesFacing(s,e,p);
+}
+function disengageHorse(m,q){
+ const s=m.s,now=s.time;
+ if(now<(q.fieldDisengageUntil??0))return true;
+ if(now<(q.fieldHorseCheck??0))return false;
+ q.fieldHorseCheck=now+.38;
+ const foes=available(s,q.team==='blue'?'red':'blue').filter(e=>d(e,q)<62&&liveSeen(s,e,q.team));
+ const close=foes.sort((a,b)=>d(q,a)-d(q,b))[0];
+ if(!close)return false;
+ const danger=foes.some(e=>pikesFacingWithin(s,e,q))||
+  (d(q,close)<35&&(q.morale<74||B.count(q)<=3||B.count(close)>B.count(q)+1));
+ if(!danger)return false;
+ const behind=Math.atan2(q.y-close.y,q.x-close.x);
+ for(const k of [0,.55,-.55,1.0,-1.0]){
+  const p=point(q.x+Math.cos(behind+k)*50,q.y+Math.sin(behind+k)*50);
+  if(!walkable(q,p)||!T.direct(q,q,p,4)||foes.some(e=>d(e,p)<d(e,q)+7))continue;
+  if(march(m,q,p,'RETREAT')){
+   q.fieldDisengageUntil=now+5;q.fieldCheck=now+1.35;
+   officerReport(m,q,'breaking contact to reform.');return true;
+  }
+ }
+ return false;
+}
 function delegated(m,q,goal){
  const s=m.s,now=s.time,angle=q.team==='blue'?0:Math.PI;
  const allies=available(s,q.team).filter(a=>a!==q),foes=available(s,q.team==='blue'?'red':'blue').filter(a=>liveSeen(s,a,q.team));
@@ -575,11 +606,11 @@ function delegated(m,q,goal){
   }
  }else if(q.role==='cavalry'){
   for(const i of [-1,1]){
-   const base=target??goal,p=point(base.x-Math.cos(angle)*20,base.y+i*61);
-   if(inChargeLanes(s,q,p,foes)||!T.direct(q,q,p,5))continue;
-   offer(p,'MOVE',53-d(q,p)*.08+(contested?9:0),'moving around the side of the objective');
+   const base=target??goal,p=point(base.x-Math.cos(angle)*(contested?25:87),base.y+i*(contested?71:55));
+   if(inChargeLanes(s,q,p,foes)||!T.direct(q,q,p,5)||!safeRide(s,q,p,foes,40))continue;
+   offer(p,'MOVE',53-d(q,p)*.08+(contested?9:0),contested?'moving around the side of the objective':'screening the approach until the infantry reaches contact');
   }
-  if(target&&d(q,target)<74&&Math.abs(q.y-target.y)>32&&T.direct(q,q,target,5)&&
+  if(contested&&target&&d(q,target)<74&&Math.abs(q.y-target.y)>32&&B.count(target)<=B.count(q)+1&&T.direct(q,q,target,5)&&
     !inChargeLanes(s,q,target,foes)&&!pikesFacing(s,target,q)&&q.units.filter(u=>u.hp>0).length>=3){
    offer(target,'ATTACK_MOVE',66-d(q,target)*.06,'advancing from the flank');
   }
@@ -604,9 +635,11 @@ function officerStep(m){
  const s=m.s,now=s.time,goal=m.goals[m.objective].pt;
  for(const q of s.squads){
   if(!alive(q)||q.fieldStrict||q.fieldCover||q.fieldEscort||q.fieldGroup||q.fieldRegroup||
-     q.fieldYielded||m.report?.reserve===q.id||m.roadParley?.retreat.has(q.id)||q.regroup||q.brokenFormation||q.contactRead?.engaged)continue;
+     q.fieldYielded||m.report?.reserve===q.id||m.roadParley?.retreat.has(q.id)||q.regroup||q.brokenFormation)continue;
   if(q.team==='blue'&&!q.fieldIntent)continue;
   if(q.team==='red'&&(m.roadParley||q.role==='archers'))continue;
+  if(q.role==='cavalry'&&q.fieldIntent?.mode==='delegated'&&lead(q)&&disengageHorse(m,q))continue;
+  if(q.contactRead?.engaged)continue;
   if(now<(q.fieldCheck??0))continue;
   q.fieldCheck=now+1.25;
   const t=q.fieldTactic, fire=q.fieldFire, assigned=q.fieldIntent?.goal??goal;

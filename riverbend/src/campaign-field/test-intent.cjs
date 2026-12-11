@@ -48,6 +48,19 @@ try {
   assert(!q.fieldTactic,'after the threat clears the diversion ends');
   assert.equal(q.follow?.goal.x,goal.x,'same battle destination is reissued');
  }
+ {
+  const a=load('oakenshield'),{m,A,T}=a;
+  const horse=m.s.squads.find(q=>q.id==='blue-horse'),pikes=m.s.squads.find(q=>q.id==='red-pikes');
+  for(const q of m.s.squads)if(q!==horse&&q!==pikes)q.units.forEach(u=>u.hp=0);
+  m.nextAI=Infinity;m.s.time=5;
+  const from=T.p([624,423]),at=T.p([678,423]);
+  place(horse,from.x,from.y);place(pikes,at.x,at.y,Math.PI);
+  assert(A.issue(m,horse.id,'Delegate'));run(a,1.5);
+  assert.equal(horse.orders[0]?.type,'RETREAT','delegated horse disengages from the front of settled pikes');
+  assert(distance(horse,pikes)>distance(from,at)+10,'horse creates actual separation');
+  assert(A.issue(m,horse.id,'Hold'));run(a,1);
+  assert.equal(horse.orders[0]?.type,'HOLD','explicit Hold interrupts an autonomous cavalry retreat');
+ }
  for(const id of ['millbrook','oakenshield','frostcrag','ashenford']){
   const a=load(id),{m,A,T}=a;
   const friendly=m.s.squads.filter(q=>q.team==='blue');

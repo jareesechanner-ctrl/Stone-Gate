@@ -34,3 +34,7 @@ Run `node src/campaign-field/test-intent.cjs` and `node src/campaign-field/test-
 ## Remaining verification
 
 This is a campaign-field milestone, not the final all-map release. Standalone Hold and Assault were not given new autonomy in this checkpoint. Their existing engines and distributed HTML stay byte-identical. Full real-browser unattended wins across all battlefields, high-load frame-time profiling, tuning low-morale and depleted-officer cases, and richer rival counterstrategies remain open. Do not infer satisfying play from automated tests or from seeing a squad start a flank.
+
+## Browser before / after: Oakenshield practice
+
+In Chrome, picked Delegate for all four identical starting squads, set 2×, resumed and issued no orders after the start. The first officer candidate won the crossroads in 15 in-game seconds with seven down, including all five Light Horse. That was a bad win. The follow-up makes delegated horse screen until the infantry is engaged, reject exposed ride-in lanes, and pull away from braced pikes or unfavourable close contact before trying again. The repeat won in 16 seconds with four down and all five horse alive. This is one comparative browser scenario, not a general balance claim. The targeted simulation additionally confirms that cavalry really creates distance from braced pikes, and a direct Hold overrides that disengagement. The practice debrief never wrote campaign results.
