@@ -48,7 +48,7 @@
  <div class="details"><strong id="selected">Select a squad</strong><small id="squadState"></small></div>
  <div class="actions primaryOrders" role="group" aria-label="Map orders"><button data-order="Move" aria-pressed="true">Move</button><button data-order="Attack" aria-pressed="false">Attack</button><button data-order="Advance" aria-pressed="false">Advance</button></div>
  <p id="mapHint" class="mapHint">Tap ground to move. Tap a visible rival to attack.</p>
- <div class="actions supportOrders" role="group" aria-label="Squad support orders"><button data-order="Hold">Hold</button><button data-order="Retreat">Fall back</button><button data-order="Rally">Rally</button><button data-order="Escort caravan" hidden>Escort wagon</button><button id="markReserve" hidden>Mark as reserve</button></div>
+ <div class="actions supportOrders" role="group" aria-label="Squad support orders"><button data-order="Hold" title="Hold this position">Hold</button><button data-order="Delegate" title="Let this squad’s officer choose how to support the objective">Delegate</button><button data-order="Retreat">Fall back</button><button data-order="Rally">Rally</button><button data-order="Escort caravan" hidden>Escort wagon</button><button id="markReserve" hidden>Mark as reserve</button></div>
  <div id="fieldReserves" class="actions" aria-label="Company reserves" hidden></div>
  <label class="formation">Formation <select aria-label="Formation" id="formation"></select></label>
  <details class="briefing field-plans" id="fieldPlans">
@@ -67,7 +67,7 @@
  <div class="dispatch" id="message" role="status"></div>
  <details class="briefing field-manual"><summary>Planning, routes &amp; controls</summary>
  <p id="brief" class="brief"></p><p id="preparation" class="prep" hidden></p>
- <p><b>Issue an order:</b> Select one of your squad cards. Choose Move, Attack or Advance, then click or tap the ground for Move or Advance, or a visible rival for Attack. Advance engages rivals along the way.</p>
+ <p><b>Issue an order:</b> Select one of your squad cards. Choose Move, Attack or Advance, then click or tap the ground for Move or Advance, or a visible rival for Attack. Advance lets officers take nearby cover and return to the destination. Hold keeps the squad on its post. Delegate lets an officer choose where to support the objective.</p>
  <p><b>Hold or recover:</b> Hold keeps the squad in place. Fall back pulls it away from the fight. Use Rally to recover morale. Formation changes and squad skills apply to your selected squad.</p>
  <p><b>Take your time:</b> Plan first opens the battle paused. Give orders, then press Resume. You can pause again at any time. Use the Find button to locate the current task. Fit returns to the whole map.</p>
  <p><b>Routes:</b> Show paths reveals the map’s marked paths when charted. It does not issue orders. To set a route for one squad, pause and use Queue waypoints. Freehand routes and conditional orders are only in siege.</p>
