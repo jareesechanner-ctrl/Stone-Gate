@@ -472,7 +472,7 @@ function issue(m,id,action,pt){
  const q=m.s.squads.find(a=>a.id===id);
  if(done&&moveOrders.has(action)){
   clearAssignment(m,q);
-  q.fieldTactic=null;q.fieldDisengageUntil=0;q.fieldStrict=action!=='Advance'&&action!=='Delegate';
+  q.fieldTactic=null;q.fieldProgress=null;q.fieldRerouteAfter=0;q.fieldDisengageUntil=0;q.fieldStrict=action!=='Advance'&&action!=='Delegate';
   q.fieldIntent=action==='Advance'?{mode:'flexible',goal:{...q.follow.goal}}:action==='Delegate'?{mode:'delegated'}:null;
   q.fieldCheck=0;
   if(action==='Regroup here'){q.fieldRegroup=true;q.fieldRegroupGoal=pt;}
@@ -583,6 +583,25 @@ function disengageHorse(m,q){
  }
  return false;
 }
+function delegatedTask(m,q,allies,foes){
+ const s=m.s,o=m.special,foot=['swords','spears'].includes(q.role);
+ if(!o||!foot)return null;
+ if(o.type==='linked'){
+  if(q.role==='spears'&&allies.some(a=>a.role==='swords'&&(a.fieldIntent||d(a,o.zones[0].pt)<o.zones[0].r))){
+   const cost=z=>d(q,z.pt)+foes.reduce((n,e)=>n+(d(e,z.pt)<z.r*1.4?B.count(e)*11:0),0);
+   const prior=o.zones.find(z=>z.name===q.fieldSide);
+   const [a,b]=o.zones.slice(1).sort((a,b)=>cost(a)-cost(b));
+   const side=prior&&cost(prior)<cost(a)+52?prior:a;
+   q.fieldSide=side.name;return {pt:side.pt,type:'ATTACK_MOVE',label:'taking '+side.name+' to link it with the crossroads'};
+  }
+  return {pt:o.zones[0].pt,type:'ATTACK_MOVE',label:'taking the crossroads'};
+ }
+ if(o.type==='dispatch'&&m.objective===2){
+  if(o.dispatch.pickup?.q===q.id)return {pt:m.goals[2].pt,type:'RETREAT',label:'withdrawing with the dispatch'};
+  if(!o.dispatch.pickup)return {pt:o.dispatch.cache,type:'ATTACK_MOVE',label:'moving to recover the dropped dispatch'};
+ }
+ return null;
+}
 function delegated(m,q,goal){
  const s=m.s,now=s.time,angle=q.team==='blue'?0:Math.PI;
  const allies=available(s,q.team).filter(a=>a!==q),foes=available(s,q.team==='blue'?'red':'blue').filter(a=>liveSeen(s,a,q.team));
@@ -591,6 +610,13 @@ function delegated(m,q,goal){
  const contested=front&&foes.some(e=>d(e,front)<49);
  const target=foes.filter(e=>d(e,goal)<135).sort((a,b)=>d(a,q)-d(b,q))[0];
  const occupied=p=>allies.some(a=>d(a.follow?.goal??a,p)<25);
+ const task=delegatedTask(m,q,allies,foes);
+ if(task){
+  if(d(q,task.pt)>15&&(!q.follow?.goal||d(q.follow.goal,task.pt)>13)&&march(m,q,task.pt,task.type)){
+   q.fieldCheck=now+3.4;officerReport(m,q,task.label+'.');
+  }
+  return;
+ }
  const candidates=[];
  const offer=(p,type,score,why,facing)=>{
   if(!walkable(q,p)||occupied(p)||d(q,p)<13)return;
@@ -631,6 +657,23 @@ function delegated(m,q,goal){
   }
  }
 }
+function courseCorrect(m,q,assigned){
+ const s=m.s,o=q.orders[0],route=q.follow;
+ if(!route||o?.type!=='ATTACK_MOVE'||d(q,assigned)<16){q.fieldProgress=null;return false;}
+ const prev=q.fieldProgress;
+ if(!prev||d(prev,q)>13||d(prev.goal,assigned)>18){
+  q.fieldProgress={x:q.x,y:q.y,at:s.time,goal:assigned};return false;
+ }
+ if(s.time-prev.at<4.2||s.time<(q.fieldRerouteAfter??0))return false;
+ // The native attack-move can keep reselecting a nearby contact that is no
+ // longer a fight. Reissue the same reachable route as a movement order so
+ // the officer can make forward progress; native soldiers still defend.
+ q.fieldProgress=null;q.fieldRerouteAfter=s.time+10;
+ if(!march(m,q,assigned,'MOVE'))return false;
+ q.follow.label='Passing a stalled approach';
+ q.fieldCheck=s.time+3;
+ officerReport(m,q,'moving through the stalled approach.');return true;
+}
 function officerStep(m){
  const s=m.s,now=s.time,goal=m.goals[m.objective].pt;
  for(const q of s.squads){
@@ -639,7 +682,8 @@ function officerStep(m){
   if(q.team==='blue'&&!q.fieldIntent)continue;
   if(q.team==='red'&&(m.roadParley||q.role==='archers'))continue;
   if(q.role==='cavalry'&&q.fieldIntent?.mode==='delegated'&&lead(q)&&disengageHorse(m,q))continue;
-  if(q.contactRead?.engaged)continue;
+  const dispatchCarrier=q.fieldIntent?.mode==='delegated'&&m.special?.dispatch?.pickup?.q===q.id;
+  if(q.contactRead?.engaged&&!dispatchCarrier)continue;
   if(now<(q.fieldCheck??0))continue;
   q.fieldCheck=now+1.25;
   const t=q.fieldTactic, fire=q.fieldFire, assigned=q.fieldIntent?.goal??goal;
@@ -675,6 +719,7 @@ function officerStep(m){
     }
    }
   }
+  if(q.team==='blue'&&lead(q)&&q.fieldIntent&&courseCorrect(m,q,q.follow?.goal??assigned))continue;
   if(q.fieldIntent?.mode==='delegated'&&lead(q))delegated(m,q,goal);
  }
 }

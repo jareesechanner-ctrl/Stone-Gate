@@ -72,5 +72,27 @@ try {
   const q=friendly.find(q=>q.units.some(u=>u.hp>0)&&!q.rout&&!m.done);
   if(q){assert(A.issue(m,q.id,'Hold'));run(a,1);assert.equal(q.orders[0].type,'HOLD');}
  }
+ for(const id of ['oakenshield','ashenford']){
+  const a=load(id,{chapter:'succession'}),{m,A}=a;
+  const own=m.s.squads.filter(q=>q.team==='blue');
+  for(const q of m.s.squads)if(q.team==='red')q.units.forEach(u=>u.hp=0);
+  for(const q of own)assert(A.issue(m,q.id,'Delegate'));
+  run(a,95);
+  assert.equal(m.done?.outcome,'won',id+' delegated officers finish the actual campaign objective on clear ground');
+  if(id==='ashenford')assert(m.done.objectives.dispatchExtracted);
+  else assert(m.done.objectives.peakLinkedZones>=2);
+ }
+ {
+  const a=load('ashenford'),{m,A}=a;
+  for(const q of m.s.squads.filter(q=>q.team==='blue'))assert(A.issue(m,q.id,'Delegate'));
+  let corrected=false;
+  for(let i=0;i<155*45&&!m.done;i++){
+   A.next(m,1/45);
+   corrected ||=m.s.squads.some(q=>q.team==='blue'&&q.follow?.label==='Passing a stalled approach');
+  }
+  assert(corrected,'native route was stuck and a reachable MOVE took priority over an unproductive chase');
+  assert.equal(m.done?.outcome,'won');
+  assert.equal(m.done.objectives.stages,2,'both actual Ashenford objectives held against the live rival');
+ }
  console.log('PASS strict Hold after Skirmish Fire, native incoming arrows, physical shelter, arrival report, and resuming Advance');
 } finally {fs.rmSync(root,{recursive:true,force:true});}
