@@ -18,7 +18,7 @@ const fieldBy=new WeakMap(), musters=new WeakMap();
 const available=(s,team)=>s.squads.filter(q=>q.team===team&&alive(q));
 const msg=(s,line)=>B.say(s,line);
 const closest=(q,pt)=>T.media(q,pt.x,pt.y)?pt:T.closest(q,pt);
-const describe=(s,q)=>q.rout?'Routed':q.contactRead?.engaged?'Fighting':q.follow?.label||(q.fieldRegroup?'Regrouping':q.fieldGroup?.rows.some(r=>r.q===q&&!r.started&&!r.done)?'Waiting for group to clear':q.brokenFormation?'Reforming':title[q.orders[0]?.type]||'Waiting');
+const describe=(s,q)=>!B.count(q)?'Out of action':q.rout?'Routed':q.fieldTactic?.arrived?'Sheltering from arrows':q.contactRead?.engaged?'Fighting':q.follow?.label||(q.fieldRegroup?'Regrouping':q.fieldGroup?.rows.some(r=>r.q===q&&!r.started&&!r.done)?'Waiting for group to clear':q.brokenFormation?'Reforming':title[q.orders[0]?.type]||'Waiting');
 const states=new Set(['ready','wounded','dead','departed','regrouping']);
 const level=n=>Number.isFinite(n)?Math.max(0,Math.min(6,n)):0;
 function deployCompany(s,company,{hire,charter}){
@@ -270,7 +270,7 @@ function march(m,q,goal,type='MOVE',target=null){
 }
 const walkable=(q,p)=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&T.media(q,p.x,p.y);
 const controllable=q=>alive(q)&&q.morale>=C.morale.breaks;
-const moveOrders=new Set(['Move','Advance','Retreat','Attack','Hold','Escort caravan','Cover squad','Regroup here','Waypoints']);
+const moveOrders=new Set(['Move','Advance','Retreat','Attack','Hold','Escort caravan','Cover squad','Regroup here','Waypoints','Delegate']);
 function clearAssignment(m,q){
  q.fieldGroup=null;q.fieldRegroup=null;
  if(m.report?.reserve===q.id)m.report.reserve=null;
@@ -303,6 +303,7 @@ function groupMove(m,ids,point){
   clearAssignment(m,r.q);
   r.q.fieldGroup=order;r.q.follow=null;
   carry(s,r.q,'HOLD',{facing:r.q.face});
+  r.q.fieldIntent=null;r.q.fieldTactic=null;r.q.fieldStrict=true;
   if(r.q.role==='archers')r.q.playerUntil=Infinity;
   g.RiverFallback?.track(m.report,s,r.q,'Group',null,null,pace);
  }
@@ -394,6 +395,10 @@ function nativeIssue(m,id,action,pt){
  const s=m.s,q=s.squads.find(a=>a.team==='blue'&&a.id===id);
  const fail=(line)=>{msg(s,line);return false;};
  if(!alive(q)||m.done)return false;
+ if(action==='Delegate'){
+  if(q.fieldEscort||q.fieldCover)return fail('Stop escorting or covering before delegating this squad.');
+  q.follow=null;return carry(s,q,'HOLD',{facing:q.face});
+ }
  if(action==='Waypoints'){
   const points=pt?.points;
   if(!Array.isArray(points)||!points.length||points.length>3)return false;
@@ -467,6 +472,9 @@ function issue(m,id,action,pt){
  const q=m.s.squads.find(a=>a.id===id);
  if(done&&moveOrders.has(action)){
   clearAssignment(m,q);
+  q.fieldTactic=null;q.fieldStrict=action!=='Advance'&&action!=='Delegate';
+  q.fieldIntent=action==='Advance'?{mode:'flexible',goal:{...q.follow.goal}}:action==='Delegate'?{mode:'delegated'}:null;
+  q.fieldCheck=0;
   if(action==='Regroup here'){q.fieldRegroup=true;q.fieldRegroupGoal=pt;}
   if(q.role==='archers'&&['Hold','Attack','Cover squad'].includes(action))q.playerUntil=0;
  }
@@ -478,6 +486,8 @@ function issue(m,id,action,pt){
  return done;
 }
 const archerApi={
+ mayFallback:(m,q)=>!q.fieldStrict&&!q.fieldIntent&&!q.fieldTactic&&!q.fieldCover&&!q.fieldEscort&&!q.fieldGroup&&
+  (!q.follow||q.role==='archers'&&q.follow.label==='Fall back'),
  available:alive,dist:d,norm:(x,y)=>{const n=Math.hypot(x,y)||1;return [x/n,y/n];},
  point:(x,y,facing)=>({key:'field',x,y,z:0,facing}),look:(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),
  story:(m,q,u,line)=>msg(m.s,line),
@@ -487,25 +497,168 @@ const archerApi={
  }
 };
 g.CampaignFieldBow={
- allows:(s,q,u,e)=>{const m=fieldBy.get(s);return (!m||coverShot(m,q,e))&&(g.FieldArchers?.allowShot(m,q,u,e)??true);},
+ allows:(s,q,u,e)=>{const m=fieldBy.get(s);return (!m||(G.visible(s,e.q,e.u,q.team)&&coverShot(m,q,e)))&&(g.FieldArchers?.allowShot(m,q,u,e)??true);},
  prepare:(s,q,u,opp,v)=>g.FieldArchers?.prepare(fieldBy.get(s),q,u,opp,v),
- fire:(s,q,u,e)=>g.FieldArchers?.fire(fieldBy.get(s),q,u,e),
+ fire:(s,q,u,e)=>{
+  const m=fieldBy.get(s);g.FieldArchers?.fire(m,q,u,e);
+  if(m&&e?.q&&liveSeen(s,q,e.q.team)){
+   if(s.time-(e.q.fieldFire?.at??-20)>2.5)e.q.fieldCheck=Math.min(e.q.fieldCheck??0,s.time);
+   e.q.fieldFire={id:q.id,x:u.x,y:u.y,z:u.z,at:s.time};
+  }
+ },
  read:(m,q)=>g.FieldArchers?.read(m,q),
  enabled:(m,q,id)=>{
   if(!alive(q)||m.done||q.role!=='archers'||B.count(q)<1||q.ammo<=0)return false;
   return id!=='archer-volley'||(!q.bowVolley&&B.count(q)>=2&&q.ammo>=Math.min(C.ability.volley.minAmmo,Math.max(2,B.count(q)))&&m.s.time>=(q.bowVolleyAgain??0));
  }
 };
+// One field officer writer per squad. Scripted missions, direct orders and
+// assigned support are higher authority. The native engine alone moves actors.
+const liveSeen=(s,q,team)=>q.units.some(u=>u.hp>0&&G.visible(s,q,u,team));
+const pikesFacing=(s,e,from)=>e.role==='spears'&&!e.brokenFormation&&
+ F.brace(s,e,Math.abs(Math.atan2(Math.sin(Math.atan2(from.y-e.y,from.x-e.x)-e.face),
+  Math.cos(Math.atan2(from.y-e.y,from.x-e.x)-e.face)))<1.1);
+const lead=(q)=>q.units.find(u=>u.i===0&&u.hp>0)??(q.fieldDeputy?.hp>0?q.fieldDeputy:null);
+const point=(x,y)=>({x,y,z:0});
+function officerReport(m,q,line){
+ if(q.team!=='blue'||!lead(q)||m.s.time<(q.fieldReportAt??-1))return;
+ q.fieldReportAt=m.s.time+3.2;msg(m.s,q.name+' · '+line);
+}
+function exposure(s,from,p){
+ // Ignore brush here. Count protected footprint points only if solid geometry
+ // actually interrupts the native shot ray from the reported direction.
+ return [[0,0],[-7,0],[7,0],[0,-7],[0,7]].reduce((sum,[x,y])=>
+  sum+Number(G.reach(s,from,point(p.x+x,p.y+y),true,true)),0);
+}
+function physicalCover(m,q,fire,goal){
+ const s=m.s,open=exposure(s,fire,q);
+ if(open<3)return null;
+ const other=s.squads.filter(a=>a!==q&&a.team===q.team&&alive(a));
+ const seen=s.squads.filter(a=>a.team!==q.team&&alive(a)&&d(a,q)<140&&liveSeen(s,a,q.team));
+ let best=null;
+ for(const rad of [27,46,68])for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,p=point(q.x+rad*Math.cos(a),q.y+rad*Math.sin(a));
+  if(goal&&d(p,goal)>d(q,goal)+34||exposure(s,fire,p)>1||
+     ![[0,0],[-9,0],[9,0],[0,-9],[0,9]].every(([x,y])=>walkable(q,point(p.x+x,p.y+y)))||
+     other.some(a=>d(a.fieldTactic?.spot??a,p)<27)||seen.some(a=>d(a,p)<24))continue;
+  // Only direct, clear refuge hops. Never order a long route through danger.
+  if(!T.direct(q,q,p,5))continue;
+  const mid=point((q.x+p.x)/2,(q.y+p.y)/2);
+  const score=(open-exposure(s,fire,p))*15-rad*.24-exposure(s,fire,mid)*3-(goal?d(p,goal)*.08:0);
+  if(!best||score>best.score)best={p,score};
+ }
+ return best?.p??null;
+}
+function inChargeLanes(s,q,p,enemies){
+ return enemies.some(e=>d(p,e)<53&&pikesFacing(s,e,p));
+}
+function delegated(m,q,goal){
+ const s=m.s,now=s.time,angle=q.team==='blue'?0:Math.PI;
+ const allies=available(s,q.team).filter(a=>a!==q),foes=available(s,q.team==='blue'?'red':'blue').filter(a=>liveSeen(s,a,q.team));
+ const here=m.goals[m.objective];
+ const front=allies.filter(a=>['swords','spears'].includes(a.role)).sort((a,b)=>d(a,goal)-d(b,goal))[0];
+ const contested=front&&foes.some(e=>d(e,front)<49);
+ const target=foes.filter(e=>d(e,goal)<135).sort((a,b)=>d(a,q)-d(b,q))[0];
+ const occupied=p=>allies.some(a=>d(a.follow?.goal??a,p)<25);
+ const candidates=[];
+ const offer=(p,type,score,why,facing)=>{
+  if(!walkable(q,p)||occupied(p)||d(q,p)<13)return;
+  candidates.push({p,type,score,why,facing});
+ };
+ if(q.role==='archers'){
+  const danger=foes.find(e=>e.role!=='archers'&&d(e,q)<56);
+  for(const i of [0,1,-1]){
+   const p=point((front??goal).x-Math.cos(angle)*57,(front??goal).y+37*i);
+   if(danger&&d(p,danger)<d(q,danger)+12||!danger&&target&&!G.reach(s,p,target,true))continue;
+   offer(p,'MOVE',(danger?72:40)-d(q,p)*.06,q.ammo?'moving to a clearer supporting position':'falling back behind the line; no arrows left',
+    target&&Math.atan2(target.y-p.y,target.x-p.x));
+  }
+ }else if(q.role==='cavalry'){
+  for(const i of [-1,1]){
+   const base=target??goal,p=point(base.x-Math.cos(angle)*20,base.y+i*61);
+   if(inChargeLanes(s,q,p,foes)||!T.direct(q,q,p,5))continue;
+   offer(p,'MOVE',53-d(q,p)*.08+(contested?9:0),'moving around the side of the objective');
+  }
+  if(target&&d(q,target)<74&&Math.abs(q.y-target.y)>32&&T.direct(q,q,target,5)&&
+    !inChargeLanes(s,q,target,foes)&&!pikesFacing(s,target,q)&&q.units.filter(u=>u.hp>0).length>=3){
+   offer(target,'ATTACK_MOVE',66-d(q,target)*.06,'advancing from the flank');
+  }
+ }else {
+  if(contested&&d(front,goal)<110){
+   for(const side of [-1,1])offer(point(front.x-Math.cos(angle)*21,front.y+side*34),'ATTACK_MOVE',
+    (front.morale<60?74:56)-d(q,front)*.12,'reinforcing '+front.name);
+  }
+  for(const side of [0,-1,1])offer(point(goal.x,goal.y+side*Math.min(here.r*.48,41)),'ATTACK_MOVE',49-d(q,goal)*.035,'advancing toward '+here.name);
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ for(const c of candidates.slice(0,3)){
+  if(q.follow?.goal&&d(q.follow.goal,c.p)<18)return;
+  if(q.role==='cavalry'&&foes.some(e=>d(e,c.p)<38&&e!==target)&&c.type==='MOVE')continue;
+  if(march(m,q,c.p,c.type)){
+   if(c.facing!==undefined&&q.orders.length)q.orders.at(-1).params.facing=c.facing;
+   q.fieldCheck=now+4.5;officerReport(m,q,c.why+'.');return;
+  }
+ }
+}
+function officerStep(m){
+ const s=m.s,now=s.time,goal=m.goals[m.objective].pt;
+ for(const q of s.squads){
+  if(!alive(q)||q.fieldStrict||q.fieldCover||q.fieldEscort||q.fieldGroup||q.fieldRegroup||
+     q.fieldYielded||m.report?.reserve===q.id||m.roadParley?.retreat.has(q.id)||q.regroup||q.brokenFormation||q.contactRead?.engaged)continue;
+  if(q.team==='blue'&&!q.fieldIntent)continue;
+  if(q.team==='red'&&(m.roadParley||q.role==='archers'))continue;
+  if(now<(q.fieldCheck??0))continue;
+  q.fieldCheck=now+1.25;
+  const t=q.fieldTactic, fire=q.fieldFire, assigned=q.fieldIntent?.goal??goal;
+  if(t){
+   if(!t.arrived&&d(q,t.spot)<13&&exposure(s,t.fire,q)<=2){
+    t.arrived=true;officerReport(m,q,'in cover from incoming arrows.');
+   }
+   const shooter=s.squads.find(e=>e.id===t.fire.id);
+   const threat=alive(shooter)&&liveSeen(s,shooter,q.team)&&shooter.units.some(u=>
+    u.hp>0&&G.visible(s,shooter,u,q.team)&&d(u,t.origin)<C.ranged.range&&G.reach(s,u,t.origin,true));
+   const quiet=now-(fire?.at??t.at)>3.2;
+   if((!t.arrived&&now-t.at>6)||(quiet&&(!threat||now-t.at>9))){
+    const resumed=q.team==='red'||q.fieldIntent?.mode==='delegated'||d(q,assigned)<10||march(m,q,assigned,'ATTACK_MOVE');
+    if(resumed){
+     if(q.team==='blue'&&q.fieldIntent?.mode==='flexible'&&d(q,assigned)<10){
+      q.follow=null;carry(s,q,'HOLD',{facing:q.face});
+     }
+     q.fieldTactic=null;q.fieldCoverAgain=now+7;
+     if(q.team==='red'){q.aiPlan=null;q.aiAt=0;}
+     else if(q.fieldIntent?.mode==='flexible')officerReport(m,q,'returning to the advance.');
+    }
+   }
+   continue;
+  }
+  if(lead(q)&&fire&&now-fire.at<2.1&&now>=(q.fieldCoverAgain??0)&&['swords','spears'].includes(q.role)&&
+     (q.team==='red'||q.fieldIntent?.mode==='delegated'||d(q,assigned)>17)){
+   const cover=physicalCover(m,q,fire,assigned);
+   if(cover){
+    const origin=point(q.x,q.y);
+    if(march(m,q,cover,'MOVE')){
+     q.fieldTactic={spot:cover,origin,fire:{...fire},at:now,arrived:false};
+     q.follow.label='Moving into cover';continue;
+    }
+   }
+  }
+  if(q.fieldIntent?.mode==='delegated'&&lead(q))delegated(m,q,goal);
+ }
+}
 function enemyCommand(m){
  const s=m.s,goal=m.goals[m.objective],now=s.time,rivals=available(s,'red').filter(q=>!m.roadParley?.retreat.has(q.id)),us=available(s,'blue');
  if(now<m.nextAI)return;m.nextAI=now+1.30;
- const visible=us.filter(a=>G.visible(s,a,a,'red'));
+ const visible=us.filter(a=>liveSeen(s,a,'red'));
  const mission=g.SuccessionField?.priorities(m,visible,rivals);
+ // Character comes from existing campaign affiliation, not bonuses or roster size.
+ const doctrine=m.roadParley?.policy==='sable'?{engage:76,reserve:.54,area:54}:
+  m.roadParley?.policy==='venn'?{engage:134,reserve:.22,area:75}:{engage:103,reserve:.38,area:62};
  const set=(q,label,spot,type='ATTACK_MOVE')=>{
   if(q.aiPlan===label&&(q.aiAt??0)>now)return false;
   if(!march(m,q,closest(q,spot),type))return false;q.aiPlan=label;q.aiAt=now+5;return true;
  };
  for(const [i,q] of rivals.entries()){
+  if(q.fieldTactic)continue;
   const close=visible.filter(a=>d(q,a)<180).sort((a,b)=>d(q,a)-d(q,b))[0];
   if(q.morale<45&&B.count(q)<=3&&q.role!=='cavalry'&&!g.CampaignDiscipline.holdRout(s,q)){
    const home=T.p(T.scene.red[i]||T.scene.red[0]);
@@ -520,7 +673,9 @@ function enemyCommand(m){
    continue;
   }
   if(q.contactRead?.engaged)continue;
-  if(close&&d(q,close)<118&&T.direct(q,q,close)&&q.orders[0]?.params.target!==close.id){
+  if(close&&d(q,close)<doctrine.engage&&T.direct(q,q,close)&&q.orders[0]?.params.target!==close.id&&
+     !(q.role==='cavalry'&&pikesFacing(s,close,q))&&
+     !(mission?.get(q)&&d(mission.get(q),close)>doctrine.area)){
    if(q.role==='spears'&&close.role==='cavalry'){F.set(s,q,'pike');B.active(s,q);}
    carry(s,q,'ATTACK',{target:close.id});q.aiPlan='engage';q.aiAt=now+2;
    continue;
@@ -537,7 +692,7 @@ function enemyCommand(m){
   const atGoal=d(q,goal.pt)<goal.r*.75;
   const underThreat=m.progress>0||visible.some(a=>d(a,goal.pt)<goal.r*1.7);
   if(atGoal){if(q.orders[0]?.type!=='HOLD')carry(s,q,'HOLD',{facing:close?Math.atan2(close.y-q.y,close.x-q.x):q.face});continue;}
-  if(q===front||m.progress>goal.hold*.28&&q.role!=='cavalry'){
+  if(q===front||m.progress>goal.hold*doctrine.reserve&&q.role!=='cavalry'){
    set(q,'contest-'+m.objective,goal.pt);
   }else if(underThreat&&(front?.contactRead?.engaged||m.progress>1.3)){
    const adj=Object.assign({},goal.pt,{x:goal.pt.x+(q.role==='cavalry'?48:18),y:goal.pt.y+(q.role==='cavalry'?42:-35)});
@@ -685,6 +840,7 @@ function readPlayerBreak(m){
 function answerPlayerBreak(m,reply){
  const b=m.playerBreak,p=b?.pending,q=m.s.squads.find(a=>a.id===p?.id);
  if(!q||!alive(q)||m.done||!['cover','yield','tighten','hold'].includes(reply))return false;
+ q.fieldIntent=null;q.fieldTactic=null;q.fieldStrict=true;
  const s=m.s, allies=available(s,'blue'), yielded=[];
  let notice=false;
  if(reply==='cover'){
@@ -722,7 +878,7 @@ function answerPlayerBreak(m,reply){
 }
 function next(m,dt){
  if(m.done||m.mode!=='running'||m.roadParley?.status==='offered'||m.playerBreak?.pending)return;
- const s=m.s;turnAtCrossing(m);enemyCommand(m);advanceGroups(m);advanceRegroup(m);coverStep(m);g.FieldArchers?.tick(m,archerApi);const goal=m.goals[m.objective];
+ const s=m.s;turnAtCrossing(m);enemyCommand(m);advanceGroups(m);advanceRegroup(m);coverStep(m);officerStep(m);g.FieldArchers?.tick(m,archerApi);const goal=m.goals[m.objective];
  if(m.special?.type==='escort'){
   const w=m.special.wagon, aim=m.special.road[w.i];
   for(const q of available(s,'blue'))if(q.fieldEscort&&aim&&!q.contactRead?.engaged&&s.time>=(q.fieldEscortAt||0)){

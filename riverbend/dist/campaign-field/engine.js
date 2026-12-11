@@ -5212,7 +5212,7 @@ function ownsOrder(m,q){
 }
 function fallback(m,q,enemy,api){
  const s=m.s;
- if(q.archerStyle!=='skirmish'||q.bowVolley||q.playerUntil>s.time||q.regroup||q.pursuit||q.brokenFormation||q.travel||q.inBuilding||ownsOrder(m,q)||
+ if((m.scenario==='field'&&!api.mayFallback?.(m,q))||q.archerStyle!=='skirmish'||q.bowVolley||q.playerUntil>s.time||q.regroup||q.pursuit||q.brokenFormation||q.travel||q.inBuilding||ownsOrder(m,q)||
     s.time<(q.archerFallAgain??0)||!enemy||api.dist(q,enemy)>52||enemy.role==='archers')return false;
  const D=(p)=>api.dist(p,enemy);
  const [dx,dy]=api.norm(q.x-enemy.x,q.y-enemy.y);
@@ -5242,7 +5242,8 @@ function tick(m,api){
    if(q.bowVolley){delete q.bowVolley;q.volleyUntil=0;clearAim(q);}
    continue;
   }
-  const close=s.squads.filter(e=>groundTarget(s,q,e)&&api.dist(q,e)<C.ranged.range+14&&G.reach(s,q,e,true))
+  const close=s.squads.filter(e=>groundTarget(s,q,e)&&api.dist(q,e)<C.ranged.range+14&&G.reach(s,q,e,true)&&
+    (m.scenario!=='field'||e.units.some(u=>live(s,u)&&G.visible(s,e,u,q.team))))
     .sort((a,b)=>api.dist(q,a)-api.dist(q,b));
   const threat=close.find(e=>e.role!=='archers');
   if(fallback(m,q,threat,api))continue;
