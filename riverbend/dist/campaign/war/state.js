@@ -43,11 +43,18 @@
   const vacancy=Array.from({length:capacity},(_,i)=>slot(role,i)).find(key=>!used.has(key));
   return {role,title:roles[role],people,ready:people.filter(p=>p.state==='ready').length,level:s.levels[role],vacancy};
  }
- function canRest(s){return !s.pending&&s.company.coin>=restCost&&(s.company.energy<C.MAX_ENERGY||s.company.roster.some(p=>p.state==='wounded'||p.state==='ready'&&p.injury==='light'));}
+ const recoverable=p=>p.state==='wounded'||p.state==='ready'&&p.injury==='light';
+ const restPrice=s=>s.company.coin>=restCost?restCost:0;
+ function canRest(s){
+  return !s.pending&&(s.company.roster.some(recoverable)||restPrice(s)>0&&s.company.energy<C.MAX_ENERGY);
+ }
  function change(s,type,id){
   if(!s||s.pending)return null;
   const c=s.company;
-  if(type==='rest')return canRest(s)?{...s,company:C.nextDay({...c,coin:c.coin-restCost})}:null;
+  if(type==='rest'&&canRest(s)){
+   const cost=restPrice(s),rested=C.nextDay({...c,coin:c.coin-cost});
+   return {...s,company:cost?rested:{...rested,energy:c.energy}};
+  }
   if(type==='train'&&Object.hasOwn(roles,id)){
    const level=s.levels[id],cost=trainCost(level);
    if(level>=maxLevel||c.coin<cost||!group(s,id).people.length)return null;
@@ -127,5 +134,5 @@
   const n=s&&settle(s,{...done,runId:id,map});
   return n&&write(storage,n)?'saved':'error';
  }
- return {SAVE,STEPS,roles,capacity,maxLevel,restCost,canRest,hpBonus,trainCost,fresh,read,write,group,change,start,active,settle,preview,release,file};
+ return {SAVE,STEPS,roles,capacity,maxLevel,restPrice,canRest,hpBonus,trainCost,fresh,read,write,group,change,start,active,settle,preview,release,file};
 });

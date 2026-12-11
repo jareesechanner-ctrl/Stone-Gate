@@ -29,6 +29,16 @@ assert.equal(W.group(next,'line').ready,6);
 const rested=W.change(next,'rest');
 assert.equal(rested.company.coin,3);
 assert.equal(rested.company.roster.find(p=>p.id===recruit.id).restLeft,2);
+const broke={...next,company:{...next.company,coin:0,energy:0}};
+let recovered=broke;
+for(let day=0;day<3;day++){
+ assert.equal(W.restPrice(recovered),0);
+ recovered=W.change(recovered,'rest');
+}
+assert.equal(W.group(recovered,'line').ready,7,'infirmary remains available until the wounded recover');
+assert.equal(recovered.company.coin,0);
+assert.equal(recovered.company.energy,0,'free recovery does not replenish camp actions');
+assert.equal(W.change(recovered,'rest'),null);
 assert.equal(W.STEPS[next.stage].map,'millbrook');
 next=W.change(next,'treat',recruit.id);
 assert.equal(W.group(next,'line').ready,7);

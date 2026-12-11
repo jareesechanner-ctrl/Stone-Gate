@@ -74,7 +74,11 @@
    actions.append(button('Muster for '+m.name,launch,!ready,'war-primary'));
   }else actions.append(button('Show current mission',()=>select(s.stage,'route-list')));
   $('muster-caption').textContent=s.pending?'Company orders are locked while a battle is outstanding.':'Training gives every soldier in the squad more maximum health. Recruits and treated soldiers are available at the next muster.';
-  $('camp-actions').replaceChildren(button('Rest a day · '+W.restCost+' gold',()=>update(v=>W.change(v,'rest'),'Camp actions restored. Wounds in camp have one day less to recover.'),!W.canRest(s)),box('small','Restore camp actions and give wounds one day to heal.'));
+  const restPrice=W.restPrice(s);
+  $('camp-actions').replaceChildren(
+   button(restPrice?'Rest a day · '+restPrice+' gold':'Use the field infirmary · free',()=>update(v=>W.change(v,'rest'),
+    restPrice?'Camp actions restored. Wounds in camp have one day less to recover.':'Infirmary care advanced recovery by one day.'),!W.canRest(s)),
+   box('small',restPrice?'Restore camp actions and give wounds one day to heal.':'Wounds heal over time. Free care preserves your current camp actions.'));
   const open=new Set([...$('company').querySelectorAll('details[open]')].map(d=>d.dataset.role));
   $('company').replaceChildren(...Object.keys(W.roles).map(role=>{
    const g=W.group(s,role),card=box('article',null,'war-squad'),cap=g.people.length,level=g.level;
